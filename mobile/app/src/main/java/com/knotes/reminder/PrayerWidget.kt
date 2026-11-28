@@ -58,6 +58,7 @@ class PrayerWidget : AppWidgetProvider() {
 
         private fun build(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_prayer)
+            WidgetFont.apply(context, views, R.layout.widget_prayer, WidgetFont.Widget.PRAYER)
             views.removeAllViews(R.id.pw_columns)
 
             val settings = PrayerSettingsStore(context).value
@@ -107,7 +108,7 @@ class PrayerWidget : AppWidgetProvider() {
                     // Dimmed only when it has gone AND is not what we are now counting towards.
                     val passed = !isNext && slot.atMillis != null && slot.atMillis < now
                     val col = RemoteViews(context.packageName, R.layout.widget_prayer_col)
-                    sizeText(col, rows.size)
+                    sizeText(col, rows.size, WidgetFont.scale(context, WidgetFont.Widget.PRAYER))
                     col.setTextViewText(R.id.pw_col_name, slot.prayer.arabicShort)
                     col.setTextViewText(R.id.pw_col_time, slot.atMillis?.let(::clock) ?: "—")
                     col.setTextColor(R.id.pw_col_name, if (isNext) PLAIN else NAME)
@@ -148,7 +149,7 @@ class PrayerWidget : AppWidgetProvider() {
          * cannot know the count, and a single size that fits six would leave four looking timid at
          * exactly the moment there is room to be read across a room.
          */
-        private fun sizeText(col: RemoteViews, columns: Int) {
+        private fun sizeText(col: RemoteViews, columns: Int, scale: Float) {
             val time: Float
             val name: Float
             when {
@@ -164,8 +165,8 @@ class PrayerWidget : AppWidgetProvider() {
                 // Six on a four-cell widget was always going to be small; this is what fits.
                 else -> { name = 11f; time = 10f }
             }
-            col.setTextViewTextSize(R.id.pw_col_time, TypedValue.COMPLEX_UNIT_SP, time)
-            col.setTextViewTextSize(R.id.pw_col_name, TypedValue.COMPLEX_UNIT_SP, name)
+            col.setTextViewTextSize(R.id.pw_col_time, TypedValue.COMPLEX_UNIT_SP, time * scale)
+            col.setTextViewTextSize(R.id.pw_col_name, TypedValue.COMPLEX_UNIT_SP, name * scale)
         }
 
         /**

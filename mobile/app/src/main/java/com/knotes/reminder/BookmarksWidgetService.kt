@@ -19,11 +19,13 @@ private class BookmarksFactory(private val context: Context) : RemoteViewsServic
     // Same types and order the widget title counts: Plans, Goals, Tasks.
     private val typeOrder = listOf("P", "G", "T")
     private var rows: List<Pair<String, String>> = emptyList()
+    private var scale = 1f
 
     override fun onCreate() {}
 
     /** Re-read the bookmarked records; called by the framework on setup and on notifyDataChanged. */
     override fun onDataSetChanged() {
+        scale = WidgetFont.scale(context, WidgetFont.Widget.BOOKMARKS)
         val keys = NibrasLocalStore(context).bookmarked.value
         rows = if (keys.isEmpty()) {
             emptyList()
@@ -42,6 +44,7 @@ private class BookmarksFactory(private val context: Context) : RemoteViewsServic
     override fun getViewAt(position: Int): RemoteViews {
         val (lead, text) = rows[position]
         return RemoteViews(context.packageName, R.layout.widget_row_compact).apply {
+            WidgetFont.apply(context, this, R.layout.widget_row_compact, scale)
             setTextViewText(R.id.row_lead, lead)
             setTextViewText(R.id.row_text, text)
             // Tapping a row opens the app via the widget's pending-intent template.

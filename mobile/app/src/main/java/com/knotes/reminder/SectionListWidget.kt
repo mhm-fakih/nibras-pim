@@ -75,6 +75,7 @@ abstract class SectionListWidget : AppWidgetProvider() {
 
     private fun build(context: Context, widgetId: Int): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_single_list)
+        WidgetFont.apply(context, views, R.layout.widget_single_list, WidgetFont.Widget.of(section) ?: WidgetFont.Widget.PLANS)
         views.setTextViewText(R.id.widget_title, titleFor(context))
         WidgetCounts.apply(views, badgeFor(context))
         views.setTextViewText(R.id.widget_empty, context.getString(emptyTextRes))

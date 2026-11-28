@@ -19,6 +19,12 @@ Nibras Mobile est fournie avec onze widgets pour l'écran d'accueil. Pour en ajo
 !!! tip "Touchez le titre pour actualiser"
     Un widget ne se met à jour que lorsque quelque chose le redessine. Sur la plupart des widgets, **toucher le titre** le redessine immédiatement. Sur les widgets qui affichent des données du serveur (**Indicateurs**, **Plans à venir**, **Fiches en favori**), cela récupère aussi d'abord des données fraîches depuis le serveur. Toucher ailleurs sur un widget ouvre généralement l'application.
 
+## Taille du texte { #text-size }
+
+Tous les widgets partagent une taille de texte, réglée dans [Paramètres](settings.md) → **Calendrier et widgets**, sous **Taille du texte des widgets** (de 10 à 28 sp, 15 par défaut, la taille qu'avait toujours le widget Notes récentes). C'est la taille du texte principal d'un widget : une note, une tâche, une ligne de liste. Titres, heures et compteurs gardent leurs proportions. Les horaires de prière et Aujourd'hui dans trois calendriers restent comme avant à 15, et grandissent ou rétrécissent à partir de là.
+
+Pour donner une autre taille à un widget, activez-le dans la liste sous la taille principale. Il a alors son propre curseur et ne suit plus la taille principale. Désactivez-le pour qu'il la suive de nouveau.
+
 ## Notes récentes { #recent-notes }
 
 Un fil en lecture seule de ce que vous avez écrit récemment, les plus anciennes en haut et les plus récentes en bas, comme une discussion que l'on fait défiler. Le titre indique **Notes du jour** ou **N derniers jours**.
@@ -31,7 +37,6 @@ Configurez-le dans [Paramètres](settings.md) → **Calendrier et widgets**, sou
 |---|---|---|
 | Période couverte (**aujourd’hui seulement** / **N derniers jours**) | 1 à 30 jours | 3 jours |
 | **N mots, puis Lire la suite** | 10 à 200 mots | 40 |
-| **Taille du texte N sp** | 10 à 28 sp | 15 sp |
 
 Le widget se redessine lorsque vous touchez **Enregistrer** dans les Paramètres : une nouvelle taille s'affiche donc immédiatement.
 
@@ -59,7 +64,6 @@ Configurez-le dans [Paramètres](settings.md) → **Calendrier et widgets**, sou
 
 | Réglage | Plage | Par défaut |
 |---|---|---|
-| **Taille du texte N sp** | 10 à 24 sp | 13 sp |
 | **N colonnes** | 1 à 4 | 2 |
 
 Les deux priorités suivent **Priorité maximale (widgets)** dans [Paramètres](settings.md) → **Général**.

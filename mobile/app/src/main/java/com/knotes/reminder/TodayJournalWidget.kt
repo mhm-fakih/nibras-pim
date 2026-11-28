@@ -66,6 +66,7 @@ class TodayJournalWidget : AppWidgetProvider() {
 
         private fun build(context: Context, widgetId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_journal)
+            WidgetFont.apply(context, views, R.layout.widget_today_journal, WidgetFont.Widget.TODAY_JOURNAL)
             val settings = SettingsStore(context)
 
             // Entries of the day's log (its first journal note), not files. That reads one small

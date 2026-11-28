@@ -55,13 +55,16 @@ private class PlansFactory(
     private val recentMs = 2 * 60 * 60 * 1000L
     private var rows: List<ItemRow> = emptyList()
     /** Read with the rows, so a size change lands on the same refresh as the content. */
-    private var feedTextSp = 15
-    private var boardTextSp = 13
+    private var feedTextSp = WidgetFont.DEFAULT_SP
+    private var boardTextSp = WidgetFont.DEFAULT_SP
+    /** The rows' text scale, from this list's widget (see WidgetFont). */
+    private var scale = 1f
     private var boardColumns = 2
 
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
+        scale = WidgetFont.scale(context, WidgetFont.Widget.of(section) ?: WidgetFont.Widget.PLANS)
         rows = when (section) {
             "priority" -> priorityRows()
             TodayTasksWidget.SECTION -> todayTaskRows()
@@ -90,7 +93,7 @@ private class PlansFactory(
     private fun boardRows(): List<ItemRow> {
         val settings = SettingsStore(context)
         val s = settings.value
-        boardTextSp = s.boardTextSp.coerceIn(10, 24)
+        boardTextSp = WidgetFont.sp(context, WidgetFont.Widget.TASKS_BOARD)
         boardColumns = s.boardColumns.coerceIn(1, TasksBoardWidget.MAX_COLUMNS)
         val tasks = runCatching {
             NoteRepository(settings).listByTypeAndPriorities(
@@ -174,7 +177,7 @@ private class PlansFactory(
         val settings = SettingsStore(context)
         val days = settings.value.feedDays.coerceIn(1, 60)
         val cap = settings.value.feedWords.coerceIn(10, 400)
-        feedTextSp = settings.value.feedTextSp.coerceIn(10, 28)
+        feedTextSp = WidgetFont.sp(context, WidgetFont.Widget.RECENT_NOTES)
         val since = RecentNotesWidget.sinceMillis(days)
 
         val notes = runCatching {
@@ -243,6 +246,7 @@ private class PlansFactory(
             }
         }
         return RemoteViews(context.packageName, R.layout.widget_row_compact).apply {
+            WidgetFont.apply(context, this, R.layout.widget_row_compact, scale)
             setTextViewText(R.id.row_lead, row.lead)
             setTextViewText(R.id.row_text, row.text)
             setOnClickFillInIntent(R.id.row_root, Intent())

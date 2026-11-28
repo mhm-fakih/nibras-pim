@@ -187,12 +187,16 @@ but the athan's rise is not, the rise is what does not work on that phone; then 
 | **Mini calendar** | On | The week strip at the top of the [Calendar](calendar.md) page. |
 | **Calendar start hour**, **Calendar end hour** | 5, 22 | The hours the Calendar grid shows. |
 
+### Widget text size
+
+One **text size** for every widget (10–28 sp, 15 by default): the body text of each, with titles and times in proportion. Below it, every widget is listed with a switch. Switch one on to give it its own size, and off to have it follow the main size again. See [Text size](widgets.md#text-size).
+
 ### Recent notes widget
 
-How far back the [Recent notes widget](widgets.md#recent-notes) reaches (**today only** up to 30 days, 3 by default), how many words before **Read more** (10–200, 40 by default), and its **Text size N sp** (10–28, 15 by default).
+How far back the [Recent notes widget](widgets.md#recent-notes) reaches (**today only** up to 30 days, 3 by default), and how many words before **Read more** (10–200, 40 by default).
 
 ### Tasks board widget
 
-The [Tasks board widget](widgets.md#tasks-board)'s **Text size N sp** (10–24, 13 by default) and how many **columns** it uses (1–4, 2 by default).
+How many **columns** the [Tasks board widget](widgets.md#tasks-board) uses (1–4, 2 by default).
 
 The widgets redraw when you tap **Save**, so a new size shows straight away.

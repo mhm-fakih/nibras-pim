@@ -121,6 +121,16 @@ Anything else in your notes folder still appears in the list:
 - Files whose names don't follow the note scheme are listed by file name, so you can find them and deal with them. The **Non-standard names** filter finds them all.
 - Old two-field `.txt` notes from earlier versions are still read, and are converted to the current `.md` format the next time you edit them.
 
+## Opening files from other apps
+
+Knotes is offered in **Open with** for PDFs, Markdown and text files, and pictures, as it already is for audio and video, and you can pick it as the phone's default reader for any of them:
+
+- **PDFs** open in the app's PDF viewer, with the pen and highlighter.
+- **Markdown and text files** open in the note reader, where a tap highlights.
+- **Pictures** open in the [annotator](gallery.md#marking-up-a-picture); the untouched original is kept in `.scr-backup` the first time you save.
+
+Marks are saved into the file itself, or beside it, so the app opens the real file whenever it can find where it is stored. Some apps (a chat app, a mail attachment) don't say where the file is. The app then opens a private copy, and the marks stay with that copy.
+
 ## The floating buttons
 
 At the bottom right of the list:

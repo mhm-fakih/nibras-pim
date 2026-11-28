@@ -17,7 +17,7 @@ import com.knotes.SettingsStore
 /**
  * Home-screen widget, meant to fill a page: every task at the top two priorities (p4 and p3 with
  * the default settings), whenever written, grouped by priority and then by department, laid out
- * in [SettingsStore] `boardColumns` columns at `boardTextSp`.
+ * in [SettingsStore] `boardColumns` columns at the tasks board's widget text size (WidgetFont).
  *
  * Read-only, unlike [TodayTasksWidget]: no add bar. It is the standing picture of what matters,
  * not today's work list, so it neither empties overnight nor stops at the top priority.
@@ -56,6 +56,7 @@ class TasksBoardWidget : AppWidgetProvider() {
 
         private fun build(context: Context, widgetId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_tasks_board)
+            WidgetFont.apply(context, views, R.layout.widget_tasks_board, WidgetFont.Widget.TASKS_BOARD)
             val settings = SettingsStore(context)
             val top = settings.value.topPriority
             val wanted = priorities(top)

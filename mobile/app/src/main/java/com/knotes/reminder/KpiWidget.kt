@@ -86,6 +86,8 @@ class KpiWidget : AppWidgetProvider() {
                 countFiles(knotesDir, since = startOfToday(), format = settings.value.timestampFormat)
 
             val views = RemoteViews(context.packageName, R.layout.widget_kpi)
+
+            WidgetFont.apply(context, views, R.layout.widget_kpi, WidgetFont.Widget.KPI)
             setThreshold(
                 views, R.id.kpi_notes_value,
                 context.getString(R.string.widgets_kpi_notes, notes.today, notes.total),

@@ -90,5 +90,8 @@ object Widgets {
         TodayJournalWidget.refresh(context)
         RecentNotesWidget.refresh(context)
         TasksBoardWidget.refresh(context)
+        PhoneStatusWidget.refresh(context)
+        AlarmsWidget.refresh(context)
+        DatesWidget.refresh(context)
     }
 }

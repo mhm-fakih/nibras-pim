@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Mobile — Widget text size:** one text size for every home-screen widget (15 sp by default, the
+  Recent notes widget's), titles and times in proportion; any widget can be switched to a size of
+  its own. Replaces the Recent notes and Tasks board sizes (a changed board size is kept as its own).
+- **Calendar — Persian occasions:** words the official calendar's PDF ran together are separated
+  again ("به دست", "آیت‌الله", half-spaces), and occasions that had merged are listed apart.
+- **Mobile — Open with:** the app is offered as a reader for PDFs (PDF viewer, pen and
+  highlighter), Markdown and text files (note reader with highlights) and pictures (annotator), and
+  can be the phone's default for them; it opens the real file so marks are saved to it, else a copy.
+- **Web — Calendar feed:** Arabic records read right to left, right-aligned.
 - **Mobile — Quran before the athan:** a recital from a folder on the phone, some minutes (10 by
   default) before the athan of the chosen prayers (Dhuhr and Maghrib by default) — one file each
   time in name order, at that athan's volume, cut off by the athan. Off until a folder is chosen.

@@ -22,6 +22,7 @@ import { BASE, getDayFeed, type FeedItem } from '../api/client';
 import { ENTITY_BY_KEY } from '../config/entities';
 import { useHour12 } from '../hooks/useHour12';
 import { fmtHour, fmtTime } from '../util/clock';
+import { dirOf, isRtlText } from '../util/rtl';
 
 const ICONS: Record<string, typeof Flag> = {
   CheckCircleOutline, MenuBook, EventNote, LocalLibrary, StickyNote2, Flag, Create,
@@ -210,6 +211,8 @@ function FeedRow({ it, hour12, showIcon }: { it: FeedItem; hour12: boolean; show
   const created = parseISO(it.created);
   const edited = it.updated ? parseISO(it.updated) : null;
   const wasEdited = edited && edited.getTime() - created.getTime() > 60_000;
+  // Arabic records read right to left: title, chips and snippet flow from the right edge.
+  const rtl = isRtlText(it.title?.trim() || it.snippet);
   return (
     <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', py: 0.5, '&:hover .feed-open': { opacity: 1 } }}>
       <Typography variant="caption" color="text.secondary" sx={{ width: hour12 ? 62 : 40, flexShrink: 0, pt: '3px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
@@ -218,10 +221,10 @@ function FeedRow({ it, hour12, showIcon }: { it: FeedItem; hour12: boolean; show
       <Tooltip title={moduleLabel(it.module)}>
         <Icon sx={{ fontSize: 18, mt: '2px', color: showIcon ? 'primary.main' : 'text.disabled', flexShrink: 0 }} />
       </Tooltip>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box dir={rtl ? 'rtl' : 'ltr'} sx={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
           <Link component={RouterLink} to={`/${it.module}?select=${it.id}`} underline="hover" color="text.primary"
-            dir="auto" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+            dir="auto" sx={{ fontWeight: 600, textAlign: 'start', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
             {it.title?.trim() || `${moduleLabel(it.module)} #${it.id}`}
           </Link>
           {it.typeCode && <Chip size="small" label={it.typeCode} sx={{ height: 18, fontSize: 11 }} />}
@@ -238,8 +241,8 @@ function FeedRow({ it, hour12, showIcon }: { it: FeedItem; hour12: boolean; show
           </Tooltip>
         </Stack>
         {it.snippet && (
-          <Typography variant="body2" color="text.secondary" dir="auto"
-            sx={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+          <Typography variant="body2" color="text.secondary" dir={dirOf(it.snippet)}
+            sx={{ textAlign: 'start', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
             {it.snippet}
           </Typography>
         )}

@@ -187,12 +187,16 @@ la montée de l'adhan, c'est la montée qui ne fonctionne pas sur ce téléphone
 | **Mini-calendrier** | Activé | La barre de la semaine en haut de la page [Agenda](calendar.md). |
 | **Heure de début du calendrier**, **Heure de fin du calendrier** | 5, 22 | Les heures qu'affiche la grille de l'Agenda. |
 
+### Taille du texte des widgets { #widget-text-size }
+
+Une **taille de texte** pour tous les widgets (de 10 à 28 sp, 15 par défaut) : le texte principal de chacun, titres et heures en proportion. En dessous, chaque widget est listé avec un interrupteur. Activez-en un pour lui donner sa propre taille, désactivez-le pour qu'il suive de nouveau la taille principale. Voir [Taille du texte](widgets.md#text-size).
+
 ### Widget des notes récentes { #recent-notes-widget }
 
-La période couverte par le [widget Notes récentes](widgets.md#recent-notes) (de **aujourd’hui seulement** à 30 jours, 3 par défaut), le nombre de mots avant **Lire la suite** (de 10 à 200, 40 par défaut), et sa **Taille du texte N sp** (de 10 à 28, 15 par défaut).
+La période couverte par le [widget Notes récentes](widgets.md#recent-notes) (de **aujourd’hui seulement** à 30 jours, 3 par défaut) et le nombre de mots avant **Lire la suite** (de 10 à 200, 40 par défaut).
 
 ### Widget tableau des tâches { #tasks-board-widget }
 
-La **Taille du texte N sp** du [widget Tableau des tâches](widgets.md#tasks-board) (de 10 à 24, 13 par défaut) et son nombre de **colonnes** (de 1 à 4, 2 par défaut).
+Le nombre de **colonnes** du [widget Tableau des tâches](widgets.md#tasks-board) (de 1 à 4, 2 par défaut).
 
 Les widgets se redessinent quand vous touchez **Enregistrer** : une nouvelle taille s'affiche donc aussitôt.

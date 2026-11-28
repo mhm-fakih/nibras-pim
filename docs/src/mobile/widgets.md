@@ -19,6 +19,12 @@ Nibras Mobile comes with eleven home-screen widgets. To add one, long-press an e
 !!! tip "Tap the title to refresh"
     A widget only updates when something redraws it. On most widgets, **tapping the title** redraws it now. On the widgets that show server data (**KPIs**, **Upcoming plans**, **Bookmarked records**), it also pulls fresh data from the server first. Tapping elsewhere on a widget usually opens the app.
 
+## Text size
+
+All widgets share one text size, set in [Settings](settings.md) → **Calendar & widgets**, under **Widget text size** (10–28 sp, 15 by default, the size the Recent notes widget always had). It's the size of a widget's body text: a note, a task, a list row. Titles, times and counts keep their proportion to it. Prayer times and Today in three calendars look as before at 15 and grow or shrink from there.
+
+To give one widget a different size, switch it on in the list under the main size. It then has its own slider and stops following the main size. Switch it off to follow the main size again.
+
 ## Recent notes
 
 A read-only feed of what you've written lately, oldest at the top and newest at the bottom, like a chat you scroll through. The title reads **Today's notes** or **Last N days**.
@@ -31,7 +37,6 @@ Set it up in [Settings](settings.md) → **Calendar & widgets**, under **Recent 
 |---|---|---|
 | How far back (**today only** / **N days back**) | 1–30 days | 3 days |
 | **N words, then Read more** | 10–200 words | 40 |
-| **Text size N sp** | 10–28 sp | 15 sp |
 
 The widget redraws when you tap **Save** in Settings, so a new size shows straight away.
 
@@ -59,7 +64,6 @@ Set it up in [Settings](settings.md) → **Calendar & widgets**, under **Tasks b
 
 | Setting | Range | Default |
 |---|---|---|
-| **Text size N sp** | 10–24 sp | 13 sp |
 | **N columns** | 1–4 | 2 |
 
 The two priorities follow **Top priority (widgets)** in [Settings](settings.md) → **General**.

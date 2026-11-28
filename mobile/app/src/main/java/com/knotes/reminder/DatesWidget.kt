@@ -56,7 +56,8 @@ class DatesWidget : AppWidgetProvider() {
             return if (h <= 0) 1f else (h / 130f).coerceIn(0.85f, 1.5f)
         }
 
-        private fun build(context: Context, scale: Float = 1f): RemoteViews {
+        private fun build(context: Context, heightScale: Float = 1f): RemoteViews {
+            val scale = heightScale * WidgetFont.scale(context, WidgetFont.Widget.DATES)
             val views = RemoteViews(context.packageName, R.layout.widget_dates)
             listOf(R.id.dw_shamsi to 22f, R.id.dw_others to 15f, R.id.dw_yesterday to 15f,
                 R.id.dw_today to 16f, R.id.dw_tomorrow to 15f).forEach { (v, sp) ->

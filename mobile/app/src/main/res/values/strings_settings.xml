@@ -225,4 +225,9 @@
     <string name="settings_theme_hint">Tap a colour to apply it. The wallpaper button follows the phone\'s own palette.</string>
     <string name="settings_whatsapp_auto_title">Copy new WhatsApp files automatically</string>
     <string name="settings_whatsapp_auto_desc">Every day at the collection time, copy what WhatsApp received of the types ticked below into a “Whatsapp new files” note. Copies only — WhatsApp keeps its files.</string>
+    <string name="settings_widget_text_header">Widget text size</string>
+    <string name="settings_widget_text_desc">One size for the text of every home-screen widget; titles and times keep their proportion. Switch a widget on to give it a size of its own.</string>
+    <string name="settings_widget_text_main">All widgets %1$d sp</string>
+    <string name="settings_widget_text_follows">Main size</string>
+    <string name="settings_widget_text_own">Own size</string>
 </resources>

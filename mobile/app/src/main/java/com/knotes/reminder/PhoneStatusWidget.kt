@@ -71,6 +71,7 @@ class PhoneStatusWidget : AppWidgetProvider() {
 
         private fun build(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_phone_status)
+            WidgetFont.apply(context, views, R.layout.widget_phone_status, WidgetFont.Widget.PHONE_STATUS)
 
             // Volume levels (read-only): bars only, coloured by headroom (see levelColor).
             // (Free space lives on the KPI widget now — this widget is volumes-only.)

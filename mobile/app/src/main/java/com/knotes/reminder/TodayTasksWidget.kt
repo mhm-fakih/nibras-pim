@@ -61,6 +61,7 @@ class TodayTasksWidget : AppWidgetProvider() {
 
         private fun build(context: Context, widgetId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_tasks)
+            WidgetFont.apply(context, views, R.layout.widget_today_tasks, WidgetFont.Widget.TODAY_TASKS)
             val settings = SettingsStore(context)
             val priority = settings.value.topPriority
 

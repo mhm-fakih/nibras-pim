@@ -1,5 +1,6 @@
 package com.knotes.ui
 
+import com.knotes.reminder.WidgetFont
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -127,8 +128,8 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
     var tab by rememberSaveable { mutableStateOf(SettingsTab.GENERAL) }
     var feedDays by remember { mutableStateOf(current.feedDays) }
     var feedWords by remember { mutableStateOf(current.feedWords) }
-    var feedTextSp by remember { mutableStateOf(current.feedTextSp) }
-    var boardTextSp by remember { mutableStateOf(current.boardTextSp) }
+    var widgetTextSp by remember { mutableStateOf(current.widgetTextSp) }
+    var widgetTextOverrides by remember { mutableStateOf(current.widgetTextOverrides) }
     var boardColumns by remember { mutableStateOf(current.boardColumns) }
     var reminderOffsets by remember { mutableStateOf(current.reminderOffsetsMin.joinToString(", ")) }
     var reminderSound by remember { mutableStateOf(current.reminderSoundUri) }
@@ -286,8 +287,8 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                 checklistSoundUri = checklistSound,
                 feedDays = feedDays,
                 feedWords = feedWords,
-                feedTextSp = feedTextSp,
-                boardTextSp = boardTextSp,
+                widgetTextSp = widgetTextSp,
+                widgetTextOverrides = widgetTextOverrides,
                 boardColumns = boardColumns,
                 reminderOffsetsMin = SettingsStore.decodeInts(reminderOffsets),
                 reminderSoundUri = reminderSound,
@@ -320,8 +321,8 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
         )
         // The widget only redraws when told to; without this a new size or day range waits for
         // the next note or sync to show up.
-        runCatching { com.knotes.reminder.RecentNotesWidget.refresh(context) }
-        runCatching { com.knotes.reminder.TasksBoardWidget.refresh(context) }
+        // Every widget, since the text size reaches all of them.
+        runCatching { com.knotes.reminder.Widgets.refreshAll(context) }
         if (close) onBack()
     }
 
@@ -1151,7 +1152,45 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                 }
 
                     HorizontalDivider()
-                // The recent-notes feed widget. Two numbers, and they are the whole of it — the widget
+                // One text size for every widget, and any widget's own where it should differ.
+                Text(stringResource(R.string.settings_widget_text_header), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.settings_widget_text_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                StepSlider(
+                    stringResource(R.string.settings_widget_text_main, widgetTextSp),
+                    widgetTextSp.toFloat(), WidgetFont.MIN_SP.toFloat(), WidgetFont.MAX_SP.toFloat(), 1f, labelWidth = 130.dp,
+                ) { v -> widgetTextSp = v.toInt() }
+                WidgetFont.Widget.entries.forEach { w ->
+                    val own = widgetTextOverrides[w.key]
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(w.labelRes), modifier = Modifier.weight(1f))
+                        Text(
+                            stringResource(if (own == null) R.string.settings_widget_text_follows else R.string.settings_widget_text_own),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Switch(
+                            checked = own != null,
+                            onCheckedChange = { on ->
+                                widgetTextOverrides = if (on) widgetTextOverrides + (w.key to widgetTextSp)
+                                else widgetTextOverrides - w.key
+                            },
+                        )
+                    }
+                    if (own != null) {
+                        StepSlider(
+                            stringResource(R.string.settings_feed_text_size, own),
+                            own.toFloat(), WidgetFont.MIN_SP.toFloat(), WidgetFont.MAX_SP.toFloat(), 1f, labelWidth = 130.dp,
+                        ) { v -> widgetTextOverrides = widgetTextOverrides + (w.key to v.toInt()) }
+                    }
+                }
+
+                    HorizontalDivider()
+                // The recent-notes feed widget. Two numbers (its text size is above) — the widget
                 // has no controls of its own by design.
                 Text(stringResource(R.string.settings_feed_header), style = MaterialTheme.typography.titleSmall)
                 StepSlider(
@@ -1163,18 +1202,10 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                     pluralStringResource(R.plurals.settings_feed_words, feedWords, feedWords),
                     feedWords.toFloat(), 10f, 200f, 10f, labelWidth = 190.dp,
                 ) { v -> feedWords = v.toInt() }
-                StepSlider(
-                    stringResource(R.string.settings_feed_text_size, feedTextSp),
-                    feedTextSp.toFloat(), 10f, 28f, 1f, labelWidth = 130.dp,
-                ) { v -> feedTextSp = v.toInt() }
 
                     HorizontalDivider()
-                // The tasks board widget: like the feed, no controls of its own — these two are all.
+                // The tasks board widget: like the feed, no controls of its own.
                 Text(stringResource(R.string.settings_board_header), style = MaterialTheme.typography.titleSmall)
-                StepSlider(
-                    stringResource(R.string.settings_feed_text_size, boardTextSp),
-                    boardTextSp.toFloat(), 10f, 24f, 1f, labelWidth = 130.dp,
-                ) { v -> boardTextSp = v.toInt() }
                 StepSlider(
                     pluralStringResource(R.plurals.settings_board_columns, boardColumns, boardColumns),
                     boardColumns.toFloat(), 1f, 4f, 1f, labelWidth = 130.dp,

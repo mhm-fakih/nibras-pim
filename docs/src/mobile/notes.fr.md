@@ -121,6 +121,16 @@ Tout autre élément de votre dossier de notes apparaît quand même dans la lis
 - Les fichiers dont le nom ne suit pas le schéma des notes sont listés par nom de fichier, pour que vous puissiez les repérer et les traiter. Le filtre **Noms non standard** les retrouve tous.
 - Les anciennes notes `.txt` à deux champs des versions précédentes sont toujours lues, et sont converties au format `.md` actuel la prochaine fois que vous les modifiez.
 
+## Ouvrir des fichiers depuis d'autres applis { #opening-files-from-other-apps }
+
+Knotes est proposé dans **Ouvrir avec** pour les PDF, les fichiers Markdown et texte, et les images, comme il l'est déjà pour l'audio et la vidéo. Vous pouvez aussi le choisir comme lecteur par défaut du téléphone pour chacun d'eux :
+
+- Les **PDF** s'ouvrent dans la visionneuse PDF de l'appli, avec le stylo et le surligneur.
+- Les **fichiers Markdown et texte** s'ouvrent dans le lecteur de notes, où un appui surligne.
+- Les **images** s'ouvrent dans l'[annotateur](gallery.md#marking-up-a-picture). L'original intact est gardé dans `.scr-backup` au premier enregistrement.
+
+Les marques sont enregistrées dans le fichier lui-même ou à côté de lui. L'appli ouvre donc le vrai fichier chaque fois qu'elle trouve où il est rangé. Certaines applis (une messagerie, une pièce jointe de courriel) ne disent pas où est le fichier. L'appli ouvre alors une copie privée, et les marques restent avec cette copie.
+
 ## Les boutons flottants { #the-floating-buttons }
 
 En bas à droite de la liste :

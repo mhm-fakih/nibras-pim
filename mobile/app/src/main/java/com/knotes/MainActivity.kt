@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
         sharedText.value = extractSharedText(intent)
         requestedDest.value = intent?.getStringExtra(EXTRA_DEST)
         requestedMedia.value = extractMediaFile(this, intent)
+        extractDocFile(this, intent)?.let { InAppViewer.file = it }
         setContent {
             KnotesTheme {
                 Box(Modifier.fillMaxSize()) {
@@ -160,11 +161,15 @@ class MainActivity : ComponentActivity() {
         extractSharedText(intent)?.let { sharedText.value = it }
         intent.getStringExtra(EXTRA_DEST)?.let { requestedDest.value = it }
         extractMediaFile(this, intent)?.let { requestedMedia.value = it }
+        extractDocFile(this, intent)?.let { InAppViewer.startPage = 0; InAppViewer.file = it }
     }
 
     companion object {
         /** Intent extra carrying a rail destination code a widget wants opened. */
         const val EXTRA_DEST = "knotes.open_dest"
+
+        private const val PDF_MIME = "application/pdf"
+        private val DOC_MIMES = setOf(PDF_MIME, "text/markdown", "text/x-markdown", "text/plain")
     }
 
     private fun extractSharedText(intent: Intent?): String? {
@@ -174,13 +179,40 @@ class MainActivity : ComponentActivity() {
 
     /** Resolves an `ACTION_VIEW` audio/video intent to a local [File] the in-app player can open. */
     private fun extractMediaFile(context: Context, intent: Intent?): File? {
-        if (intent?.action != Intent.ACTION_VIEW) return null
+        if (intent?.action != Intent.ACTION_VIEW || intent.type in DOC_MIMES || intent.type?.startsWith("image/") == true) return null
         val uri = intent.data ?: return null
         return resolveToFile(context, uri)?.takeIf { it.isFile && isMediaFile(it.name) }
     }
 
+    /**
+     * Resolves an `ACTION_VIEW` PDF, Markdown, text or image intent (the app picked as reader, or "Open
+     * with") to a file for the in-app viewer. The real file is preferred, since the viewer saves
+     * highlights and marks into it; a private copy (named with the right extension, so the viewer
+     * recognises it) is the last resort, and its annotations stay with the copy.
+     */
+    private fun extractDocFile(context: Context, intent: Intent?): File? {
+        if (intent?.action != Intent.ACTION_VIEW) return null
+        val uri = intent.data ?: return null
+        val mime = intent.type ?: runCatching { context.contentResolver.getType(uri) }.getOrNull()
+        val ext = when {
+            mime == PDF_MIME -> "pdf"
+            mime == "text/markdown" || mime == "text/x-markdown" -> "md"
+            mime == "text/plain" -> "txt"
+            mime != null && mime.startsWith("image/") ->
+                android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
+                    ?.takeIf { com.knotes.ui.isViewableInApp("x.$it") } ?: return null
+            else -> uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase()
+                ?.takeIf { com.knotes.ui.isViewableInApp("x.$it") && !isMediaFile("x.$it") } ?: return null
+        }
+        val sub = "opened-doc"
+        val file = resolveToFile(context, uri, cacheDir = sub, forceExt = ext) ?: return null
+        // text/plain also covers .md files, image/jpeg a .jpeg: any file the viewer shows is fine.
+        val ok = file.isFile && com.knotes.ui.isViewableInApp(file.name)
+        return if (ok) file else copyToCache(context, uri, sub, ext)
+    }
+
     /** Best-effort `content://`/`file://` → real path (relies on the app's all-files access). */
-    private fun resolveToFile(context: Context, uri: Uri): File? {
+    private fun resolveToFile(context: Context, uri: Uri, cacheDir: String = "opened", forceExt: String? = null): File? {
         when (uri.scheme) {
             "file" -> return uri.path?.let(::File)
             "content" -> {
@@ -207,7 +239,7 @@ class MainActivity : ComponentActivity() {
                 // Then by name and size, through MediaStore.
                 byNameAndSize(context, uri)?.let { return it }
                 // Last resort: a private copy, so the file at least plays.
-                return copyToCache(context, uri)
+                return copyToCache(context, uri, cacheDir, forceExt)
             }
         }
         return null
@@ -246,12 +278,15 @@ class MainActivity : ComponentActivity() {
         null
     }.getOrNull()
 
-    private fun copyToCache(context: Context, uri: Uri): File? = runCatching {
+    private fun copyToCache(context: Context, uri: Uri, subdir: String = "opened", forceExt: String? = null): File? = runCatching {
         var name = uri.lastPathSegment?.substringAfterLast('/') ?: "opened"
         context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0)?.let { name = it }
         }
-        val dir = File(context.cacheDir, "opened").apply { mkdirs() }
+        if (forceExt != null) {
+            if (!com.knotes.ui.isViewableInApp(name)) name += ".$forceExt"
+        }
+        val dir = File(context.cacheDir, subdir).apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val out = File(dir, name.replace('/', '_'))
         context.contentResolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }

@@ -91,6 +91,7 @@ class AlarmsWidget : AppWidgetProvider() {
 
         private fun build(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_alarms)
+            WidgetFont.apply(context, views, R.layout.widget_alarms, WidgetFont.Widget.ALARMS)
             val zone = ZoneId.systemDefault()
             val now = System.currentTimeMillis()
             val due = AlarmTimes.dueToday(

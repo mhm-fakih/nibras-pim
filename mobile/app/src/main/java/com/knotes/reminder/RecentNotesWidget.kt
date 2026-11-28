@@ -53,6 +53,7 @@ class RecentNotesWidget : AppWidgetProvider() {
 
         private fun build(context: Context, widgetId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_recent_notes)
+            WidgetFont.apply(context, views, R.layout.widget_recent_notes, WidgetFont.Widget.RECENT_NOTES)
             val settings = SettingsStore(context)
             val days = settings.value.feedDays.coerceIn(1, 60)
 

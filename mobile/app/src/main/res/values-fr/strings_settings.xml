@@ -230,4 +230,9 @@
     <string name="settings_theme_hint">Touchez une couleur pour l\'appliquer. Le bouton fond d\'écran suit la palette du téléphone.</string>
     <string name="settings_whatsapp_auto_title">Copier automatiquement les nouveaux fichiers WhatsApp</string>
     <string name="settings_whatsapp_auto_desc">Chaque jour à l\'heure de la collecte, copie ce que WhatsApp a reçu des types cochés ci-dessous dans une note « Whatsapp new files ». Copie seulement — WhatsApp garde ses fichiers.</string>
+    <string name="settings_widget_text_header">Taille du texte des widgets</string>
+    <string name="settings_widget_text_desc">Une taille pour le texte de tous les widgets de l’écran d’accueil ; titres et heures gardent leurs proportions. Activez un widget pour lui donner sa propre taille.</string>
+    <string name="settings_widget_text_main">Tous les widgets %1$d sp</string>
+    <string name="settings_widget_text_follows">Taille principale</string>
+    <string name="settings_widget_text_own">Taille propre</string>
 </resources>

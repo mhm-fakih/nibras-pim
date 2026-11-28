@@ -85,10 +85,13 @@ data class AppSettings(
      */
     val feedDays: Int = 3,
     val feedWords: Int = 40,
-    /** Note text size in the recent-notes widget, in sp; the date line above it is 2sp smaller. */
-    val feedTextSp: Int = 15,
-    /** Task text size in the tasks board widget, in sp; its group headings follow it. */
-    val boardTextSp: Int = 13,
+    /**
+     * Body text size of every home-screen widget, in sp (see WidgetFont) — the recent-notes feed's
+     * note text, the tasks board's tasks, a list's rows; titles and times keep their proportion.
+     */
+    val widgetTextSp: Int = 15,
+    /** Widgets with a size of their own, by WidgetFont.Widget key; the rest follow [widgetTextSp]. */
+    val widgetTextOverrides: Map<String, Int> = emptyMap(),
     /** How many tasks sit side by side in the tasks board widget. */
     val boardColumns: Int = 2,
 
@@ -295,8 +298,11 @@ class SettingsStore(context: Context) {
         collectEnabled = prefs.getBoolean(K_COLLECT_ENABLED, true),
         feedDays = prefs.getInt(K_FEED_DAYS, 3),
         feedWords = prefs.getInt(K_FEED_WORDS, 40),
-        feedTextSp = prefs.getInt(K_FEED_TEXT_SP, 15),
-        boardTextSp = prefs.getInt(K_BOARD_TEXT_SP, 13),
+        // Before there was one size for all, the feed and the board each had their own: the feed's
+        // becomes the main size, and the board keeps its own if it had been changed.
+        widgetTextSp = prefs.getInt(K_WIDGET_TEXT_SP, prefs.getInt(K_FEED_TEXT_SP, 15)),
+        widgetTextOverrides = if (prefs.contains(K_WIDGET_TEXT_SP)) decodeSizes(prefs.getString(K_WIDGET_TEXT_OVR, "") ?: "")
+            else prefs.getInt(K_BOARD_TEXT_SP, 13).takeIf { it != 13 }?.let { mapOf("tasks_board" to it) } ?: emptyMap(),
         boardColumns = prefs.getInt(K_BOARD_COLUMNS, 2),
         reminderOffsetsMin = decodeInts(prefs.getString(K_REM_OFFSETS, DEFAULT_REM_OFFSETS) ?: DEFAULT_REM_OFFSETS),
         reminderSoundUri = prefs.getString(K_REM_SOUND, "") ?: "",
@@ -385,8 +391,9 @@ class SettingsStore(context: Context) {
             .putBoolean(K_COLLECT_ENABLED, settings.collectEnabled)
             .putInt(K_FEED_DAYS, settings.feedDays.coerceIn(1, 60))
             .putInt(K_FEED_WORDS, settings.feedWords.coerceIn(10, 400))
-            .putInt(K_FEED_TEXT_SP, settings.feedTextSp.coerceIn(10, 28))
-            .putInt(K_BOARD_TEXT_SP, settings.boardTextSp.coerceIn(10, 24))
+            .putInt(K_WIDGET_TEXT_SP, settings.widgetTextSp.coerceIn(10, 28))
+            .putString(K_WIDGET_TEXT_OVR, settings.widgetTextOverrides.entries
+                .joinToString(",") { "${it.key}=${it.value.coerceIn(10, 28)}" })
             .putInt(K_BOARD_COLUMNS, settings.boardColumns.coerceIn(1, 4))
             .putString(K_REM_OFFSETS, settings.reminderOffsetsMin.filter { it >= 0 }.joinToString(","))
             .putString(K_REM_SOUND, settings.reminderSoundUri.trim())
@@ -466,6 +473,8 @@ class SettingsStore(context: Context) {
         private const val K_FEED_WORDS = "feed_words"
         private const val K_FEED_TEXT_SP = "feed_text_sp"
         private const val K_BOARD_TEXT_SP = "board_text_sp"
+        private const val K_WIDGET_TEXT_SP = "widget_text_sp"
+        private const val K_WIDGET_TEXT_OVR = "widget_text_overrides"
         private const val K_BOARD_COLUMNS = "board_columns"
         private const val K_REM_OFFSETS = "reminder_offsets_min"
         private const val K_REM_SOUND = "reminder_sound_uri"
@@ -519,7 +528,7 @@ class SettingsStore(context: Context) {
             K_FULLTEXT_SCALE, K_AUDIO_ROOTS, K_GALLERY, K_VIDEOS, K_CAL_START, K_CAL_END,
             K_CAL_ENABLED, K_CAL_24H, K_PRAYER_ENABLED, K_MEDIA_ENABLED, K_GALLERY_ENABLED, K_SERVER_ENABLED,
             K_CHECKLISTS_ENABLED, K_CHECKLISTS_DIR, K_COLLECT_ENABLED, K_FEED_DAYS, K_FEED_WORDS,
-            K_FEED_TEXT_SP, K_BOARD_TEXT_SP, K_BOARD_COLUMNS, K_REM_OFFSETS, K_REM_SOUND,
+            K_FEED_TEXT_SP, K_BOARD_TEXT_SP, K_WIDGET_TEXT_SP, K_WIDGET_TEXT_OVR, K_BOARD_COLUMNS, K_REM_OFFSETS, K_REM_SOUND,
             K_REM_DISMISS, K_REM_REPEAT, K_REM_IGNORE_SILENT, K_STATUS_NOTIF, K_SYNC_ENABLED, K_SYNC_CHECK_SEC,
             K_SYNC_SEC, K_CHIME, K_CHIME_SOUND, K_CHIME_START, K_CHIME_END, K_CHIME_INTERVAL, K_APP_NAME,
             K_QT_SOUND, K_QT_VOLUME, K_QT_REPEAT, K_QT_GAIN_DB, K_QT_RISE, com.knotes.ui.ThemeColor.KEY, K_DEF_TYPE, K_DEF_CAT, K_DEF_PRIO,
@@ -604,6 +613,13 @@ class SettingsStore(context: Context) {
 
         fun decodeLines(raw: String): List<String> =
             raw.split("\n").map { it.trim() }.filter { it.isNotBlank() }
+
+        /** "key=sp,key=sp" → map; the widgets' own text sizes. */
+        fun decodeSizes(raw: String): Map<String, Int> =
+            raw.split(",").mapNotNull { e ->
+                val (k, v) = e.split("=", limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+                v.trim().toIntOrNull()?.let { k.trim() to it }
+            }.filter { it.first.isNotBlank() }.toMap()
 
         fun decodeInts(raw: String): List<Int> =
             raw.split(",", " ").mapNotNull { it.trim().toIntOrNull() }.filter { it >= 0 }.distinct()

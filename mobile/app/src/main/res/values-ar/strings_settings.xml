@@ -245,4 +245,9 @@
     <string name="settings_theme_hint">المس لونًا لتطبيقه. زر الخلفية يتبع ألوان الهاتف نفسه.</string>
     <string name="settings_whatsapp_auto_title">نسخ ملفات واتساب الجديدة تلقائيًا</string>
     <string name="settings_whatsapp_auto_desc">كل يوم في وقت الجمع، يُنسخ ما استلمه واتساب من الأنواع المحددة أدناه إلى ملاحظة «Whatsapp new files». نسخ فقط — يبقى لواتساب ما عنده.</string>
+    <string name="settings_widget_text_header">حجم نص الأدوات</string>
+    <string name="settings_widget_text_desc">حجم واحد لنص كل أدوات الشاشة الرئيسية، وتحافظ العناوين والأوقات على نسبتها إليه. فعِّل أداة لتعطيها حجمًا خاصًا بها.</string>
+    <string name="settings_widget_text_main">كل الأدوات %1$d sp</string>
+    <string name="settings_widget_text_follows">الحجم الرئيسي</string>
+    <string name="settings_widget_text_own">حجم خاص</string>
 </resources>
