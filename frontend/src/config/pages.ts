@@ -9,7 +9,9 @@ export interface ToolPage {
 
 export const TOGGLEABLE_PAGES: ToolPage[] = [
   { key: 'calendar', label: 'Calendar' },
+  { key: 'diary', label: 'Diary' },
   { key: 'kanban', label: 'Kanban' },
+  { key: 'inbox', label: 'Work inbox' },
   { key: 'dashboards', label: 'Dashboards' },
   { key: 'bookmarks', label: 'All bookmarks' },
   { key: 'indicators', label: 'Indicators' },

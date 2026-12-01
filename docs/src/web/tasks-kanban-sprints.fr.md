@@ -63,11 +63,61 @@ sur une autre tâche arrête et enregistre d'abord celui en cours.
     activées, l'application vous le rappelle aussi toutes les 15 minutes lorsqu'aucun chronomètre
     ne tourne.
 
+## Boîte de réception du travail { #work-inbox }
+
+Le travail nouveau arrive rarement sous forme de tâche toute faite. La **boîte de réception**
+(Work inbox) le prend tel qu'il vient : une ligne, un paragraphe, un message collé. Vous décidez
+plus tard à quoi il se rattache.
+
+- **Capturer** : appuyez sur **w** n'importe où (ou sur le bouton ✓+ en bas de la barre latérale),
+  écrivez, puis **Ctrl+Entrée**. Le texte est gardé tel quel. Cochez **One capture per line** pour en
+  ajouter plusieurs d'un coup. Indications facultatives : **>CODE** désigne un objectif par son
+  code, **>g12** l'objectif 12, **>t12** la tâche 12 ; les habituels **?statut p2 !** et les dates
+  s'appliquent quand elle devient une tâche.
+- **Trier** sur **Work inbox** (barre latérale → **Views**, ou **g x**). Chaque capture propose
+  jusqu'à six suggestions — tâches et objectifs ouverts aux mots proches, vos indications d'abord.
+  Cliquez-en une (ou tapez son numéro) pour y relier la capture :
+    - reliée à une **tâche**, le texte s'ajoute aux notes de la tâche sous un titre daté ;
+    - reliée à un **objectif**, elle attend sous cet objectif (onglet **Under a goal**, et dans la
+      rangée de l'objectif sur le tableau) jusqu'à ce que vous en fassiez une tâche.
+- Les autres actions, chacune avec sa touche : **l** relier (chercher une tâche ou un objectif
+  ouvert), **n** nouvelle tâche (choisir son objectif et sa colonne), **g** nouvel objectif,
+  **s** scinder en plusieurs captures, **e** modifier, **p** mettre de côté, **d** écarter. Les
+  captures mises de côté ou écartées sont gardées et peuvent revenir.
+- Une capture devenue tâche reste, reliée à elle (onglet **Linked / made**), comme trace de l'origine
+  de la tâche.
+- **Depuis vos notes** : les notes de type **T** ou **G** en priorité **4** (le widget Top priority
+  du téléphone) arrivent seules dans la boîte, vérifiées toutes les cinq minutes, chaque note une
+  fois. Modifier la note met sa capture à jour tant qu'elle n'est pas triée ; une capture écartée ne
+  revient jamais. Activation, types et priorité : **Settings → Files & storage → Notes to the Work
+  inbox**.
+- **Sur le téléphone** : la page **Boîte de travail** de l'application (bande serveur du rail) montre
+  la même boîte, et fonctionne hors ligne — voir le guide mobile.
+
 ## Kanban { #kanban }
 
 **Kanban** (barre latérale → **Views**, ou **g k**) affiche les **objectifs en favori et leurs
 tâches**, avec une colonne par **département**. C'est aussi la page d'accueil de l'application :
 l'adresse de l'application y mène directement.
+
+**Kanban** a deux modes, choisis en haut et mémorisés :
+
+- **My work** (par défaut) répond à « qu'attend-on de moi maintenant ». Colonnes par statut :
+  **Inbox**, **Next**, **Doing** (limite de 3, signalée si dépassée), **Waiting**, **Done this
+  week** ; une rangée par objectif en favori ou ayant une carte, puis **No goal**.
+    - Une tâche apparaît si elle est ouverte et en favori, urgente, due dans les 14 jours ou en
+      retard d'au plus 14, récemment en cours ou en attente, la prochaine tâche d'un objectif en
+      favori, ou nouvelle (14 jours, ou tout juste issue d'une capture). Le reste n'est pas affiché.
+    - **Today**, en haut : ce qui est dû ou en retard, urgent, ou en cours.
+    - Les pastilles signalent Doing au-delà de sa limite, les objectifs en favori sans prochaine
+      tâche, les cartes figées (inchangées depuis 14 jours) et les tâches sans objectif. **To
+      review** ouvre les tâches dites en cours ou en attente mais intouchées depuis des mois, et
+      celles en retard de plus de 14 jours : envoyez chacune vers Next, Doing ou Done, ou
+      **Defer**.
+    - **Glissez** une tâche vers une autre colonne pour changer son statut, vers une autre rangée
+      pour changer son objectif. Glissez une capture sur la case Inbox d'un objectif pour l'y ranger,
+      ou dans une colonne pour en faire une tâche.
+- **Starred, by department** est le tableau décrit ci-dessous.
 
 - Chaque colonne liste ses **Goals** (Objectifs), les tâches ouvertes de chaque objectif étant
   imbriquées sous la carte de l'objectif.

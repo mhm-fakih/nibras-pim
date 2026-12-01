@@ -515,6 +515,90 @@ class NibrasApi {
             postAuthed(url, JSONObject().put("data", data))
         }
 
+    /** The work inbox's open captures (raw, parked and goal-filed), verbatim for the offline cache. */
+    @Throws(ApiException::class)
+    suspend fun fetchCapturesRaw(base: String): String =
+        withContext(Dispatchers.IO) { get("${base.trimEnd('/')}$PATH_CAPTURES?state=raw,parked,linked") }
+
+    /** Every Diary page in [from, to], verbatim for the offline copy. */
+    @Throws(ApiException::class)
+    suspend fun fetchDiaryPagesRaw(base: String, from: java.time.LocalDate, to: java.time.LocalDate): String =
+        withContext(Dispatchers.IO) { get("${base.trimEnd('/')}$PATH_DIARY/pages?from=$from&to=$to") }
+
+    /** Add one stamped entry to a Diary day; the HTTP status, or null when the server was not reached. */
+    suspend fun appendDiary(base: String, date: java.time.LocalDate, entry: String): Int? =
+        withContext(Dispatchers.IO) {
+            val url = "${base.trimEnd('/')}$PATH_DIARY/$date/append"
+            val payload = JSONObject().put("entry", entry)
+            fun build(): Request {
+                val b = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/json")
+                    .post(payload.toString().toRequestBody(jsonMedia))
+                token?.let { b.header("Authorization", "Bearer $it") }
+                return b.build()
+            }
+            runCatching {
+                var resp = client.newCall(build()).execute()
+                if (resp.code == 401 && doLogin()) {
+                    resp.close()
+                    resp = client.newCall(build()).execute()
+                }
+                resp.use { it.code }
+            }.getOrNull()
+        }
+
+    /** Create one capture; its server id, or null when it did not go (try again later). */
+    suspend fun createCapture(base: String, payload: JSONObject): Long? =
+        withContext(Dispatchers.IO) {
+            val url = "${base.trimEnd('/')}$PATH_CAPTURES"
+            fun build(): Request {
+                val b = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/json")
+                    .post(payload.toString().toRequestBody(jsonMedia))
+                token?.let { b.header("Authorization", "Bearer $it") }
+                return b.build()
+            }
+            runCatching {
+                var resp = client.newCall(build()).execute()
+                if (resp.code == 401 && doLogin()) {
+                    resp.close()
+                    resp = client.newCall(build()).execute()
+                }
+                resp.use { r ->
+                    if (!r.isSuccessful) return@use null
+                    JSONArray(r.body?.string().orEmpty()).optJSONObject(0)?.optLong("id")?.takeIf { it > 0 }
+                }
+            }.getOrNull()
+        }
+
+    /**
+     * One queued work-inbox action. Returns the HTTP status, or null when the server could not be
+     * reached at all — the caller keeps the action for a null or a 5xx and lets go of it otherwise
+     * (a 4xx is an answer: the capture was triaged elsewhere, or the action was already applied).
+     */
+    suspend fun sendCaptureOp(base: String, path: String, payload: JSONObject): Int? =
+        withContext(Dispatchers.IO) {
+            val url = "${base.trimEnd('/')}$PATH_CAPTURES$path"
+            fun build(): Request {
+                val b = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/json")
+                    .post(payload.toString().toRequestBody(jsonMedia))
+                token?.let { b.header("Authorization", "Bearer $it") }
+                return b.build()
+            }
+            runCatching {
+                var resp = client.newCall(build()).execute()
+                if (resp.code == 401 && doLogin()) {
+                    resp.close()
+                    resp = client.newCall(build()).execute()
+                }
+                resp.use { it.code }
+            }.getOrNull()
+        }
+
     /** POST a JSON payload with the bearer token, re-logging-in and retrying once on a 401. */
     /** PUT twin of [postAuthed] — same one-shot re-login on a 401. */
     private fun putAuthed(url: String, payload: JSONObject): Boolean {
@@ -660,6 +744,8 @@ class NibrasApi {
         const val PATH_FLASHCARDS = "/api/flashcards"
         const val PATH_CHECKLIST_SYNC = "/api/checklists/sync"
         const val PATH_HIGHLIGHTS = "/api/highlights"
+        const val PATH_CAPTURES = "/api/captures"
+        const val PATH_DIARY = "/api/journals/diary"
         // The base path is the CRUD list now; the grouped view this page wants is a sub-path.
         const val PATH_CONTACTS = "/api/contacts"
         const val PATH_QURAN = "/api/quran"

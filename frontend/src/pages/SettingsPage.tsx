@@ -37,6 +37,9 @@ import {
   RepoSettings,
   errorDetail,
   getLocalNotesConfig,
+  getNotesFeed,
+  updateNotesFeed,
+  scanNotesFeed,
   getFileSearchConfig,
   getFileSearchStatus,
   getUnreadableFiles,
@@ -170,6 +173,7 @@ export function SettingsPage() {
           <>
             <RepositoriesSection />
             <LocalNotesSection />
+            <NotesFeedSection />
             <FileSearchSection />
             <ExportSection />
           </>
@@ -1035,6 +1039,95 @@ function LocalNotesSection() {
             {save.isError && (
               <Alert severity="error" sx={{ py: 0 }}>
                 {String(save.error)}
+              </Alert>
+            )}
+          </Stack>
+        </Stack>
+      </Paper>
+    </Box>
+  );
+}
+
+/**
+ * Local notes of chosen types at one priority (by default T and G at p4, the phone's Top priority
+ * widget) go to the Work inbox by themselves, once each; edits update the capture until triaged.
+ */
+function NotesFeedSection() {
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ['notes-feed'], queryFn: getNotesFeed });
+  const [types, setTypes] = useState('');
+  const [priority, setPriority] = useState('');
+  useEffect(() => {
+    if (data) {
+      setTypes(data.types);
+      setPriority(String(data.priority));
+    }
+  }, [data]);
+  const save = useMutation({
+    mutationFn: (enabled?: boolean) =>
+      updateNotesFeed({ enabled, types, priority: Number(priority) || 4 }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['notes-feed'] });
+    },
+  });
+  const scan = useMutation({
+    mutationFn: scanNotesFeed,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['captures'] });
+      qc.invalidateQueries({ queryKey: ['my-work'] });
+    },
+  });
+  return (
+    <Box sx={{ mt: 5 }}>
+      <Typography variant="subtitle1" sx={{ mb: 1 }}>
+        Notes to the Work inbox
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 680 }}>
+        Notes in the folder above of these types, at this priority, go to the{' '}
+        <Link to="/inbox">Work inbox</Link> by themselves — checked every five minutes, each note once.
+        Editing a note updates its capture until you triage it; a dropped one never comes back.
+      </Typography>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Stack spacing={2} sx={{ maxWidth: 680 }}>
+          <FormControlLabel
+            control={
+              <Switch checked={Boolean(data?.enabled)} onChange={(e) => save.mutate(e.target.checked)} />
+            }
+            label={`Send these notes to the inbox${data ? ` (${data.matching} match now)` : ''}`}
+          />
+          <Stack direction="row" spacing={2}>
+            <TextField
+              size="small"
+              label="Types"
+              helperText="Letters, comma-separated"
+              value={types}
+              onChange={(e) => setTypes(e.target.value)}
+              sx={{ width: 200 }}
+            />
+            <TextField
+              size="small"
+              type="number"
+              label="Priority"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              sx={{ width: 120 }}
+            />
+          </Stack>
+          <Stack direction="row" spacing={2} alignItems="center">
+            <Button variant="contained" onClick={() => save.mutate(undefined)} disabled={save.isPending}>
+              Save
+            </Button>
+            <Button onClick={() => scan.mutate()} disabled={scan.isPending || !data?.enabled}>
+              Check now
+            </Button>
+            {scan.data && (
+              <Alert severity="success" sx={{ py: 0 }}>
+                {scan.data.added} added, {scan.data.updated} updated
+              </Alert>
+            )}
+            {(save.isError || scan.isError) && (
+              <Alert severity="error" sx={{ py: 0 }}>
+                {String(save.error ?? scan.error)}
               </Alert>
             )}
           </Stack>

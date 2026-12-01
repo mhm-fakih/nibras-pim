@@ -161,4 +161,33 @@
         <item quantity="one">%d payment waiting to be sent</item>
         <item quantity="other">%d payments waiting to be sent</item>
     </plurals>
+    <!-- Work inbox (WorkInboxScreen) -->
+    <string name="work_inbox_title">Work inbox</string>
+    <string name="work_inbox_unsent">%1$d to send</string>
+    <string name="work_inbox_refresh">Refresh</string>
+    <string name="work_inbox_offline">Offline — as of %1$s</string>
+    <string name="work_inbox_capture_hint">New work, as it comes…</string>
+    <string name="work_inbox_capture">Capture</string>
+    <string name="work_inbox_tab_inbox">Inbox %1$d</string>
+    <string name="work_inbox_tab_goals">Under goals %1$d</string>
+    <string name="work_inbox_tab_parked">Parked %1$d</string>
+    <string name="work_inbox_empty">Nothing here.</string>
+    <string name="work_inbox_link_goal">File under this goal?</string>
+    <string name="work_inbox_link_task">Add to this task’s notes?</string>
+    <string name="work_inbox_link">Link</string>
+    <string name="work_inbox_from_note">note</string>
+    <string name="work_inbox_waiting">waiting to send</string>
+    <string name="work_inbox_make_task">Task</string>
+    <string name="work_inbox_to_inbox">To inbox</string>
+    <string name="work_inbox_park">Park</string>
+    <string name="work_inbox_drop">Drop</string>
+    <!-- Diary (DiaryScreen) -->
+    <string name="diary_title">Diary</string>
+    <string name="diary_search">Search the diary</string>
+    <string name="diary_words">%1$d words</string>
+    <string name="diary_waiting">%1$d to send</string>
+    <string name="diary_days">Days</string>
+    <string name="diary_empty_day">Nothing written on this day yet.</string>
+    <string name="diary_add_hint">Add to this day…</string>
+    <string name="diary_add">Add</string>
 </resources>

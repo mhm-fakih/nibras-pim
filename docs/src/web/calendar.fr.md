@@ -95,6 +95,24 @@ leur titre et leur première ligne — la journée se lit comme « à 21 h trois
   onglet. « edited » signale une fiche modifiée après son ajout (survolez pour la date).
 - Les fiches comptent selon leur date d'**ajout**, pas leur date de début ou d'échéance.
 
+## Le journal intime { #the-diary }
+
+**Diary** (sous Views dans la barre latérale) sert à écrire le résumé de chaque jour, comme une page
+d'une application de notes : les jours du mois à gauche, la page du jour à droite.
+
+- Cliquez sur un jour et écrivez. La page est la description du journal résumé de ce jour (type
+  *smm*, celui qu'ouvre le mini-calendrier). Elle est enregistrée au fil de la frappe, Ctrl+S
+  enregistre aussitôt, et quitter le jour enregistre le reste ; en haut à droite : **Saved**,
+  **Saving…** ou **Unsaved**.
+- Un jour sans texte n'a pas de journal : il est créé au premier mot (avec son dossier du dépôt 1,
+  comme depuis le mini-calendrier), si bien qu'ouvrir un jour ne laisse rien derrière soi.
+- Chaque jour montre la première ligne de sa page et son nombre de mots. Les flèches changent de
+  mois, **Today** revient à aujourd'hui, et Alt+↑ / Alt+↓ passent au jour suivant ou précédent.
+- Les lignes en arabe et en persan vont de droite à gauche, chacune selon ses propres mots.
+- Si la page a été modifiée ailleurs (un autre onglet, le formulaire Journal) depuis son ouverture,
+  elle n'est pas écrasée : **Changed elsewhere** s'affiche, et **Reload** charge la page enregistrée
+  à la place de la vôtre.
+
 ## Plans récurrents { #repeating-plans }
 
 Une entrée du planificateur dont l'interrupteur **Repeats** (Se répète) est activé est une *série* :

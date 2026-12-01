@@ -950,6 +950,206 @@ export async function createJournalDay(date: string): Promise<DayJournal> {
   return data;
 }
 
+// ---- Work inbox and the My work board (docs/dev/work-inbox.md) -----------------
+
+export type CaptureState = 'raw' | 'linked' | 'promoted' | 'split' | 'parked' | 'dropped';
+
+/** A task or goal as the inbox suggests or finds it. */
+export interface WorkRef {
+  module: 'tasks' | 'goals';
+  id: number;
+  title: string;
+  status: string | null;
+  score: number;
+  hinted: boolean;
+}
+
+export interface Capture {
+  id: number;
+  text: string;
+  source: string | null;
+  /** For source "note": the note's time stamp (its file name up to the first ~). */
+  sourceRef?: string | null;
+  state: CaptureState;
+  goalId: number | null;
+  goalTitle: string | null;
+  parentId: number | null;
+  createdBy: string | null;
+  dateCreated: string;
+  lastUpdated: string;
+  suggestions: WorkRef[];
+  links: { module: string; recordId: number; kind: 'linked' | 'created'; title: string | null }[];
+}
+
+export async function createCaptures(text: string, source = 'web', perLine = false): Promise<Capture[]> {
+  const { data } = await http.post('/captures', { text, source, perLine });
+  return data;
+}
+
+export async function listCaptures(states: CaptureState[] = ['raw']): Promise<Capture[]> {
+  const { data } = await http.get('/captures', { params: { state: states.join(',') } });
+  return data;
+}
+
+export async function lookupWork(q: string, limit = 10): Promise<WorkRef[]> {
+  const { data } = await http.get('/captures/lookup', { params: { q, limit } });
+  return data;
+}
+
+export async function linkCapture(id: number, module: 'tasks' | 'goals', recordId: number): Promise<Capture> {
+  const { data } = await http.post(`/captures/${id}/link`, { module, recordId });
+  return data;
+}
+
+export async function promoteCapture(
+  id: number,
+  body: { module: 'tasks' | 'goals'; title?: string; goalId?: number | null; statusCode?: string | null },
+): Promise<Capture> {
+  const { data } = await http.post(`/captures/${id}/promote`, body);
+  return data;
+}
+
+export async function splitCapture(id: number, parts: string[]): Promise<Capture[]> {
+  const { data } = await http.post(`/captures/${id}/split`, { parts });
+  return data;
+}
+
+export async function setCaptureState(id: number, state: 'parked' | 'dropped' | 'raw'): Promise<Capture> {
+  const { data } = await http.post(`/captures/${id}/state`, { state });
+  return data;
+}
+
+export async function editCapture(id: number, text: string): Promise<Capture> {
+  const { data } = await http.post(`/captures/${id}/text`, { text });
+  return data;
+}
+
+/** Local notes that go to the work inbox by themselves (type + priority), and how many match now. */
+export interface NotesFeed {
+  enabled: boolean;
+  types: string;
+  priority: number;
+  dir: string;
+  matching: number;
+}
+
+export async function getNotesFeed(): Promise<NotesFeed> {
+  const { data } = await http.get('/captures/notes-feed');
+  return data;
+}
+
+export async function updateNotesFeed(body: Partial<Pick<NotesFeed, 'enabled' | 'types' | 'priority'>>): Promise<NotesFeed> {
+  const { data } = await http.put('/captures/notes-feed', body);
+  return data;
+}
+
+export async function scanNotesFeed(): Promise<{ matching: number; added: number; updated: number }> {
+  const { data } = await http.post('/captures/notes-feed/scan');
+  return data;
+}
+
+export type BoardColumn = 'inbox' | 'next' | 'doing' | 'waiting' | 'done';
+
+export interface BoardCard {
+  kind: 'task' | 'capture';
+  id: number;
+  title: string;
+  text: string | null;
+  column: BoardColumn;
+  goalId: number | null;
+  statusCode: string | null;
+  statusName: string | null;
+  priority: number | null;
+  urgent: boolean;
+  starred: boolean;
+  endDate: string | null;
+  lastUpdated: string | null;
+  stale: boolean;
+  overdue: boolean;
+  dueToday: boolean;
+  fromCapture: boolean;
+  why: string[];
+}
+
+export interface BoardRow {
+  goalId: number | null;
+  title: string;
+  code: string | null;
+  starred: boolean;
+  priority: number | null;
+  noNextTask: boolean;
+  cells: Record<BoardColumn, BoardCard[]>;
+}
+
+export interface MyWorkBoard {
+  rows: BoardRow[];
+  today: BoardCard[];
+  review: BoardCard[];
+  warnings: {
+    doing: number;
+    wipLimit: number;
+    goalsWithoutNext: number;
+    staleCards: number;
+    withoutGoal: number;
+    rawCaptures: number;
+    longOverdue: number;
+    quietDoing: number;
+    quietWaiting: number;
+  };
+  generatedAt: string;
+}
+
+export async function getMyWork(): Promise<MyWorkBoard> {
+  const { data } = await http.get('/board/my-work');
+  return data;
+}
+
+/** Move a task: `column` sets its status; `setGoal` with `goalId` (null clears) its goal. */
+export async function moveBoardTask(taskId: number, column: BoardColumn | null, setGoal: boolean, goalId: number | null): Promise<void> {
+  await http.post('/board/my-work/move', { taskId, column, setGoal, goalId });
+}
+
+export async function deferBoardTask(taskId: number): Promise<void> {
+  await http.post(`/board/my-work/defer/${taskId}`);
+}
+
+// ---- Diary (the day's summary journal, written page by page) -----------------
+
+export interface DiaryDay {
+  date: string;
+  id: number;
+  preview: string;
+  words: number;
+  lastUpdated: string | null;
+}
+
+export interface DiaryPage {
+  date: string;
+  /** null while the day has no summary journal yet (it is created on the first save). */
+  id: number | null;
+  summary: string | null;
+  description: string;
+  version: number | null;
+  lastUpdated: string | null;
+}
+
+/** Days in [from, to] (YYYY-MM-DD) that have a summary journal, newest first. */
+export async function getDiary(from: string, to: string): Promise<DiaryDay[]> {
+  const { data } = await http.get('/journals/diary', { params: { from, to } });
+  return data;
+}
+
+export async function getDiaryPage(date: string): Promise<DiaryPage> {
+  const { data } = await http.get(`/journals/diary/${date}`);
+  return data;
+}
+
+/** Save a day's page; 409 when it changed elsewhere since `version` was read. */
+export async function saveDiaryPage(date: string, description: string, version: number | null): Promise<DiaryPage> {
+  const { data } = await http.put(`/journals/diary/${date}`, { description, version });
+  return data;
+}
+
 // ---- Tags (relational, attached from the detail pane) -----------------------
 
 export async function listTags(): Promise<TagRef[]> {

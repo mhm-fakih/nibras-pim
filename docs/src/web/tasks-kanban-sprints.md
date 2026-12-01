@@ -58,10 +58,55 @@ current one first.
     With [desktop notifications](settings.md#notifications) on, the app also reminds you every
     15 minutes when no timer is running.
 
+## Work inbox
+
+New work rarely arrives as a finished task. The **work inbox** takes it as it comes: a line, a
+paragraph, a pasted message. You decide later what it belongs to.
+
+- **Capture**: press **w** anywhere (or the ✓+ button at the bottom of the side rail), type, and
+  press **Ctrl+Enter**. The text is kept exactly as written. Tick **One capture per line** to add
+  several at once. Optional hints: **>CODE** points at a goal by its code, **>g12** at goal 12,
+  **>t12** at task 12; the usual **?status p2 !** and dates apply when it becomes a task.
+- **Triage** on **Work inbox** (sidebar → **Views**, or **g x**). Each capture shows up to six
+  suggestions — open tasks and goals with similar words, your hints first. Click one (or press its
+  number) to link the capture to it:
+    - linked to a **task**, the text is added to the task's notes under a dated heading;
+    - linked to a **goal**, it waits under that goal (tab **Under a goal**, and in the goal's row on
+      the board) until you make it a task.
+- The other actions, each with a key: **l** link (search any open task or goal), **n** new task
+  (pick its goal and column), **g** new goal, **s** split into several captures, **e** edit,
+  **p** park, **d** drop. Parked and dropped captures are kept and can be brought back.
+- A capture that became a task stays, linked to it (tab **Linked / made**), as the record of where
+  the task came from.
+- **From your notes**: notes of type **T** or **G** at priority **4** (the phone's Top priority
+  widget) go to the inbox by themselves, checked every five minutes, each note once. Editing the
+  note updates its capture until you triage it; a dropped one never comes back. Turn it on or off,
+  or change the types and priority, in **Settings → Files & storage → Notes to the Work inbox**.
+- **On the phone**: the app's **Work inbox** page (server band of the rail) shows the same inbox,
+  and works offline — see the mobile guide.
+
 ## Kanban
 
 **Kanban** (sidebar → **Views**, or **g k**) shows **bookmarked goals and their tasks**, one column
 per **department**. It is also the app's home page: opening the app's address lands here.
+
+**Kanban** has two modes, switched at the top and remembered:
+
+- **My work** (the default) answers "what is expected of me now". Columns by status: **Inbox**,
+  **Next**, **Doing** (a limit of 3, flagged when over), **Waiting**, **Done this week**; a row per
+  goal that is starred or has a card, then **No goal**.
+    - A task shows when it is open and starred, urgent, due within 14 days or overdue by at most 14,
+      recently in progress or waiting, the next task of a starred goal, or new (14 days, or just
+      made from a capture). Everything else stays off the board.
+    - **Today**, across the top: what is due or overdue, urgent, or in progress.
+    - The chips above warn about Doing over its limit, starred goals with no next task, stale cards
+      (unchanged for 14 days) and tasks without a goal. **To review** opens the tasks that claim to
+      be in progress or waiting but haven't been touched for months, and those overdue by more than
+      14 days. Send each to Next, Doing or Done, or **Defer** it.
+    - **Drag** a task to another column to change its status, to another row to change its goal.
+      Drag a capture onto a goal's Inbox cell to file it under that goal, or into a column to make
+      it a task there.
+- **Starred, by department** is the board described below.
 
 - Each column lists its **Goals**, with each goal's open tasks nested under the goal card.
 - **Tasks — no goal** lists tasks in that department that aren't attached to a shown goal.

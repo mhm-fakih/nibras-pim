@@ -1,3 +1,4 @@
+import { CaptureDialog } from './CaptureDialog';
 import {
   MutableRefObject,
   ReactNode,
@@ -89,6 +90,7 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
     <ShortcutContext.Provider value={ctx}>
       {children}
       <ShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <CaptureDialog />
     </ShortcutContext.Provider>
   );
 }

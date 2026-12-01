@@ -78,6 +78,20 @@ Sous chaque passage, choisissez **Garder**, **Répéter** ou **Revu**. **Annuler
 
 Les décisions fonctionnent aussi hors ligne. La carte se déplace immédiatement, et le compteur indique l'âge de votre copie et le nombre de décisions en attente (**copie enregistrée, il y a 2 h · 3 décisions à synchroniser**).
 
+## Journal { #diary }
+
+Le **Diary** de l'application web sur le téléphone : le résumé de chaque jour, présenté comme Standard Notes — les jours d'un côté (date, première ligne, nombre de mots ; un champ de recherche les filtre), la page du jour de l'autre. Téléphone en portrait, on voit l'un ou l'autre : la page s'ouvre d'abord, le bouton liste en haut montre les jours.
+
+Il s'ouvre sur **aujourd'hui, le champ sous la page prêt à écrire** — sans toucher l'écran d'abord. Ce que vous y écrivez s'ajoute à la fin de la page du jour, en nouveau paragraphe précédé de l'heure, comme `[07:05] …`. La page elle-même est en lecture seule sur le téléphone ; elle se modifie sur le web.
+
+Il fonctionne **entièrement hors ligne** : toutes les pages sont gardées sur le téléphone, et ce qui est écrit sans serveur s'affiche aussitôt (**N à envoyer**) et part, dans l'ordre, à son retour. Un ajout envoyé deux fois n'est jamais ajouté deux fois.
+
+## Boîte de travail { #work-inbox }
+
+La **Work inbox** de l'application web sur le téléphone : le travail nouveau saisi en texte libre, en attente d'être classé en tâches et objectifs. Onglets : **À trier**, **Sous objectifs** (classé sous un objectif, pas encore une tâche) et **En attente**. Chaque capture montre sa date et son origine (**note** pour une capture venue d'une note p4), et les tâches et objectifs aux mots proches : touchez-en un pour y relier la capture (à une tâche, le texte s'ajoute à ses notes ; à un objectif, elle attend sous cet objectif). **Tâche** en fait une tâche dans la colonne **Next** du tableau, **Mettre de côté** la range, **Écarter** l'abandonne (gardée sur le serveur, jamais supprimée). Le champ en haut saisit du travail nouveau.
+
+Elle fonctionne **hors ligne** : la dernière liste est gardée sur le téléphone, et chaque action s'affiche aussitôt et part dès que le serveur est joignable (**N à envoyer** en en-tête d'ici là). Une action sur une capture triée entre-temps sur le web est abandonnée.
+
 ## Passages surlignés { #highlights }
 
 Les points clés consignés dans vos fiches (le champ de surlignages du serveur pour les notes, tâches, journal, plans, objectifs, écrits et ressources), **une fiche à la fois**. Balayez pour passer de l'une à l'autre. Chaque carte porte le nom de la fiche dont elle provient. Cette page est en lecture seule : elle affiche simplement ce que contiennent actuellement les fiches. **Copier ces surlignages** copie la carte ; − et + changent la taille du texte.

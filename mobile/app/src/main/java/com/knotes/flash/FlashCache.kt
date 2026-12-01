@@ -33,6 +33,9 @@ class FlashCache(context: Context) {
     /** When [key] was last written, or null if it never has been. */
     fun savedAt(key: String): Long? = file(key).takeIf { it.exists() }?.lastModified()
 
+    /** The cached text for [key] verbatim, or null if it was never saved. */
+    fun rawText(key: String): String? = raw(key)
+
     fun has(key: String): Boolean = file(key).exists()
 
     private fun raw(key: String): String? =
@@ -100,6 +103,10 @@ class FlashCache(context: Context) {
     companion object {
         const val HIGHLIGHTS = "highlights"
         const val CONTACTS = "contacts"
+        /** The work inbox's captures — read by [com.knotes.nibras.WorkInbox]. */
+        const val WORK_INBOX = "work_inbox"
+        /** Every Diary page — read by [com.knotes.nibras.Diary]. */
+        const val DIARY = "diary"
         const val SUMMARY = "summary"
         fun cardsKey(state: String) = "cards_$state"
     }

@@ -169,4 +169,33 @@
         <item quantity="many">%d دفعة بانتظار الإرسال</item>
         <item quantity="other">%d دفعة بانتظار الإرسال</item>
     </plurals>
+    <!-- Work inbox (WorkInboxScreen) -->
+    <string name="work_inbox_title">صندوق العمل</string>
+    <string name="work_inbox_unsent">%1$d بانتظار الإرسال</string>
+    <string name="work_inbox_refresh">تحديث</string>
+    <string name="work_inbox_offline">دون اتصال — حتى %1$s</string>
+    <string name="work_inbox_capture_hint">عمل جديد كما يخطر…</string>
+    <string name="work_inbox_capture">التقاط</string>
+    <string name="work_inbox_tab_inbox">الوارد %1$d</string>
+    <string name="work_inbox_tab_goals">تحت الأهداف %1$d</string>
+    <string name="work_inbox_tab_parked">مؤجَّل %1$d</string>
+    <string name="work_inbox_empty">لا شيء هنا.</string>
+    <string name="work_inbox_link_goal">إدراجه تحت هذا الهدف؟</string>
+    <string name="work_inbox_link_task">إضافته إلى ملاحظات هذه المهمة؟</string>
+    <string name="work_inbox_link">ربط</string>
+    <string name="work_inbox_from_note">ملاحظة</string>
+    <string name="work_inbox_waiting">بانتظار الإرسال</string>
+    <string name="work_inbox_make_task">مهمة</string>
+    <string name="work_inbox_to_inbox">إلى الوارد</string>
+    <string name="work_inbox_park">تأجيل</string>
+    <string name="work_inbox_drop">إسقاط</string>
+    <!-- Diary (DiaryScreen) -->
+    <string name="diary_title">اليوميات</string>
+    <string name="diary_search">البحث في اليوميات</string>
+    <string name="diary_words">%1$d كلمة</string>
+    <string name="diary_waiting">%1$d بانتظار الإرسال</string>
+    <string name="diary_days">الأيام</string>
+    <string name="diary_empty_day">لم يُكتب شيء في هذا اليوم بعد.</string>
+    <string name="diary_add_hint">أضف إلى هذا اليوم…</string>
+    <string name="diary_add">إضافة</string>
 </resources>

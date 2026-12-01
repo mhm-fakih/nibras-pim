@@ -145,9 +145,15 @@ public class BatchEntryService {
     /** Create one record from a single line within the <em>current</em> transaction. */
     public Created create(String line, String defaultModule, Map<String, String> codeToKey) {
         String[] mb = splitModule(line, defaultModule, codeToKey);
-        String module = mb[0];
-        String body = mb[1];
+        return createIn(mb[0], mb[1]);
+    }
 
+    /**
+     * Create one record in {@code module} from a line, without reading a leading module code — for
+     * text that was not typed as a command (a work capture), where a first word such as "C" or "A"
+     * is a word, not a module.
+     */
+    public Created createIn(String module, String body) {
         Class<? extends BaseEntity> cls = CLASSES.get(module);
         if (cls == null) {
             throw new ResponseStatusException(BAD_REQUEST, "Cannot add records to module: " + module);

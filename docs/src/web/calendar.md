@@ -87,6 +87,22 @@ so a day reads like "at 9 PM three resources, then a note".
   "edited" means the record was changed after it was added (hover for when).
 - Records count by when they were **added**, not by their start or due date.
 
+## The diary
+
+**Diary** (under Views in the side rail) is for writing each day's summary, like a page in a notes
+app: the days of the month down the left, the day's page on the right.
+
+- Click a day and type. The page is the description of that day's summary journal (type *smm*,
+  the one the mini calendar opens). It is saved as you type, Ctrl+S saves at once, and leaving the
+  day saves what is left; the top right says **Saved**, **Saving…** or **Unsaved**.
+- A day with nothing written has no journal; it is made with the first words (and its repo-1
+  folder, as from the mini calendar), so opening a day leaves nothing behind.
+- Each day shows the first line of its page and its word count. The arrows change the month,
+  **Today** comes back to today, and Alt+↑ / Alt+↓ go to the next or previous day.
+- Arabic and Persian lines run right to left, each line by its own words.
+- If the page was changed elsewhere (another tab, the Journal form) since you opened it, it is not
+  overwritten: **Changed elsewhere** shows, and **Reload** loads the saved page instead of yours.
+
 ## Repeating plans
 
 A planner entry whose **Repeats** switch is on is a *series*: the calendar draws every occurrence at

@@ -61,6 +61,8 @@ import { TrashPage } from './pages/TrashPage';
 import { SitesPage } from './pages/SitesPage';
 import { useModules } from './hooks/useModules';
 import { TodayPage } from './pages/TodayPage';
+import { DiaryPage } from './pages/DiaryPage';
+import { InboxPage } from './pages/InboxPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 30_000 } },
@@ -277,6 +279,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                             just touched, per module) keeps its own address. */}
                         <Route path="/" element={<Navigate to="/kanban" replace />} />
                         <Route path="/today" element={<TodayPage />} />
+                        <Route path="/diary" element={<DiaryPage />} />
+                        <Route path="/inbox" element={<InboxPage />} />
                         <Route path="/quran" element={<QuranPage />} />
                         <Route path="/excerpt-library" element={<ExcerptLibraryPage />} />
                         <Route path="/:entity" element={<AppShell />} />

@@ -78,6 +78,20 @@ Under each passage, choose **Keep**, **Repeat** or **Reviewed**. **Unset** undoe
 
 Decisions work offline too. The card moves at once, and the counter shows how old your copy is and how many decisions are waiting (**saved copy, 2h ago · 3 decisions to sync**).
 
+## Diary
+
+The web app's **Diary** on the phone: each day's summary journal, laid out like Standard Notes — the days on one side (date, first line, word count; a search box filters them), the day's page on the other. On a phone held upright you see one at a time: the page opens first, and the list button at its top shows the days.
+
+It opens on **today, with the box under the page ready to type** — no tap needed. What you write there is added to the end of that day's page as a new paragraph stamped with the time, like `[07:05] …`. The page itself is read-only on the phone; edit it on the web.
+
+It works **fully offline**: every page is kept on the phone, and entries written without a server show at once (**N to send**) and are sent, in order, when it is back. Sending an entry twice never adds it twice.
+
+## Work inbox
+
+The web app's **Work inbox** on the phone: new work captured as free text, waiting to be sorted into tasks and goals. Tabs: **Inbox** (not sorted yet), **Under goals** (filed under a goal, not yet a task) and **Parked**. Each capture shows its date and where it came from (**note** for one that came from a p4 note), and the tasks and goals with similar words: tap one to link the capture to it (to a task, the text is added to the task's notes; to a goal, it waits under that goal). **Task** makes it a task in the board's **Next** column, **Park** sets it aside, **Drop** discards it (kept on the server, never deleted). The box at the top captures new work.
+
+It works **offline**: the last list is kept on the phone, and every action shows at once and is sent when the server can be reached (**N to send** in the header until then). An action on a capture that was meanwhile sorted on the web is let go.
+
 ## Highlights
 
 The key points recorded on your records (the server's highlights field on notes, tasks, journal, plans, goals, writings and resources), **one record at a time**. Swipe to move between them. Each card is named after the record it came from. This page is read-only: it just shows what the records currently say. **Copy these highlights** copies the card; − and + change the text size.

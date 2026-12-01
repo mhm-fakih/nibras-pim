@@ -13,6 +13,7 @@ ignore key combinations with **Ctrl**, **Alt** or **⌘**.
 |---|---|
 | **?** | Show / hide the shortcuts overlay |
 | **/** | Open the **Search** page (or, on it, jump to the **Words** box) |
+| **w** | Capture work to the [work inbox](tasks-kanban-sprints.md#work-inbox) |
 | **g** then a letter | Go to a page (see below) |
 | **Esc** | Close a dialog or form, or deselect the current record |
 
@@ -29,6 +30,7 @@ Press **g**, then the second key within about a second and a half.
 | **g p** | Planner | **g a** | Admin |
 | **g r** | Resources | **g m** | Import notes |
 | **g w** | Writings | **g s** | Settings |
+| **g x** | Work inbox | | |
 
 ## In a module list
 

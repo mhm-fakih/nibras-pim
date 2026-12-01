@@ -12,9 +12,12 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
 
 /**
  * Enforces "one and only one summary-of-the-day journal" (type {@code smm}) per calendar day, and
@@ -108,5 +111,134 @@ public class JournalDayService {
         }
         repos.linkJournalDay(date, j.getId());
         return new DayJournal("journals", j.getId(), created);
+    }
+
+    // ---- Diary: the day's smm journal written page by page ---------------------------------------
+
+    /** One day in the diary's list: its smm journal, if any, with the start of its text. */
+    public record DiaryDay(LocalDate date, Long id, String preview, int words, LocalDateTime lastUpdated) {
+    }
+
+    /** One day's page: its smm journal's description, or an empty page when it has none yet. */
+    public record DiaryPage(LocalDate date, Long id, String summary, String description, Long version,
+                            LocalDateTime lastUpdated) {
+    }
+
+    /** The days in [from, to] that have a summary journal, newest first (one per day, the oldest record). */
+    @Transactional(readOnly = true)
+    public List<DiaryDay> diary(LocalDate from, LocalDate to) {
+        Map<LocalDate, Journal> byDay = new LinkedHashMap<>();
+        for (Journal j : journals.findSmmOnDay(from.atStartOfDay(), to.plusDays(1).atStartOfDay())) {
+            byDay.putIfAbsent(j.getStartDate().toLocalDate(), j);
+        }
+        return byDay.values().stream()
+                .sorted((a, b) -> b.getStartDate().compareTo(a.getStartDate()))
+                .map(j -> new DiaryDay(j.getStartDate().toLocalDate(), j.getId(), preview(j.getDescription()),
+                        words(j.getDescription()), j.getLastUpdated()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DiaryPage diaryPage(LocalDate date) {
+        List<Journal> existing = journals.findSmmOnDay(date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+        if (existing.isEmpty()) {
+            return new DiaryPage(date, null, null, "", null, null);
+        }
+        return page(date, existing.get(0));
+    }
+
+    /**
+     * Write the day's page. The smm journal is created on the first save, as a click on the day in
+     * the mini-calendar would (with its repo-1 links), so opening an empty day leaves no record
+     * behind. {@code version} is the one the page was loaded with: a page changed elsewhere since is
+     * refused rather than overwritten.
+     */
+    @Transactional
+    public DiaryPage saveDiaryPage(LocalDate date, String description, Long version) {
+        List<Journal> existing = journals.findSmmOnDay(date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+        Journal j;
+        if (existing.isEmpty()) {
+            if (description == null || description.isBlank()) {
+                return new DiaryPage(date, null, null, "", null, null);
+            }
+            j = journals.findById(getOrCreate(date).id()).orElseThrow();
+        } else {
+            j = existing.get(0);
+            if (version != null && !version.equals(j.getVersion())) {
+                throw new ResponseStatusException(CONFLICT,
+                        "This day was changed elsewhere since you opened it. Reload it and reapply your change.");
+            }
+        }
+        j.setDescription(description == null ? "" : description.replace("\r\n", "\n"));
+        j = journals.saveAndFlush(j);
+        journalService.reindexRecord(j.getId());
+        return page(date, j);
+    }
+
+    /**
+     * Add one entry (the phone writes it already stamped, {@code [HH:mm] text}) to the end of the
+     * day's page, a blank line apart, creating the day's journal if it has none. An append makes no
+     * version check: adding below never loses what someone else wrote, which is what lets the phone
+     * queue entries offline. Sending the same entry again (a reply the phone never got) is a no-op —
+     * a page that already holds it is returned as it is.
+     */
+    @Transactional
+    public DiaryPage appendDiaryEntry(LocalDate date, String entry) {
+        String e = entry == null ? "" : entry.replace("\r\n", "\n").strip();
+        if (e.isEmpty()) {
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Nothing to add.");
+        }
+        List<Journal> existing = journals.findSmmOnDay(date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+        Journal j = existing.isEmpty()
+                ? journals.findById(getOrCreate(date).id()).orElseThrow()
+                : existing.get(0);
+        String before = j.getDescription() == null ? "" : j.getDescription().replace("\r\n", "\n");
+        if (before.contains(e)) {
+            return page(date, j);
+        }
+        String trimmed = before.stripTrailing();
+        j.setDescription(trimmed.isEmpty() ? e : trimmed + "\n\n" + e);
+        j = journals.saveAndFlush(j);
+        journalService.reindexRecord(j.getId());
+        return page(date, j);
+    }
+
+    /** Every page in [from, to] in full, newest first — what the phone keeps for offline reading. */
+    @Transactional(readOnly = true)
+    public List<DiaryPage> diaryPages(LocalDate from, LocalDate to) {
+        Map<LocalDate, Journal> byDay = new LinkedHashMap<>();
+        for (Journal j : journals.findSmmOnDay(from.atStartOfDay(), to.plusDays(1).atStartOfDay())) {
+            byDay.putIfAbsent(j.getStartDate().toLocalDate(), j);
+        }
+        return byDay.entrySet().stream()
+                .sorted((a, b) -> b.getKey().compareTo(a.getKey()))
+                .map(en -> page(en.getKey(), en.getValue()))
+                .toList();
+    }
+
+    private static DiaryPage page(LocalDate date, Journal j) {
+        return new DiaryPage(date, j.getId(), j.getSummary(), j.getDescription() == null ? "" : j.getDescription(),
+                j.getVersion(), j.getLastUpdated());
+    }
+
+    /** The first line with words in it, without Markdown heading or list marks. */
+    static String preview(String text) {
+        if (text == null) {
+            return "";
+        }
+        for (String line : text.split("\n")) {
+            String t = line.replaceFirst("^\\s*(#+|[-*+>]|\\d+[.)])\\s*", "").strip();
+            if (t.codePoints().anyMatch(Character::isLetter)) {   // not a bare "?" or "■■■"
+                return t.length() > 140 ? t.substring(0, 140) + "…" : t;
+            }
+        }
+        return "";
+    }
+
+    static int words(String text) {
+        if (text == null || text.isBlank()) {
+            return 0;
+        }
+        return text.strip().split("\\s+").length;
     }
 }

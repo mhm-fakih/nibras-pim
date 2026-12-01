@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { MyWorkBoard } from '../components/MyWorkBoard';
 import Flag from '@mui/icons-material/Flag';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import { EntityRecord, getKanban } from '../api/client';
@@ -35,7 +36,7 @@ interface Column {
   looseTasks: EntityRecord[];
 }
 
-export function KanbanPage() {
+function DepartmentBoard() {
   const { data } = useQuery({ queryKey: ['kanban'], queryFn: getKanban });
   const goals = useMemo(() => data?.goals ?? [], [data]);
   const tasks = useMemo(() => data?.tasks ?? [], [data]);
@@ -83,12 +84,6 @@ export function KanbanPage() {
   const doneSx = { textDecoration: 'line-through', opacity: 0.55 } as const;
 
   return (
-    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-      <SideNav />
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <Typography variant="h6" sx={{ fontWeight: 400, px: 2, pt: 1.5, pb: 1 }}>
-          Kanban — goals &amp; their tasks
-        </Typography>
         <Box sx={{ flex: 1, overflowX: 'auto', overflowY: 'hidden', px: 2, pb: 2 }}>
           <Stack direction="row" spacing={1} sx={{ height: '100%' }}>
             {columns.length === 0 && (
@@ -172,6 +167,46 @@ export function KanbanPage() {
             ))}
           </Stack>
         </Box>
+  );
+}
+
+type Mode = 'mine' | 'departments';
+const MODE_KEY = 'nibras.kanban.mode';
+
+/**
+ * Kanban: "My work" (what is expected of me now — status columns, a row per goal, the inbox beside
+ * them) or the starred goals and tasks by department.
+ */
+export function KanbanPage() {
+  const [mode, setMode] = useState<Mode>(() => {
+    try {
+      return localStorage.getItem(MODE_KEY) === 'departments' ? 'departments' : 'mine';
+    } catch {
+      return 'mine';
+    }
+  });
+  const choose = (m: Mode) => {
+    setMode(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* private window: not remembered */
+    }
+  };
+  return (
+    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
+      <SideNav />
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <Stack direction="row" alignItems="center" spacing={2} sx={{ px: 2, pt: 1.5, pb: 1 }}>
+          <Typography variant="h6" sx={{ fontWeight: 400 }}>
+            Kanban
+          </Typography>
+          <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, v) => v && choose(v)}>
+            <ToggleButton value="mine" sx={{ py: 0.25, textTransform: 'none' }}>My work</ToggleButton>
+            <ToggleButton value="departments" sx={{ py: 0.25, textTransform: 'none' }}>Starred, by department</ToggleButton>
+          </ToggleButtonGroup>
+        </Stack>
+        {mode === 'mine' ? <MyWorkBoard /> : <DepartmentBoard />}
       </Box>
     </Box>
   );

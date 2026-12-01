@@ -1,3 +1,7 @@
+import EditNote from '@mui/icons-material/EditNote';
+import AddTask from '@mui/icons-material/AddTask';
+import Inbox from '@mui/icons-material/Inbox';
+import { OPEN_CAPTURE_EVENT } from './CaptureDialog';
 import VideoLibrary from '@mui/icons-material/VideoLibrary';
 import { MouseEvent as ReactMouseEvent, ReactNode, useEffect, useMemo, useState } from 'react';
 import Payments from '@mui/icons-material/Payments';
@@ -127,7 +131,9 @@ export const TOOLS: {
 }[] = [
   { path: '/today', label: 'Today', icon: Today, group: 'views' },
   { path: '/calendar', label: 'Calendar', icon: CalendarMonth, group: 'views' },
+  { path: '/diary', label: 'Diary', icon: EditNote, group: 'views' },
   { path: '/kanban', label: 'Kanban', icon: ViewKanban, group: 'views' },
+  { path: '/inbox', label: 'Work inbox', icon: Inbox, group: 'views', perm: 'content.write' },
   { path: '/dashboards', label: 'Dashboards', icon: Dashboard, group: 'views' },
   { path: '/insights', label: 'Insights', icon: InsightsIcon, group: 'views' },
   { path: '/sprints', label: 'Sprints', icon: DirectionsRun, group: 'views' },
@@ -605,6 +611,13 @@ export function SideNav({
                 </Box>
               )}
             </Typography>
+            {can('content.write') && (
+              <Tooltip title="Capture work to the Inbox ( w )">
+                <IconButton size="small" onClick={() => window.dispatchEvent(new Event(OPEN_CAPTURE_EVENT))}>
+                  <AddTask fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
             <Tooltip title="Search everything ( / )">
               <IconButton size="small" color={pathname === '/search' ? 'primary' : 'default'} {...linkProps('/search', () => navigate('/search'))}>
                 <SearchIcon fontSize="small" />

@@ -31,6 +31,8 @@ import androidx.compose.material.icons.filled.DriveFolderUpload
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Payments
@@ -85,6 +87,8 @@ const val CONTACTS_DEST = "contacts"
 const val QURAN_DEST = "quran"
 const val PAYMENTS_DEST = "payments"
 const val EXCERPT_LIBRARY_DEST = "excerpt_library"
+const val WORK_INBOX_DEST = "work_inbox"
+const val DIARY_DEST = "diary"
 const val SETTINGS_DEST = "settings"
 
 /** Which band of the rail a destination belongs to. Settings belongs to neither — see [AppRail]. */
@@ -149,6 +153,8 @@ fun AppRail(
     onQuran: () -> Unit = {},
     onPayments: () -> Unit = {},
     onExcerptLibrary: () -> Unit = {},
+    onWorkInbox: () -> Unit = {},
+    onDiary: () -> Unit = {},
     /** Re-fetch every server-backed page — the band's own refresh. */
     onRefreshServer: () -> Unit,
     onCollect: () -> Unit,
@@ -403,6 +409,24 @@ fun AppRail(
                         Icons.Filled.Style,
                         contentDescription = stringResource(R.string.notes_rail_flash_cards),
                         tint = if (selected == FLASHCARDS_DEST) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                // The web's Diary: each day's summary journal, read here and added to (kept for offline).
+                RailCell(selected == DIARY_DEST, onDiary) {
+                    Icon(
+                        Icons.Filled.EditNote,
+                        contentDescription = stringResource(R.string.diary_title),
+                        tint = if (selected == DIARY_DEST) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                // The web's Work inbox: captures to sort into tasks and goals (kept for offline).
+                RailCell(selected == WORK_INBOX_DEST, onWorkInbox) {
+                    Icon(
+                        Icons.Filled.Inbox,
+                        contentDescription = stringResource(R.string.work_inbox_title),
+                        tint = if (selected == WORK_INBOX_DEST) MaterialTheme.colorScheme.onPrimaryContainer
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

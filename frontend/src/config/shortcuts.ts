@@ -21,6 +21,7 @@ export const GO_TO: { key: string; path: string; label: string }[] = [
   { key: 'w', path: '/writings', label: 'Writings' },
   { key: 'c', path: '/calendar', label: 'Calendar' },
   { key: 'k', path: '/kanban', label: 'Kanban' },
+  { key: 'x', path: '/inbox', label: 'Work inbox' },
   { key: 'b', path: '/bookmarks', label: 'Bookmarks' },
   { key: 'i', path: '/indicators', label: 'Indicators' },
   { key: 'a', path: '/admin', label: 'Admin' },
@@ -34,6 +35,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
     items: [
       { keys: '?', desc: 'Show / hide this shortcuts help' },
       { keys: '/', desc: 'Focus the global search' },
+      { keys: 'w', desc: 'Capture work to the Inbox (free text, linked later)' },
       { keys: 'g then …', desc: 'Go to a module/tool (see "Go to" below)' },
       { keys: 'Esc', desc: 'Close dialog / form, or go back to the list' },
     ],
@@ -65,6 +67,18 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: 'c', desc: 'Set course (pick a code)' },
       { keys: '*', desc: 'Toggle bookmark' },
       { keys: 'l', desc: 'Link: a note to a record, or notes to this record' },
+    ],
+  },
+  {
+    title: 'Work inbox',
+    items: [
+      { keys: '↑ / ↓', desc: 'Previous / next capture' },
+      { keys: '1 … 6', desc: 'Accept that suggestion (link to the task or goal)' },
+      { keys: 'l', desc: 'Link to a task or goal (search)' },
+      { keys: 'n / g', desc: 'Make it a new task / a new goal' },
+      { keys: 's', desc: 'Split into several captures' },
+      { keys: 'e', desc: 'Edit the text' },
+      { keys: 'p / d', desc: 'Park / drop it (kept, out of the inbox)' },
     ],
   },
   {

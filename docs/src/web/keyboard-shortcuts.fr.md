@@ -13,6 +13,7 @@ sortir. Ils ignorent aussi les combinaisons avec **Ctrl**, **Alt** ou **⌘**.
 |---|---|
 | **?** | Afficher / masquer la fenêtre des raccourcis |
 | **/** | Ouvrir la page **Search** (Recherche) — ou, sur cette page, aller au champ **Words** (Mots) |
+| **w** | Capturer du travail dans la [boîte de réception](tasks-kanban-sprints.md#work-inbox) |
 | **g** puis une lettre | Aller à une page (voir ci-dessous) |
 | **Esc** | Fermer une boîte de dialogue ou un formulaire, ou désélectionner la fiche courante |
 
@@ -29,6 +30,7 @@ Appuyez sur **g**, puis sur la seconde touche dans un délai d'environ une secon
 | **g p** | Planner (Planificateur) | **g a** | Admin (Administration) |
 | **g r** | Resources (Ressources) | **g m** | Import notes (Importer des notes) |
 | **g w** | Writings (Écrits) | **g s** | Settings (Paramètres) |
+| **g x** | Work inbox (boîte de réception) | | |
 
 ## Dans la liste d'un module { #in-a-module-list }
 

@@ -71,13 +71,16 @@ object PushCenter {
         FlashOutbox.seed(context)
         PaymentOutbox.seed(context)
         com.knotes.quran.QuranStore.seed(context)
+        WorkInbox.seed(context)
+        Diary.seed(context)
         val settings = SettingsStore(context).value
         val base = settings.nibrasBaseUrl.trim()
         val calendar = CalendarStore(context)
         if (base.isEmpty() ||
             (RecordOutbox.pending.value.isEmpty() && calendar.pending.value.isEmpty() &&
                 FlashOutbox.pending.value.isEmpty() && PaymentOutbox.sendable().isEmpty() &&
-                com.knotes.quran.QuranStore.sendable().isEmpty())
+                com.knotes.quran.QuranStore.sendable().isEmpty() && WorkInbox.pending.value.isEmpty() &&
+                Diary.pending.value.isEmpty())
         ) {
             return
         }
@@ -103,6 +106,12 @@ object PushCenter {
                 NibrasApi.PaymentSend.Later -> Unit
             }
         }
+
+        // Work-inbox triage done on the phone, in the order it was done.
+        runCatching { WorkInbox.drain(context, base) }
+
+        // Diary entries written on the phone, in the order written.
+        runCatching { Diary.drain(context, base) }
 
         // Quran bookmarks and notes made on the phone, in the order they were made.
         runCatching { com.knotes.quran.QuranStore.drain(context, base) }

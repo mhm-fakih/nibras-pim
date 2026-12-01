@@ -29,4 +29,8 @@ public interface TaskRepository extends BaseRepository<Task> {
             """)
     List<Long> openForDashboard(@Param("dueFrom") LocalDateTime dueFrom,
                                 @Param("bookmarkedOnly") boolean bookmarkedOnly, Pageable page);
+
+    /** Every task with its status and goal, for the My work board (one query, ~2.5k rows). */
+    @Query("select t from Task t left join fetch t.status left join fetch t.goal")
+    List<Task> findAllForBoard();
 }

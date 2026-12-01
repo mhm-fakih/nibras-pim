@@ -609,6 +609,8 @@ private fun AppShell(
                 onQuran = { onDest(com.knotes.ui.QURAN_DEST) },
                 onPayments = { onDest(PAYMENTS_DEST) },
                 onExcerptLibrary = { onDest(com.knotes.ui.EXCERPT_LIBRARY_DEST) },
+                onWorkInbox = { onDest(com.knotes.ui.WORK_INBOX_DEST) },
+                onDiary = { onDest(com.knotes.ui.DIARY_DEST) },
                 // The same full sync the record pages' own refresh runs (push the outbox, pull every
                 // type), plus the signal the flash card / highlight / contact pages watch. The bump
                 // alone left T/P/R… untouched, so the button looked like it did nothing there.
@@ -782,6 +784,8 @@ private fun AppShell(
                         CONTACTS_DEST -> ContactsScreen(baseUrl = settings.nibrasBaseUrl)
                         com.knotes.ui.QURAN_DEST -> com.knotes.ui.QuranScreen(baseUrl = settings.nibrasBaseUrl)
                         PAYMENTS_DEST -> com.knotes.ui.PaymentsScreen(baseUrl = settings.nibrasBaseUrl)
+                        com.knotes.ui.DIARY_DEST -> com.knotes.ui.DiaryScreen(baseUrl = settings.nibrasBaseUrl)
+                        com.knotes.ui.WORK_INBOX_DEST -> com.knotes.ui.WorkInboxScreen(baseUrl = settings.nibrasBaseUrl)
                         com.knotes.ui.EXCERPT_LIBRARY_DEST -> com.knotes.ui.ExcerptLibraryScreen(baseUrl = settings.nibrasBaseUrl, filesDir = settings.nibrasFilesDir)
                         CALENDAR_DEST -> CalendarScreen(
                             startHour = settings.calendarStartHour,

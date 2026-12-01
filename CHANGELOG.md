@@ -1,7 +1,27 @@
 # Changelog
 
-## Unreleased
+## 2026-12-01 — 1.3.4 "Serenity"
 
+- **Mobile — Diary:** the web Diary on the phone, Standard Notes style — days and the day's page.
+  Opens on today with the entry box ready; what you write is added to the end of the page stamped
+  `[HH:mm]` and sent to the server. Pages are read-only on the phone and all kept for offline
+  reading; entries written offline are sent later, never twice (POST /api/journals/diary/{date}/append).
+- **Work inbox from notes:** T and G notes at priority 4 (the phone's Top priority widget) go to
+  the Work inbox by themselves, each once; editing a note updates its capture until it is triaged.
+  Types, priority and on/off in Settings → Files & storage.
+- **Mobile — Work inbox:** the inbox on the phone (server band of the rail): sort captures by
+  linking them to a suggested task or goal, making a task, parking or dropping, or capture new
+  work. Readable offline; actions taken offline are sent when the server is back.
+- **Web — Work inbox:** new work captured as free text (**w** anywhere, or the Inbox page), kept
+  as written and triaged later — linked to an existing task or goal (suggested by similar words, or
+  by a `>code` / `>t12` hint), made into a new task or goal, split, parked or dropped.
+- **Web — Kanban "My work":** a board of what is expected of you now — Inbox, Next, Doing (limit 3),
+  Waiting and Done this week, a row per goal; only starred, urgent, due, recently active, next-for-
+  a-goal and new tasks show, the rest listed for review. Drag to change a task's status or goal, or
+  to file or promote a capture. The department board stays as the second mode.
+- **Web — Diary:** a page for writing each day's summary journal like a notes app — the month's
+  days on the left with their first line and word count, the day's page on the right, saved as you
+  type. The page is the smm journal's description; the journal is made on the first words.
 - **Mobile — Widget text size:** one text size for every home-screen widget (15 sp by default, the
   Recent notes widget's), titles and times in proportion; any widget can be switched to a size of
   its own. Replaces the Recent notes and Tasks board sizes (a changed board size is kept as its own).
