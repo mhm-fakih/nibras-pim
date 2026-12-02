@@ -121,10 +121,11 @@ fun DiaryScreen(baseUrl: String) {
     val today = LocalDate.now()
     val day = runCatching { LocalDate.parse(selected) }.getOrDefault(today)
     val byDate = pages.orEmpty().associateBy { it.date }
-    // Today always heads the list, written in or not; then every day with a page, newest first,
-    // plus any day that only has entries waiting to be sent.
-    val days = (listOf(today) + pending.map { it.date } + byDate.keys).distinct().sortedDescending()
     fun textOf(d: LocalDate) = Diary.withPending(byDate[d]?.text.orEmpty(), pending.filter { it.date == d })
+    // Today always heads the list, written in or not; then every day with something on its page,
+    // newest first (a summary journal with an empty description is not a diary day).
+    val days = (listOf(today) + pending.map { it.date } + byDate.keys).distinct()
+        .filter { it == today || textOf(it).isNotBlank() }.sortedDescending()
     val q = query.trim()
     val shownDays = if (q.isEmpty()) days else days.filter { textOf(it).contains(q, ignoreCase = true) }
 
@@ -267,10 +268,15 @@ private fun DayPage(
         com.knotes.util.Bidi.isRtlLine(text.replace(STAMP_ANY, "")) == true
     }
     val paragraphs = remember(text) { text.split(Regex("\n\\s*\n")).map { it.trim('\n') }.filter { it.isNotBlank() } }
-    // Straight to writing: the box takes the keyboard as soon as the page is shown.
-    LaunchedEffect(date) { runCatching { focus.requestFocus() } }
-    // Keep the end of the page — where an entry goes — in sight.
-    LaunchedEffect(date, paragraphs.size) { if (paragraphs.isNotEmpty()) scroll.scrollToItem(paragraphs.size - 1) }
+    val isToday = date == LocalDate.now()
+    // Today: straight to writing — the box takes the keyboard and the end of the page stays in sight.
+    // An earlier day is opened to be read: from its start, with the keyboard down until asked for.
+    LaunchedEffect(date) { if (isToday) runCatching { focus.requestFocus() } }
+    var wrote by remember(date) { mutableStateOf(false) }
+    LaunchedEffect(date, paragraphs.size) {
+        if (paragraphs.isEmpty()) return@LaunchedEffect
+        if (isToday || wrote) scroll.scrollToItem(paragraphs.size - 1) else scroll.scrollToItem(0)
+    }
 
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 4.dp)) {
@@ -336,6 +342,7 @@ private fun DayPage(
                 onClick = {
                     onAppend(draft)
                     draft = ""
+                    wrote = true
                 },
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.diary_add))
