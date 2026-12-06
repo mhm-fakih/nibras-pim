@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Nibras database backup
+
+[Timer]
+# 18:00 as the old cron job; Persistent catches up a missed day at the next boot.
+OnCalendar=*-*-* 18:00:00
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

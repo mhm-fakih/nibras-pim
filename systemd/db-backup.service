@@ -1,0 +1,11 @@
+[Unit]
+Description=Nibras database backup (db_nibras2 → ~/mdd/db-backups)
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/sys2/shell/db-backup.sh
+Nice=10
+IOSchedulingClass=idle
+StandardOutput=journal
+StandardError=journal

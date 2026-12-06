@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-06 — 1.3.5 "Serenity"
 
 - **YouTube download — video size:** the page (also on a phone's browser) has a **Video size**
   choice, Best or a cap from 1080p down to 144p with a rough MB/min for each; remembered in the
