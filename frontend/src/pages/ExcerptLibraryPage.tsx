@@ -38,7 +38,6 @@ import {
   type SampleDetail,
   type SampleRow,
 } from '../api/client';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { errorDetail } from '../util/errors';
 import { linkProps } from '../util/links';
 import { dirOf } from '../util/rtl';
@@ -70,7 +69,6 @@ export function placeOf(r: Pick<SampleRow, 'format' | 'pageFrom' | 'pageTo' | 't
 const rtlSx = (s?: string | null) => ({ textAlign: dirOf(s) === 'rtl' ? ('right' as const) : ('left' as const) });
 
 export function ExcerptLibraryPage() {
-  useDocumentTitle('Excerpt library');
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState<string>(params.get('status') ?? 'new');

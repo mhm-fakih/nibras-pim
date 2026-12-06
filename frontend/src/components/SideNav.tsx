@@ -24,6 +24,7 @@ import {
   Typography,
   useMediaQuery,
   useTheme,
+  alpha,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
@@ -81,7 +82,8 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ENTITY_BY_KEY } from '../config/entities';
 import { reportsFor } from '../config/reports';
 import { useModules } from '../hooks/useModules';
-import { setAppTitle } from '../util/documentTitle';
+import { JOURNAL_MARK, setAppTitle, TIMER_MARK } from '../util/documentTitle';
+import { useTitleMarks } from '../hooks/useTitleMarks';
 import { countExpenses, countQuran, getSetting, getSettingsMulti, listEntities, ListParams } from '../api/client';
 import { FEATURE_SETTING_KEYS, PAGE_SETTING_KEYS, featureEnabled, pageEnabled } from '../config/pages';
 import { SavedSearchPanel } from './SavedSearchPanel';
@@ -164,6 +166,19 @@ export const TOOLS: {
   { path: '/help', label: 'Help & shortcuts', icon: HelpOutline, group: 'help' },
 ];
 
+/**
+ * The often-used pages from the group menus, one click away in a small toolbar above the footer.
+ * Label = the tooltip; a page switched off (Settings → Pages) or not permitted is left out.
+ */
+const QUICK_TOOLS: { path: string; label: string }[] = [
+  { path: '/inbox', label: 'Work inbox' },
+  { path: '/calendar', label: 'Calendar' },
+  { path: '/checklists', label: 'Checklists' },
+  { path: '/excerpt-library', label: 'Excerpt library' },
+  { path: '/local-notes', label: 'Local notes — import' },
+  { path: '/diary', label: 'Diary' },
+];
+
 /** A tool as the rail's group menus draw it. */
 interface ToolEntry {
   path: string;
@@ -212,6 +227,7 @@ export function SideNav({
     enabled.map((m, i) => [m.moduleKey, countQueries[i]?.data?.totalElements]),
   );
   const { user, logout, can } = useAuth();
+  const marks = useTitleMarks();
   const { data: appName = 'Nibras' } = useQuery({
     queryKey: ['setting', 'app.name'],
     queryFn: () => getSetting('app.name', 'Nibras'),
@@ -594,6 +610,52 @@ export function SideNav({
           );
         })}
       </Menu>
+
+      {/* The journal/timer warnings, on pages without the footer status bar (which shows them). */}
+      {user && !ENTITY_BY_KEY[pathname.split('/')[1] ?? ''] && (marks.journal || marks.timer) && (
+        <>
+          <Divider />
+          <Stack sx={{ px: 1.5, py: 0.25 }}>
+            {marks.journal && (
+              <Typography variant="caption" color="error" sx={{ fontWeight: 600 }} noWrap>
+                {JOURNAL_MARK} Nothing journaled in the past hour
+              </Typography>
+            )}
+            {marks.timer && (
+              <Typography variant="caption" color="error" sx={{ fontWeight: 600 }} noWrap>
+                {TIMER_MARK} No timer, nothing planned now
+              </Typography>
+            )}
+          </Stack>
+        </>
+      )}
+
+      {/* Often-used pages, one click away (they stay in their menus too). */}
+      {user && (
+        <>
+          <Divider />
+          <Stack direction="row" justifyContent="space-around" sx={{ px: 1, py: 0.25 }}>
+            {QUICK_TOOLS.map((q) => {
+              const t = tools.find((x) => x.path === q.path);
+              if (!t) return null;
+              const Icon = t.icon;
+              return (
+                <Tooltip key={q.path} title={q.label}>
+                  <IconButton
+                    size="small"
+                    color="primary"
+                    aria-label={q.label}
+                    sx={pathname === q.path ? { bgcolor: (t) => alpha(t.palette.primary.main, 0.12) } : undefined}
+                    {...linkProps(t.path, () => openTool(t))}
+                  >
+                    <Icon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              );
+            })}
+          </Stack>
+        </>
+      )}
 
       {/* Signed-in user + sign out */}
       {user && (

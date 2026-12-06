@@ -55,6 +55,9 @@ import {
   updateRepoSettings,
   getSessionSettings,
   setSessionExpiryHours,
+  getBrowserJournal,
+  updateBrowserJournal,
+  runBrowserJournal,
 } from '../api/client';
 import { SideNav } from '../components/SideNav';
 import { DEFAULT_MAX_SLOT_MINUTES } from '../hooks/useRunningTimer';
@@ -174,6 +177,7 @@ export function SettingsPage() {
             <RepositoriesSection />
             <LocalNotesSection />
             <NotesFeedSection />
+            <BrowserJournalSection />
             <FileSearchSection />
             <ExportSection />
           </>
@@ -443,6 +447,19 @@ function NotificationsSection() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', 'journal.reminder-hour'] }),
   });
 
+  const nudge = useQuery({
+    queryKey: ['setting', 'timer.nudge-minutes'],
+    queryFn: () => getSetting('timer.nudge-minutes', '5'),
+  });
+  const [minutes, setMinutes] = useState('');
+  useEffect(() => {
+    if (nudge.data != null) setMinutes(nudge.data);
+  }, [nudge.data]);
+  const saveMinutes = useMutation({
+    mutationFn: () => setSetting('timer.nudge-minutes', String(Math.min(240, Math.max(1, Math.round(Number(minutes) || 5))))),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', 'timer.nudge-minutes'] }),
+  });
+
   const { prefs, update } = useNotificationPrefs();
   const supported = typeof Notification !== 'undefined';
   const [permission, setPermission] = useState(supported ? Notification.permission : 'denied');
@@ -496,6 +513,22 @@ function NotificationsSection() {
             sx={{ width: 220 }}
           />
           <Button variant="contained" size="small" disabled={save.isPending} onClick={() => save.mutate()}>
+            Save
+          </Button>
+        </Stack>
+        <Stack direction="row" spacing={2} alignItems="center">
+          <TextField
+            size="small"
+            type="number"
+            label="No-timer reminder every (minutes)"
+            value={minutes}
+            onChange={(e) => setMinutes(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && !saveMinutes.isPending && saveMinutes.mutate()}
+            helperText="Not while a plan covers the current hour. Also used by the desktop nudge."
+            inputProps={{ min: 1, max: 240 }}
+            sx={{ width: 220 }}
+          />
+          <Button variant="contained" size="small" disabled={saveMinutes.isPending} onClick={() => saveMinutes.mutate()}>
             Save
           </Button>
         </Stack>
@@ -1128,6 +1161,88 @@ function NotesFeedSection() {
             {(save.isError || scan.isError) && (
               <Alert severity="error" sx={{ py: 0 }}>
                 {String(save.error ?? scan.error)}
+              </Alert>
+            )}
+          </Stack>
+        </Stack>
+      </Paper>
+    </Box>
+  );
+}
+
+/** Firefox history → the day's Browser journal (type ffj), every hour, and the Sites visited indicator. */
+function BrowserJournalSection() {
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ['browser-journal'], queryFn: getBrowserJournal });
+  const [exclude, setExclude] = useState('');
+  const [profile, setProfile] = useState('');
+  useEffect(() => {
+    if (data) {
+      setExclude(data.exclude);
+      setProfile(data.profile);
+    }
+  }, [data]);
+  const save = useMutation({
+    mutationFn: (enabled?: boolean) => updateBrowserJournal({ enabled, exclude, profile }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['browser-journal'] }),
+  });
+  const run = useMutation({
+    mutationFn: runBrowserJournal,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['browser-journal'] }),
+  });
+  const sites = run.data ? Object.values(run.data.sitesByDay).pop() : undefined;
+  return (
+    <Box sx={{ mt: 5 }}>
+      <Typography variant="subtitle1" sx={{ mb: 1 }}>
+        Browser journal
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 680 }}>
+        Every hour, the pages visited in Firefox since the last run are added to the day's journal of type
+        Browser (“Browser dd-MM-yyyy”), under the time range — one line per page. The indicator{' '}
+        <b>Sites visited</b> keeps the day's count of distinct sites. Firefox must run on the same computer
+        as the server.
+      </Typography>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Stack spacing={2} sx={{ maxWidth: 680 }}>
+          <FormControlLabel
+            control={<Switch checked={Boolean(data?.enabled)} onChange={(e) => save.mutate(e.target.checked)} />}
+            label={
+              data?.lastRun
+                ? `Keep the browser journal (last run ${new Date(data.lastRun).toLocaleString()})`
+                : 'Keep the browser journal'
+            }
+          />
+          <TextField
+            size="small"
+            label="Leave out sites containing"
+            helperText="Comma-separated; “claude” leaves out claude.ai and claude.com"
+            value={exclude}
+            onChange={(e) => setExclude(e.target.value)}
+          />
+          <TextField
+            size="small"
+            label="Firefox profile folder"
+            helperText={data?.places ? `Reading ${data.places}` : 'Not found — give the profile folder'}
+            placeholder="Empty: Firefox's default profile"
+            value={profile}
+            onChange={(e) => setProfile(e.target.value)}
+          />
+          <Stack direction="row" spacing={2} alignItems="center">
+            <Button variant="contained" onClick={() => save.mutate(undefined)} disabled={save.isPending}>
+              Save
+            </Button>
+            <Button onClick={() => run.mutate()} disabled={run.isPending || !data?.places}>
+              Run now
+            </Button>
+            {run.data && (
+              <Alert severity="success" sx={{ py: 0 }}>
+                {run.data.pages} page{run.data.pages === 1 ? '' : 's'} added
+                {sites != null ? ` · ${sites} sites today` : ''}
+              </Alert>
+            )}
+            {(save.isError || run.isError) && (
+              <Alert severity="error" sx={{ py: 0 }}>
+                {errorDetail(save.error ?? run.error, 'That did not work.')}
               </Alert>
             )}
           </Stack>

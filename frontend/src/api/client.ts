@@ -1043,6 +1043,28 @@ export async function updateNotesFeed(body: Partial<Pick<NotesFeed, 'enabled' | 
   return data;
 }
 
+/** The browser journal: Firefox history → the day's Browser journal every hour (BrowserJournalService). */
+export interface BrowserJournal {
+  enabled: boolean;
+  exclude: string;
+  profile: string;
+  /** The places.sqlite found (configured profile, else Firefox's default); null when none. */
+  places: string | null;
+  lastRun: string | null;
+}
+export async function getBrowserJournal(): Promise<BrowserJournal> {
+  const { data } = await http.get('/browser-journal');
+  return data;
+}
+export async function updateBrowserJournal(body: Partial<Pick<BrowserJournal, 'enabled' | 'exclude' | 'profile'>>): Promise<BrowserJournal> {
+  const { data } = await http.put('/browser-journal', body);
+  return data;
+}
+export async function runBrowserJournal(): Promise<{ visits: number; pages: number; sitesByDay: Record<string, number> }> {
+  const { data } = await http.post('/browser-journal/run');
+  return data;
+}
+
 export async function scanNotesFeed(): Promise<{ matching: number; added: number; updated: number }> {
   const { data } = await http.post('/captures/notes-feed/scan');
   return data;
@@ -1269,6 +1291,48 @@ export async function setImportDir(dir: string): Promise<string> {
 /** {@code resourceTypeId} applies to 'R' notes only — the type places the record's repo folder. */
 export async function importNote(filename: string, resourceTypeId?: number): Promise<ImportResult> {
   const { data } = await http.post('/import/notes', { filename, resourceTypeId });
+  return data;
+}
+
+/** Add a note to the end of an existing record's text (stamped with the note's time); the note is archived. */
+export async function appendNoteTo(filename: string, module: string, recordId: number, dir?: string): Promise<ImportResult> {
+  const { data } = await http.post('/import/notes/append', { filename, module, recordId, dir });
+  return data;
+}
+
+/** A journal note into its day's Diary page (the summary journal of the note's date). */
+export async function appendNoteToDiary(filename: string, dir?: string): Promise<ImportResult> {
+  const { data } = await http.post('/import/notes/diary', { filename, dir });
+  return data;
+}
+
+/** Archive a note: it (and its companion folder) moves into the notes folder's archived/. */
+export async function archiveNote(filename: string, dir?: string): Promise<void> {
+  await http.post('/import/notes/archive', { filename, dir });
+}
+
+/** Bring an archived note back into the notes folder. */
+export async function restoreNote(filename: string): Promise<void> {
+  await http.post('/import/notes/restore', { filename });
+}
+
+/** The archived notes, newest first. */
+export async function listArchivedNotes(): Promise<ImportNote[]> {
+  const { data } = await http.get('/import/notes/archived');
+  return data;
+}
+
+export interface FiledNote extends ImportResult {
+  /** Where the note now is, inside the record's repository-1 folder. */
+  path: string;
+}
+
+/** The modules a note can be filed into (their repository-1 folder). */
+export const NOTE_FOLDER_MODULES = ['courses', 'departments', 'resources', 'tasks', 'goals', 'writings'] as const;
+
+/** Move a note and its companion folder into a record's repository-1 folder. */
+export async function fileNoteInto(filename: string, module: string, recordId: number, dir?: string): Promise<FiledNote> {
+  const { data } = await http.post('/import/notes/file', { filename, module, recordId, dir });
   return data;
 }
 
@@ -3167,6 +3231,8 @@ export interface MediaCaptureJob {
   links: string[];
   mode: MediaCaptureMode;
   subtitles: boolean;
+  /** The video size cap asked for (480 = up to 480p); null = the best there is. */
+  maxHeight?: number | null;
   /** The Resource note written, full path; set once the run has saved something. */
   note: string | null;
   noteDir: string | null;
@@ -3189,6 +3255,8 @@ export interface MediaCaptureRequest {
   embedSubtitles: boolean;
   voice: boolean;
   text: string;
+  /** Video size cap: the best at or under this height (the nearest above when none is). 0/absent = best. */
+  maxHeight?: number;
 }
 
 export async function getMediaCapture(): Promise<MediaCaptureState> {

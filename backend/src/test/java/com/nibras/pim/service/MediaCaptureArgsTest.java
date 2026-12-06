@@ -27,5 +27,10 @@ class MediaCaptureArgsTest {
                 new MediaCaptureService.Request(null, MediaCaptureService.Mode.AUDIO, false, true, true, " talk\n"), links));
         assertEquals(List.of("-m", "", "-A", "-E", "--", "https://youtu.be/x"), MediaCaptureService.arguments(
                 new MediaCaptureService.Request(null, MediaCaptureService.Mode.VIDEO, true, true, true, ""), links));
+        assertEquals(List.of("-m", "", "-r", "360", "--", "https://youtu.be/x"), MediaCaptureService.arguments(
+                new MediaCaptureService.Request(null, MediaCaptureService.Mode.BOTH, true, false, false, "", 360), links));
+        // the cap means nothing for an audio-only run
+        assertEquals(List.of("-m", "", "-a", "--", "https://youtu.be/x"), MediaCaptureService.arguments(
+                new MediaCaptureService.Request(null, MediaCaptureService.Mode.AUDIO, true, false, false, "", 360), links));
     }
 }

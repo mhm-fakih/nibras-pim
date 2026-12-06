@@ -585,6 +585,33 @@ def markdown_spans(text: str) -> list[tuple[int, int, str]]:
     return spans
 
 
+def companion_size(note_path: str) -> int:
+    """Bytes held in the note's companion folder, at any depth; 0 when it has none.
+
+    Symlinks count as themselves, not what they point at (no walking out of the folder)."""
+    d = companion_dir(note_path)
+    if not os.path.isdir(d):
+        return 0
+    total = 0
+    for root, _dirs, files in os.walk(d):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(root, f)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def human_size(n: int) -> str:
+    """1536 → "1.5 KB"; for labels."""
+    size = float(n)
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{n} B"
+
+
 def companion_has_content(note_path: str) -> bool:
     """True if the note's companion folder holds any file, at any depth.
 
@@ -926,7 +953,7 @@ class NoteRepository:
     # or ``Deleted`` can't leak in as a "needs metadata" card.
     # ``checklists``: the phone app's week files (2026-W43.md …) live in this subfolder of the notes
     # folder, so it syncs with them — it is the app's data, not an item waiting to be settled.
-    AUX_DIR_STEMS = frozenset({"deleted", "merged", "imported", "trash", "trashed", "checklists"})
+    AUX_DIR_STEMS = frozenset({"deleted", "merged", "imported", "archived", "trash", "trashed", "checklists"})
 
     @classmethod
     def is_aux_dir(cls, name: str) -> bool:

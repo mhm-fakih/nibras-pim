@@ -142,6 +142,7 @@ object WorkInbox {
         val list = parse(raw) ?: run { android.util.Log.w("knotes.inbox", "unreadable answer: ${raw.take(200)}"); return null }
         FlashCache(context).saveRaw(FlashCache.WORK_INBOX, raw)
         _sent.value = emptyList()
+        com.knotes.reminder.WorkInboxWidget.refresh(context)
         return list
     }
 
@@ -252,6 +253,8 @@ object WorkInbox {
     private fun save(context: Context) {
         val a = JSONArray().also { arr -> _pending.value.forEach { arr.put(it.toJson()) } }
         prefs(context).edit().putString(K_OPS, a.toString()).apply()
+        // The home-screen widget lists the same view; redraw it on every change made here.
+        runCatching { com.knotes.reminder.WorkInboxWidget.refresh(context.applicationContext) }
     }
 
     private fun prefs(context: Context) =

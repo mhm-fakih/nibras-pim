@@ -178,7 +178,7 @@
     <string name="work_inbox_capture">التقاط</string>
     <string name="work_inbox_tab_inbox">الوارد %1$d</string>
     <string name="work_inbox_tab_goals">تحت الأهداف %1$d</string>
-    <string name="work_inbox_tab_parked">مؤجَّل %1$d</string>
+    <string name="work_inbox_tab_parked">المؤرشفة %1$d</string>
     <string name="work_inbox_empty">لا شيء هنا.</string>
     <string name="work_inbox_link_goal">إدراجه تحت هذا الهدف؟</string>
     <string name="work_inbox_link_task">إضافته إلى ملاحظات هذه المهمة؟</string>
@@ -187,7 +187,7 @@
     <string name="work_inbox_waiting">بانتظار الإرسال</string>
     <string name="work_inbox_make_task">مهمة</string>
     <string name="work_inbox_to_inbox">إلى الوارد</string>
-    <string name="work_inbox_park">تأجيل</string>
+    <string name="work_inbox_park">أرشفة</string>
     <string name="work_inbox_drop">إسقاط</string>
     <!-- Diary (DiaryScreen) -->
     <string name="diary_title">اليوميات</string>

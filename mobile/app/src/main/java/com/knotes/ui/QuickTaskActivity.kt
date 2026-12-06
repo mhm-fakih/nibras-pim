@@ -50,6 +50,7 @@ import com.knotes.util.autoDirection
 import com.knotes.reminder.TodayJournalWidget
 import com.knotes.reminder.TasksBoardWidget
 import com.knotes.reminder.TodayTasksWidget
+import com.knotes.reminder.WorkInboxWidget
 
 /**
  * A one-line input over the home screen, for capturing straight from a widget.
@@ -99,7 +100,8 @@ class QuickTaskActivity : ComponentActivity() {
     }
 
     companion object {
-        /** Which note type to capture — "T" or "J". Absent means a task, the original behaviour. */
+        /** Which note type to capture — "T" or "J", or [WorkInboxWidget.TYPE] for a work-inbox
+         *  capture (sent to the server, not a note). Absent means a task, the original behaviour. */
         const val EXTRA_TYPE = "com.knotes.quick.TYPE"
     }
 }
@@ -109,6 +111,7 @@ private fun QuickCaptureBar(type: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { SettingsStore(context) }
     val journal = type.equals(TodayJournalWidget.JOURNAL_TYPE, ignoreCase = true)
+    val inbox = type == WorkInboxWidget.TYPE
     // A task is captured at the priority its widget lists; a journal entry at the ordinary default,
     // since that widget shows every priority and ranking a diary entry means nothing.
     val priority = if (journal) settings.value.defaultPriority else settings.value.topPriority
@@ -143,7 +146,12 @@ private fun QuickCaptureBar(type: String, onClose: () -> Unit) {
         }
         // Written on the calling thread: it is one small file, and the alternative — finishing
         // before the write lands — is how a task gets typed and silently lost.
-        val saved = runCatching {
+        val saved = if (inbox) runCatching {
+            // Queued on the phone (shown at once, as waiting) and sent now if there is a network;
+            // otherwise it goes with the next sync.
+            com.knotes.nibras.WorkInbox.create(context, body)
+            com.knotes.nibras.PushCenter.drainAll(context)
+        } else runCatching {
             val repo = NoteRepository(settings)
             // The same category a quick note gets, so a task captured here is filed like
             // anything else captured on the phone rather than under its own scheme.
@@ -160,7 +168,8 @@ private fun QuickCaptureBar(type: String, onClose: () -> Unit) {
             field = TextFieldValue("")
             // Only now: the text has become a note, so there is nothing left pending to restore.
             QuickDraft.clear(context, type)
-            if (journal) TodayJournalWidget.refresh(context)
+            if (inbox) WorkInboxWidget.refresh(context)
+            else if (journal) TodayJournalWidget.refresh(context)
             else {
                 TodayTasksWidget.refresh(context)
                 TasksBoardWidget.refresh(context)
@@ -220,7 +229,11 @@ private fun QuickCaptureBar(type: String, onClose: () -> Unit) {
         ) {
             Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(
-                    if (journal) stringResource(R.string.notes_quick_journal_today) else stringResource(R.string.notes_quick_task_priority, priority),
+                    when {
+                        inbox -> stringResource(R.string.notes_quick_work_inbox)
+                        journal -> stringResource(R.string.notes_quick_journal_today)
+                        else -> stringResource(R.string.notes_quick_task_priority, priority)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -237,7 +250,11 @@ private fun QuickCaptureBar(type: String, onClose: () -> Unit) {
                         if (!submitted) QuickDraft.put(context, type, it.text)
                     },
                     placeholder = {
-                        Text(stringResource(if (journal) R.string.notes_quick_what_happened else R.string.notes_quick_what_needs_doing))
+                        Text(stringResource(when {
+                            inbox -> R.string.notes_quick_what_came_up
+                            journal -> R.string.notes_quick_what_happened
+                            else -> R.string.notes_quick_what_needs_doing
+                        }))
                     },
                     // Follows what is typed: an Arabic entry right-aligns as it is written, an
                     // English one stays left, and the caret sits at the end of the text either way.

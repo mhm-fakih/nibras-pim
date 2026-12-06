@@ -15,7 +15,11 @@ champ ; les sections dotées d'un bouton **Save** (Enregistrer) sont enregistré
 ## Application { #application }
 
 **App name** (Nom de l'application) est le nom affiché en haut de la barre latérale et dans l'onglet du navigateur
-(par défaut *Nibras*).
+(par défaut *Nibras*). Dans l'application principale, l'onglet affiche *nom de l'application · page*
+(par exemple *Nibras · Resources*). Il commence par un point rouge 🔴 tant qu'aucune entrée du journal
+ne couvre l'heure écoulée : une entrée qui se termine dans la dernière heure, ou sans heure de fin et
+commencée dans cette heure — et par ⭕ tant qu'aucun minuteur ne tourne et qu'aucun plan ne couvre l'heure
+en cours.
 
 ## Session { #session }
 
@@ -54,8 +58,10 @@ de la barre latérale.
   recevez un rappel une fois par jour si vous n'avez pas écrit d'entrée de journal. Cliquez sur **Save**.
 
 Lorsque les notifications sont activées, l'application vérifie toutes les quelques minutes s'il existe des tâches et
-des plans **en retard** ou **arrivant à échéance dans la semaine**, et vous relance toutes les 15 minutes lorsqu'aucun
-[minuteur](tasks-kanban-sprints.md#time-tracking) ne tourne.
+des plans **en retard** ou **arrivant à échéance dans la semaine** (les tâches en retard seulement si elles sont **marquées d'un signet**), et vous relance lorsqu'aucun
+[minuteur](tasks-kanban-sprints.md#time-tracking) ne tourne — toutes les N minutes (**No-timer reminder every
+(minutes)**, 5 par défaut), et pas tant qu'un plan couvre l'heure en cours. Le script de rappel du bureau
+utilise le même réglage.
 
 !!! note
     Les notifications ne fonctionnent que lorsque l'application web est ouverte dans un onglet du navigateur.
@@ -119,6 +125,19 @@ la personne qui l'a installé.
 L'indication sous le champ précise combien de notes ont été trouvées, ou que le dossier n'existe pas.
 **Tag bank file (fallback only)** (Fichier de banque d'étiquettes, solution de repli uniquement) n'est nécessaire que si
 vos cours ne portent pas encore de **Note tags**.
+
+## Journal du navigateur { #browser-journal }
+
+Chaque heure, les pages visitées dans Firefox depuis le dernier passage sont ajoutées au journal du jour de type
+**Browser** (*Browser jj-MM-aaaa*), sous la plage horaire qu'elles couvrent — une ligne par page, avec son heure,
+son titre et son lien ; une page rouverte dans la même heure n'est listée qu'une fois. L'indicateur **Sites
+visited** garde le nombre de sites (domaines) distincts du jour, mis à jour à chaque passage.
+
+- **Keep the browser journal** l'active. Firefox doit tourner sur le même ordinateur que le serveur.
+- **Leave out sites containing** — séparés par des virgules ; une entrée écarte tout site qui la contient, ainsi
+  *claude* écarte claude.ai et claude.com (par défaut : perplexity.ai, claude, localhost, 127.0.0.1).
+- **Firefox profile folder** — vide : le profil par défaut de Firefox.
+- **Run now** prend tout de suite les visites depuis le dernier passage. Le premier passage prend la journée jusque-là.
 
 ## Recherche de fichiers { #file-search }
 

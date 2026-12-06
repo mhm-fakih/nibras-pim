@@ -1,5 +1,65 @@
 # Changelog
 
+## Unreleased
+
+- **YouTube download — video size:** the page (also on a phone's browser) has a **Video size**
+  choice, Best or a cap from 1080p down to 144p with a rough MB/min for each; remembered in the
+  browser. `media-dl.sh -r 480` does the same on the command line (the best at or under that
+  height, else the nearest above; the note's "480p" is the size actually kept).
+- **Desktop notes — sort by folder size:** the toolbar's sort menu has **Folder size**: biggest
+  companion folder first, the card's file count showing the size.
+- **Overdue reminder:** the web's overdue notification counts only **bookmarked** overdue tasks
+  (plans as before). The phone's already did: it only has the bookmarked ones.
+- **Phone — Work inbox widget:** the open items, newest first, with **+ Add to the work inbox…**
+  (the same floating input as Today's tasks); added offline it shows at once, marked ⏳, and is sent
+  with the next sync. Title = send and fetch again; a row opens the Work inbox screen.
+- **Side rail toolbar:** the **Work inbox** is its first icon.
+- **Resources from several links:** the "New resource from a URL" panel takes many links, one per
+  line, and saves them all at once with the type chosen there and, if the star is on, bookmarked.
+  Each page is read for its title, author, text and cover; a page that can't be read is saved with
+  its link as the title. One link still opens the pre-filled form as before.
+- **Filing notes:** on Local notes and Import notes, a note can now also be **added to an existing
+  record** (below its text, stamped with when it was written) — a J note straight to its **day's
+  Diary** — or **moved into a record's folder** in repository 1 (course, department, resource, task,
+  goal, writing) with its companion folder, besides becoming a new record. A note whose type letter
+  has no module can still be added or filed.
+- **Archive:** a note can be archived (with its companion folder, into the notes folder's
+  `archived/`), listed under **Archived** on Local notes and restored from there. The Work inbox's
+  **Park** is now called **Archive** too (web and phone; tab **Archived**, key **a**).
+- **Tab title:** in the main app the browser tab shows the app name (Settings) and the page —
+  "Nibras.pkm · Resources", "Nibras.pkm · Kanban" — never the record, surah or video open on it.
+  Pages that stand on their own in a tab name it themselves: a record's reading page, a dashboard
+  view, the checklist week view, a report print, slides.
+- **Phone and desktop notes list:** the notes folder's `archived/` (where Archive puts notes) is
+  a housekeeping folder like `imported/`, not shown as an item in the list.
+- **Red marks in the tab:** the tab title starts with 🔴 while no journal entry covers the past hour
+  (one ending within it, or with no end and started within it) and with ⭕ while no timer runs and
+  no plan covers the current hour. Checked every minute and when the tab gets focus.
+- **No-timer nudge:** quiet while a plan covers the current hour (any plan, timer or not), and every
+  N minutes — Settings → Notifications → *No-timer reminder every (minutes)*, default 5. The desktop
+  nudge (journal-nudge.sh) follows the same rules and setting: its systemd timer now runs every
+  minute and the script notifies at most every N minutes. The taskbar probe (timer-status.sh) shows
+  📅 and the plan's title instead of 🔴 when a plan covers the hour.
+- **Calendar:** events that overlap in a day sit side by side instead of on top of each other (a
+  journal and a plan in the same hour, the day's entries at noon); the grid widens past From/To to
+  take in the week's events, so an evening entry is drawn on it rather than spilling under it.
+- **Warnings in the app:** the journal/timer warnings behind the tab's 🔴 and ⭕ also show as text —
+  in the footer status bar on list pages, at the foot of the side rail elsewhere. The no-timer
+  notification now reads "No timer, nothing planned".
+- **Side rail:** a small toolbar above the footer with the often-used pages from the menus —
+  Calendar, Checklists, Excerpt library, Local notes (import), Diary — one click each.
+- **Browser journal:** every hour, the pages visited in Firefox go to the day's journal of type
+  Browser (time range, then one line per page: time, title, link), leaving out configured sites
+  (default perplexity.ai, claude, localhost, 127.0.0.1); the indicator **Sites visited** keeps the
+  day's count of distinct domains. Settings → Browser journal (off by default; runs inside the
+  server, which reads a copy of Firefox's places.sqlite with python3).
+- **Tasks:** an **Overdue** checkbox in the filters (the same filter as Reports → Overdue).
+- **Work inbox:** every tab shows its count — Inbox (61), Archived (1) — and the selected
+  capture's buttons show their keys (l, n, g, s, e, a archive, d drop, u back to the inbox);
+  u now also takes a capture from under a goal back to the inbox.
+- **Mobile — Diary:** days with an empty page are left out of the list (today stays); an earlier
+  day opens at its start with the keyboard down, for reading.
+
 ## 2026-12-01 — 1.3.4 "Serenity"
 
 - **Mobile — Diary:** the web Diary on the phone, Standard Notes style — days and the day's page.

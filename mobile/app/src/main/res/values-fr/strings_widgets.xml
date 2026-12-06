@@ -195,4 +195,10 @@
     <string name="widgets_collect_range_30">30 derniers jours</string>
     <string name="widgets_collect_range_all">Tout</string>
     <string name="widgets_label_dates">Aujourd\'hui en trois calendriers</string>
+    <!-- Work inbox widget -->
+    <string name="widgets_label_work_inbox">Boîte de travail</string>
+    <string name="widgets_work_inbox_add">+  Ajouter à la boîte de travail…</string>
+    <string name="widgets_work_inbox_empty">Boîte vide — ajoutez-en une ci-dessus.</string>
+    <string name="notes_quick_work_inbox">Boîte de travail</string>
+    <string name="notes_quick_what_came_up">Qu’est-ce qui s’est présenté ?</string>
 </resources>

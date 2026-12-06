@@ -68,6 +68,7 @@ private class PlansFactory(
         rows = when (section) {
             "priority" -> priorityRows()
             TodayTasksWidget.SECTION -> todayTaskRows()
+            WorkInboxWidget.SECTION -> workInboxRows()
             TodayJournalWidget.SECTION -> todayJournalRows()
             RecentNotesWidget.SECTION -> feedRows()
             TasksBoardWidget.SECTION -> boardRows()
@@ -125,6 +126,16 @@ private class PlansFactory(
      * No empty-row placeholder here: this widget sets a real `setEmptyView`, and returning a fake
      * row would keep the adapter non-empty and stop that view from ever showing.
      */
+    /**
+     * The work inbox's open captures, newest first, led by the day they came in ("⏳" while one
+     * added here has not reached the server). No placeholder row: the widget has a real empty view.
+     */
+    private fun workInboxRows(): List<ItemRow> =
+        runCatching { WorkInboxWidget.openCaptures(context) }.getOrDefault(emptyList()).map { c ->
+            val day = c.dateCreated.takeIf { it.length >= 10 }?.let { "${it.substring(8, 10)}/${it.substring(5, 7)}" }
+            ItemRow(if (c.pending || day == null) "⏳" else day, widgetRowText(c.text))
+        }
+
     private fun todayTaskRows(): List<ItemRow> {
         val priority = SettingsStore(context).value.topPriority
         val tasks = runCatching {

@@ -6,6 +6,7 @@ Nibras Mobile comes with eleven home-screen widgets. To add one, long-press an e
 |---|---|---|
 | [Recent notes](#recent-notes) | Your recent notes, to read | No |
 | [Today's tasks](#todays-tasks) | Today's top-priority tasks, with an add bar | No |
+| [Work inbox](#work-inbox) | The work inbox's open items, with an add bar | Yes |
 | [Today's journal](#todays-journal) | Today's journal entries, with an add bar | No |
 | [Top priority](#top-priority) | Every note at your top priority | No |
 | [Tasks board](#tasks-board) | Every task at your two top priorities, by department | No |
@@ -45,6 +46,10 @@ The widget redraws when you tap **Save** in Settings, so a new size shows straig
 The tasks written **today** at your **Top priority** (titled, for example, **Today's p4 tasks**). It empties itself overnight, so it's a list of today's work, not an archive.
 
 Tap **+  Add a task…** at the top to type a new one straight from the home screen. See [Quick capture](capture.md#add-a-task-or-journal-entry-from-the-home-screen).
+
+## Work inbox
+
+The Work inbox's open items (the **Inbox** tab), newest first, each led by the day it came in, with the count at the top right. Tap **+  Add to the work inbox…** to type a new one from the home screen: it shows at once, led by ⏳ until it reaches the server, and goes the moment there is a network (or with the next sync). Tap the title to send what is waiting and fetch the list again, or an item to open the **Work inbox** screen.
 
 ## Today's journal
 

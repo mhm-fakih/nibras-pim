@@ -388,6 +388,102 @@ class LocalNotesTests extends AuthTestSupport {
         assertThat(folder.resolve("imported/2026_09_22-100000~Q~p2~A.md")).doesNotExist();
     }
 
+    // ---- the other ways to file a note ------------------------------------------------
+
+    @Autowired com.nibras.pim.service.TaskService taskService;
+    @Autowired com.nibras.pim.service.JournalService journalService;
+
+    @Test
+    void aNoteAppendedToARecordGoesBelowItsTextStampedWithTheNotesTime_onceOnly() throws IOException {
+        var task = importer.importOne("2026_09_20-110000~T~p3~D.md", folder.toString(), null);
+        write("2026_09_24-163000~N~p2~D.md", "Also block the evenings\n");
+
+        var res = importer.appendTo("2026_09_24-163000~N~p2~D.md", folder.toString(), "tasks", task.id());
+
+        assertThat(res.id()).isEqualTo(task.id());
+        String text = String.valueOf(taskService.get(task.id()).description());
+        assertThat(text).endsWith("\n\n[2026-09-24 16:30] Also block the evenings");
+        assertThat(folder.resolve("2026_09_24-163000~N~p2~D.md")).doesNotExist();
+        assertThat(folder.resolve("imported/2026_09_24-163000~N~p2~D.md")).exists();
+
+        // A resend (the same block again) changes nothing.
+        taskService.appendText(task.id(), "[2026-09-24 16:30] Also block the evenings");
+        assertThat(String.valueOf(taskService.get(task.id()).description())).isEqualTo(text);
+    }
+
+    @Test
+    void aJournalNoteGoesToItsDaysDiaryAsATimedEntry() throws IOException {
+        write("2026_09_23-071500~J~p2~A.md", "Woke early, read Baqara\n");
+
+        var res = importer.appendToDiary("2026_09_23-071500~J~p2~A.md", folder.toString());
+
+        assertThat(res.module()).isEqualTo("journals");
+        // The day's journal (made for the day when it had none) now ends with the timed entry.
+        var day = journalService.get(res.id());
+        assertThat(day.startDate().toLocalDate()).isEqualTo(java.time.LocalDate.of(2026, 9, 23));
+        assertThat(String.valueOf(day.description())).endsWith("[07:15] Woke early, read Baqara");
+        assertThat(folder.resolve("imported/2026_09_23-071500~J~p2~A.md")).exists();
+    }
+
+    @Test
+    void aNoteFiledIntoARecordsFolderMovesThereWithItsCompanionFolder() throws IOException {
+        String previousRepo = settings.get("repo1.path", "");
+        Path repo = Files.createTempDirectory("nbr-repo1");
+        settings.set("repo1.path", repo.toString());
+        try {
+            write("2026_09_25-100000~N~p2~A.md", "Lecture 3 notes\n");
+            Files.createDirectories(folder.resolve("2026_09_25-100000~N~p2~A.d"));
+            write("2026_09_25-100000~N~p2~A.d/board.jpg", "jpeg");
+            long taskId = importer.importOne("2026_09_20-110000~T~p3~D.md", folder.toString(), null).id();
+
+            var res = importer.fileInto("2026_09_25-100000~N~p2~A.md", folder.toString(), "tasks", taskId);
+
+            Path into = repo.resolve("T").resolve(Long.toString(taskId));
+            assertThat(into.resolve("2026_09_25-100000~N~p2~A.md")).hasContent("Lecture 3 notes\n");
+            assertThat(into.resolve("2026_09_25-100000~N~p2~A.d/board.jpg")).exists();
+            assertThat(Path.of(res.path())).isEqualTo(into.resolve("2026_09_25-100000~N~p2~A.md"));
+            assertThat(folder.resolve("2026_09_25-100000~N~p2~A.md")).doesNotExist();
+            assertThat(folder.resolve("imported/2026_09_25-100000~N~p2~A.md")).doesNotExist();
+
+            // Filing a second note of the same name does not overwrite the first.
+            write("2026_09_25-100000~N~p2~A.md", "again\n");
+            importer.fileInto("2026_09_25-100000~N~p2~A.md", folder.toString(), "tasks", taskId);
+            assertThat(into.resolve("2026_09_25-100000~N~p2~A-2.md")).hasContent("again\n");
+        } finally {
+            settings.set("repo1.path", previousRepo);
+        }
+    }
+
+    @Test
+    void anArchivedNoteLeavesTheListWithItsCompanionFolder_andComesBackOnRestore() throws IOException {
+        write("2026_09_26-120000~N~p2~A.md", "Someday, maybe\n");
+        Files.createDirectories(folder.resolve("2026_09_26-120000~N~p2~A.d"));
+        write("2026_09_26-120000~N~p2~A.d/sketch.png", "png");
+        int before = notes.view().total();
+
+        importer.archiveNote("2026_09_26-120000~N~p2~A.md", folder.toString());
+
+        assertThat(folder.resolve("archived/2026_09_26-120000~N~p2~A.md")).exists();
+        assertThat(folder.resolve("archived/2026_09_26-120000~N~p2~A.d/sketch.png")).exists();
+        assertThat(notes.view().total()).isEqualTo(before - 1);
+        assertThat(importer.archived(folder.toString())).extracting(d -> d.filename())
+                .containsExactly("2026_09_26-120000~N~p2~A.md");
+
+        importer.restoreNote("2026_09_26-120000~N~p2~A.md", folder.toString());
+
+        assertThat(folder.resolve("2026_09_26-120000~N~p2~A.md")).hasContent("Someday, maybe\n");
+        assertThat(folder.resolve("2026_09_26-120000~N~p2~A.d/sketch.png")).exists();
+        assertThat(importer.archived(folder.toString())).isEmpty();
+        assertThat(notes.view().total()).isEqualTo(before);
+    }
+
+    @Test
+    void filingIntoAModuleWithoutNoteFoldersIsRefused_andTheNoteStays() {
+        assertThatThrownBy(() -> importer.fileInto("2026_09_20-090000~N~p2~A.md", folder.toString(), "contacts", 1L))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThat(folder.resolve("2026_09_20-090000~N~p2~A.md")).exists();
+    }
+
     private static LocalNotesViewDto.Dept deptOf(LocalNotesViewDto view, String code) {
         return view.subjects().stream().filter(d -> d.dept().equals(code)).findFirst().orElseThrow();
     }

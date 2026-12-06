@@ -183,4 +183,10 @@
     <string name="widgets_collect_range_30">Last 30 days</string>
     <string name="widgets_collect_range_all">Everything</string>
     <string name="widgets_label_dates">Today in three calendars</string>
+    <!-- Work inbox widget -->
+    <string name="widgets_label_work_inbox">Work inbox</string>
+    <string name="widgets_work_inbox_add">+  Add to the work inbox…</string>
+    <string name="widgets_work_inbox_empty">Inbox empty — add one above.</string>
+    <string name="notes_quick_work_inbox">Work inbox</string>
+    <string name="notes_quick_what_came_up">What came up?</string>
 </resources>

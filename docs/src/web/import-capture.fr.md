@@ -46,6 +46,10 @@ identifiants ou liens YouTube (les autres sites lus par yt-dlp marchent aussi), 
 
 - **Both** (les deux : un MP4 et un MP3 de chacun), **Video** (le MP4 seul) ou **Audio** (le MP3 seul) ; **Voice
   quality** (qualité voix) rend le MP3 mono à 64 kbit/s.
+- **Video size** (taille de la vidéo, sauf en Audio) : **Best** (la meilleure), ou un plafond de **1080p** à
+  **144p** — la meilleure version à cette hauteur ou en dessous, sinon la plus proche au-dessus. 480p ou 360p
+  suffit pour une conférence, pour une fraction de la taille (une vidéo 4K de 8 minutes : ~360 Mo en Best,
+  ~18 Mo en 480p). Le choix est mémorisé dans le navigateur ; le menu indique une taille approximative par minute.
 - **Subtitles** (sous-titres) activés ou non : un `.srt` dans la langue parlée, celui de l'auteur s'il existe, sinon
   les sous-titres automatiques, débarrassés de leurs lignes répétées ; **Inside the video** (dans la vidéo) les
   intègre aussi au MP4.
@@ -69,8 +73,8 @@ lui-même ce dossier, vous pouvez le parcourir depuis n'importe quel navigateur.
 - **Filter these notes — text, tag or course…** (Filtrer ces notes — texte, tag ou cours…) réduit
   la liste.
 - Cliquez sur une note pour l'ouvrir : vous pouvez modifier le texte et l'enregistrer dans le
-  fichier avec **Save** (Enregistrer), ou utiliser **Import as ‹module›** (Importer comme ‹module›)
-  pour la transformer en enregistrement.
+  fichier avec **Save** (Enregistrer), ou utiliser **File this note…** (Classer cette note) pour
+  en faire un enregistrement, l'ajouter à un enregistrement ou la déplacer dans son dossier.
 - **Add note** (Ajouter une note) écrit une nouvelle note dans le dossier. Choisissez un **Type**
   (N — Note, T — Task, J — Journal, R — Resource, P — Plan, G — Goal, W — Writing) et une
   **Priority** (Priorité), mettez le titre sur la première ligne, et ajoutez un tag tel que
@@ -78,10 +82,31 @@ lui-même ce dossier, vous pouvez le parcourir depuis n'importe quel navigateur.
 - L'icône d'actualisation (**Re-read the folder** — Relire le dossier) prend en compte les
   modifications faites ailleurs.
 
-L'import depuis cette page vous explique ce qui va se passer : un enregistrement est créé (sous le
-cours de la note, s'il y en a un), les éventuels fichiers associés sont copiés dans le dossier de
-l'enregistrement, et la note est déplacée dans le sous-dossier `imported/` pour disparaître de la
-liste. Ensuite, **Open the record** (Ouvrir l'enregistrement) vous y conduit.
+L'icône de bac en fin de ligne, ou **File this note…** (Classer cette note) dans une note ouverte,
+propose trois façons de la classer, une par onglet :
+
+- **New record** (Nouvel enregistrement) — un enregistrement est créé à partir de la note (sous son
+  cours, s'il y en a un), les fichiers associés sont copiés dans son dossier, et la note est déplacée
+  dans `imported/`.
+- **Add to a record** (Ajouter à un enregistrement) — choisissez un module et cherchez
+  l'enregistrement ; la note est ajoutée sous son texte (ses notes, pour un département ou un cours),
+  horodatée `[date heure]` du moment où elle a été écrite. Une note **J** (journal) a un raccourci,
+  **Add to the day's Diary** (Ajouter au Journal du jour) : elle va dans le journal de synthèse de ce
+  jour (créé s'il n'existe pas) comme entrée `[HH:mm]`, comme le fait le téléphone. La note est ensuite
+  déplacée dans `imported/` ; ses fichiers associés vont dans le dossier de l'enregistrement.
+- **Into a folder** (Dans un dossier) — la note elle-même, avec son dossier associé, est déplacée
+  dans le dossier du dépôt 1 d'un cours, département, ressource, tâche, objectif ou écrit, et y reste
+  avec les fichiers de l'enregistrement. Le cours et le département de la note sont proposés en un
+  clic. Un fichier du même nom déjà présent est conservé ; le nouveau reçoit un nom en `-2`.
+
+Chacune retire la note du dossier ; la boîte de dialogue indique ensuite où elle est allée, et
+**Open the record** (Ouvrir l'enregistrement) vous y conduit.
+
+**Archive** (Archiver), en bas à gauche de la même boîte de dialogue, est pour une note qui n'est pas
+pour maintenant mais mérite d'être gardée : elle est déplacée, avec son dossier associé, dans le
+sous-dossier `archived/` et quitte la liste. **Archived** (Archivées) en haut de la page liste ces
+notes, les plus récentes d'abord, chacune avec **Restore** (Restaurer) pour la faire revenir. (Pour
+se débarrasser d'une note, supprimez-la.)
 
 !!! note "Rangement nocturne"
     Chaque nuit, le serveur range le dossier de notes : une note restée vide depuis plus d'un jour est déplacée dans le
@@ -123,7 +148,10 @@ Pour importer :
    côté, affiche les enregistrements aux titres proches — cliquez sur l'un d'eux pour le vérifier
    avant d'importer un doublon.
 4. Cliquez sur **Import** (Importer). La carte du nouvel enregistrement apparaît juste sous la
-   note, et le fichier de la note est déplacé dans `imported/`.
+   note, et le fichier de la note est déplacé dans `imported/`. Ou cliquez sur **Add to / file…**
+   (**Diary / add to / file…** sur une note J) pour ajouter la note à un enregistrement existant ou au
+   Journal de son jour, ou la déplacer dans le dossier d'un enregistrement — voir
+   [Local notes](#local-notes) plus haut ; cela ne demande ni type, ni priorité, ni département.
 
 Une carte qui indique **Missing type, priority, department — can't import** (Type, priorité,
 département manquants — import impossible) ou **unrecognized filename** (nom de fichier non

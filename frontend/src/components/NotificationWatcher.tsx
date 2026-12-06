@@ -1,13 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getSetting, listEntities } from '../api/client';
+import { getCalendarEvents, getSetting, listEntities, type CalendarEvent } from '../api/client';
+import { planCoversNow } from '../util/planNow';
+import { localDate } from '../util/journalHour';
 import { useNotificationPrefs } from '../hooks/useNotificationPrefs';
 import { useNotificationDedup } from '../hooks/useNotificationDedup';
 import { useRunningTimer } from '../hooks/useRunningTimer';
 
 const POLL_MS = 5 * 60 * 1000; // 5 minutes — due-date checks
-/** How often to nudge when no time-tracking session is running. */
-const IDLE_TIMER_NUDGE_MS = 15 * 60 * 1000;
+/** Server setting: minutes between "No timer running" nudges (also read by journal-nudge.sh). */
+export const TIMER_NUDGE_SETTING = 'timer.nudge-minutes';
 const JOURNAL_POLL_MS = 60 * 60 * 1000; // hourly is plenty for an hour-granularity threshold
 
 function notify(title: string, body: string, tag: string) {
@@ -32,34 +34,56 @@ export function NotificationWatcher() {
   const supported = typeof Notification !== 'undefined';
   const active = supported && prefs.enabled && Notification.permission === 'granted';
 
-  // "Nothing is being tracked" — every 15 minutes, and only while nothing is.
+  // "Nothing is being tracked" — every few minutes (a setting, default 5), and only while nothing is.
   //
   // The interval is deliberately re-armed from scratch whenever a timer starts or stops rather than
   // running always and checking: an interval that keeps ticking through a tracked session would
   // fire the moment you stopped, which reads as nagging rather than reminding. Tied to the shared
   // store, so a timer started anywhere — a record page, a sprint row, another tab — silences it.
   const running = useRunningTimer();
+  // ...nor while a plan covers the current hour: planned time counts as accounted for, timer or not.
+  // Today's plans are re-read every few minutes; the check itself happens at each nudge.
+  const plans = useQuery({
+    queryKey: ['plans-today'],
+    queryFn: () => {
+      const today = localDate(new Date());
+      return getCalendarEvents(today, today, 'planners');
+    },
+    enabled: active && !running,
+    refetchInterval: active && !running ? 60_000 : false,
+  });
+  // Every N minutes (Settings → Notifications, default 5).
+  const nudgeMinutes = useQuery({
+    queryKey: ['setting', TIMER_NUDGE_SETTING],
+    queryFn: () => getSetting(TIMER_NUDGE_SETTING, '5'),
+    staleTime: 300_000,
+  });
+  const nudgeMs = Math.max(1, Number(nudgeMinutes.data) || 5) * 60_000;
+  const plansRef = useRef<CalendarEvent[]>([]);
+  plansRef.current = plans.data ?? [];
   useEffect(() => {
     if (!active || running) return;
     const id = window.setInterval(() => {
+      if (planCoversNow(plansRef.current, new Date())) return;
       notify(
-        'No timer running',
-        'Nothing is being tracked at the moment. Start one on a task or from the sprint board.',
+        'No timer, nothing planned',
+        'No timer is running and no plan covers this hour. Start a timer on a task, or put a plan for this hour on the calendar.',
         'nibras-timer-idle',
       );
-    }, IDLE_TIMER_NUDGE_MS);
+    }, nudgeMs);
     return () => window.clearInterval(id);
-  }, [active, running]);
+  }, [active, running, nudgeMs]);
 
   const overdueUrgentTasks = useQuery({
     queryKey: ['notify', 'tasks-overdue-urgent'],
-    queryFn: () => listEntities('tasks', { overdue: true, urgent: true, size: 50 }),
+    queryFn: () => listEntities('tasks', { overdue: true, urgent: true, bookmarked: true, size: 50 }),
     enabled: active,
     refetchInterval: active ? POLL_MS : false,
   });
   const overdueTasks = useQuery({
     queryKey: ['notify', 'tasks-overdue'],
-    queryFn: () => listEntities('tasks', { overdue: true, size: 50 }),
+    // Only bookmarked tasks count: the rest of the backlog's overdue dates are not a reminder.
+    queryFn: () => listEntities('tasks', { overdue: true, bookmarked: true, size: 50 }),
     enabled: active,
     refetchInterval: active ? POLL_MS : false,
   });

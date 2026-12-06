@@ -28,6 +28,7 @@ import Refresh from '@mui/icons-material/Refresh';
 import SmartToy from '@mui/icons-material/SmartToy';
 import AttachFile from '@mui/icons-material/AttachFile';
 import MoveToInbox from '@mui/icons-material/MoveToInbox';
+import Inventory2 from '@mui/icons-material/Inventory2';
 import {
   ImportResult,
   LocalNote,
@@ -39,6 +40,8 @@ import {
   updateLocalNote,
 } from '../api/client';
 import { SideNav } from '../components/SideNav';
+import { NoteFilingDialog } from '../components/NoteFilingDialog';
+import { listArchivedNotes, restoreNote } from '../api/client';
 import { dirOf } from '../util/rtl';
 
 /**
@@ -61,6 +64,7 @@ export function LocalNotesPage() {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [importing, setImporting] = useState<LocalNote | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
 
   // A search result links straight to the note it found. Consumed into state and cleared from the
   // URL, so closing the dialog doesn't leave a link that reopens it on the next render.
@@ -124,6 +128,9 @@ export function LocalNotesPage() {
           <Typography variant="h5" sx={{ flex: 1 }}>
             Local notes
           </Typography>
+          <Button size="small" startIcon={<Inventory2 />} onClick={() => setShowArchived(true)}>
+            Archived
+          </Button>
           <Tooltip title="Re-read the folder">
             <span>
               <IconButton
@@ -227,6 +234,7 @@ export function LocalNotesPage() {
           </Stack>
         )}
 
+        {showArchived && <ArchivedNotesDialog onClose={() => setShowArchived(false)} />}
         {importing && (
           <ImportNoteDialog note={importing} onClose={() => setImporting(null)} />
         )}
@@ -360,20 +368,19 @@ function NoteRow({
             #{t}
           </Typography>
         ))}
-        {/* Import is the row's only action, so it sits at the end and stops the click from also
-            opening the note. Disabled when the file name's type letter maps to no module — the
-            server would refuse, and a button that always fails is worse than one that explains. */}
+        {/* Filing is the row's only action, so it sits at the end and stops the click from also
+            opening the note. A note whose type letter maps to no module can still be added to a
+            record or filed into one's folder — only "New record" needs the module. */}
         <Tooltip
           title={
             note.moduleKey
-              ? `Import as a ${note.moduleLabel ?? note.moduleKey} record`
-              : `No module for type "${note.type ?? '—'}" — this note cannot be imported`
+              ? `File this note — a new ${note.moduleLabel ?? note.moduleKey} record, added to a record, or into a record's folder`
+              : 'File this note — added to a record, or into a record’s folder'
           }
         >
           <span>
             <IconButton
               size="small"
-              disabled={!note.moduleKey}
               onClick={(e) => {
                 e.stopPropagation();
                 onImport(note);
@@ -389,95 +396,83 @@ function NoteRow({
 }
 
 /**
- * Turn a note into a record.
- *
- * Confirmed rather than one-click, because importing MOVES the file: the server creates the record,
- * copies any companion-folder files into the record's repo folder, and then moves the note into
- * `imported/`. The note therefore leaves this page. That is the importer's long-standing behaviour
- * and the right one — it is what stops the same note being imported twice — but it is not what a
- * small icon on a row implies, so the dialog says it in full before anything happens.
+ * File a note: a new record (what Import always did), added to an existing record (a journal note to
+ * its day's Diary), or moved into a record's folder. Confirmed in a dialog because each one takes the
+ * note out of the folder, and the dialog says where it went.
  */
 function ImportNoteDialog({ note, onClose }: { note: LocalNote; onClose: () => void }) {
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  const [done, setDone] = useState<ImportResult | null>(null);
+  return (
+    <NoteFilingDialog
+      note={{
+        filename: note.filename,
+        title: note.title,
+        typeCode: note.type,
+        moduleKey: note.moduleKey,
+        moduleLabel: note.moduleLabel,
+        files: note.files,
+        timestamp: note.timestamp,
+        courseId: note.courseId,
+        courseName: note.courseName,
+        deptId: note.deptId,
+        deptName: note.deptName,
+      }}
+      onNew={note.moduleKey ? () => importNote(note.filename) : undefined}
+      newDetail={
+        <Typography variant="body2">
+          Creates a <strong>{note.moduleLabel ?? note.moduleKey}</strong> record from the note
+          {note.courseName ? <> under <strong>{note.courseName}</strong></> : null}.
+        </Typography>
+      }
+      onClose={onClose}
+    />
+  );
+}
 
-  const run = useMutation({
-    mutationFn: () => importNote(note.filename),
-    onSuccess: (res) => {
-      setDone(res);
-      // The folder changed under the page: the note has moved to imported/.
-      qc.invalidateQueries({ queryKey: ['local-notes'] });
-      qc.invalidateQueries({ queryKey: ['local-notes-config'] });
-      // And a record now exists in whichever module took it.
-      qc.invalidateQueries({ queryKey: ['list', res.module] });
+/** The archived notes (archived/), newest first, each one click from coming back. */
+function ArchivedNotesDialog({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({ queryKey: ['archived-notes'], queryFn: listArchivedNotes });
+  const restore = useMutation({
+    mutationFn: (filename: string) => restoreNote(filename),
+    onSuccess: () => {
+      ['archived-notes', 'local-notes', 'local-notes-config', 'import-notes'].forEach((k) =>
+        qc.invalidateQueries({ queryKey: [k] }),
+      );
     },
   });
-
-  const title = note.title ?? note.filename;
-
+  const rows = data ?? [];
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{done ? 'Imported' : 'Import this note?'}</DialogTitle>
-      <DialogContent>
-        {done ? (
-          <Stack spacing={1}>
-            <Alert severity="success">
-              Created {done.module} #{done.id}
-            </Alert>
-            <Typography dir={dirOf(done.displayTitle)}>{done.displayTitle || '(untitled)'}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              The note has moved to <code>imported/</code> and has left this page.
-            </Typography>
-          </Stack>
-        ) : (
-          <Stack spacing={1.5}>
-            <Typography dir={dirOf(title)} sx={{ fontWeight: 600 }}>
-              {title}
-            </Typography>
-            <Typography variant="caption" sx={{ fontFamily: 'monospace' }} color="text.secondary">
-              {note.filename}
-            </Typography>
-            <Typography variant="body2">This will:</Typography>
-            <Typography variant="body2" component="ul" sx={{ m: 0, pl: 3 }}>
-              <li>
-                create a <strong>{note.moduleLabel ?? note.moduleKey}</strong> record from the note
-                {note.courseName ? <> under <strong>{note.courseName}</strong></> : null}
-              </li>
-              {note.files > 0 && (
-                <li>
-                  copy its <strong>{note.files}</strong> companion file
-                  {note.files === 1 ? '' : 's'} into the record&rsquo;s folder
-                </li>
-              )}
-              <li>
-                <strong>move the note into <code>imported/</code></strong>, so it disappears from
-                this page
-              </li>
-            </Typography>
-            {run.isError && <Alert severity="error">{String(run.error)}</Alert>}
-          </Stack>
+      <DialogTitle>Archived notes{rows.length ? ` (${rows.length})` : ''}</DialogTitle>
+      <DialogContent dividers>
+        {isLoading && <Typography color="text.secondary">Reading…</Typography>}
+        {!isLoading && rows.length === 0 && (
+          <Typography color="text.secondary">Nothing archived. Archive is in a note&rsquo;s File dialog.</Typography>
         )}
+        <Stack divider={<Divider flexItem />}>
+          {rows.map((n) => {
+            const t = n.summary || n.body.split('\n')[0] || n.filename;
+            return (
+              <Stack key={n.filename} direction="row" spacing={1} alignItems="center" sx={{ py: 0.75 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography dir={dirOf(t)} noWrap>
+                    {t}
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontFamily: 'monospace' }} color="text.secondary">
+                    {n.filename}
+                  </Typography>
+                </Box>
+                <Button size="small" disabled={restore.isPending} onClick={() => restore.mutate(n.filename)}>
+                  Restore
+                </Button>
+              </Stack>
+            );
+          })}
+        </Stack>
+        {restore.isError && <Alert severity="error" sx={{ mt: 1 }}>{String(restore.error)}</Alert>}
       </DialogContent>
       <DialogActions>
-        {done ? (
-          <>
-            <Button onClick={onClose}>Close</Button>
-            <Button
-              variant="contained"
-              onClick={() => navigate(`/${done.module}?select=${done.id}`)}
-            >
-              Open the record
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button onClick={onClose}>Cancel</Button>
-            <Button variant="contained" disabled={run.isPending} onClick={() => run.mutate()}>
-              {run.isPending ? 'Importing…' : 'Import'}
-            </Button>
-          </>
-        )}
+        <Button onClick={onClose}>Close</Button>
       </DialogActions>
     </Dialog>
   );
@@ -544,7 +539,7 @@ function NoteDialog({
         )}
       </DialogContent>
       <DialogActions>
-        {data?.note.moduleKey && (
+        {data?.note && (
           <Button
             startIcon={<MoveToInbox />}
             onClick={() => {
@@ -553,7 +548,7 @@ function NoteDialog({
             }}
             sx={{ mr: 'auto' }}
           >
-            Import as {data.note.moduleLabel ?? data.note.moduleKey}
+            File this note…
           </Button>
         )}
         <Button onClick={onClose}>Close</Button>

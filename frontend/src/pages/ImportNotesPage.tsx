@@ -18,6 +18,7 @@ import {
 import FileDownload from '@mui/icons-material/FileDownload';
 import Save from '@mui/icons-material/Save';
 import CallMerge from '@mui/icons-material/CallMerge';
+import MoveToInbox from '@mui/icons-material/MoveToInbox';
 import Search from '@mui/icons-material/Search';
 import {
   DuplicatePair,
@@ -37,6 +38,7 @@ import {
 import { SideNav } from '../components/SideNav';
 import { RecordCard } from '../components/RecordCard';
 import { MergeDialog, MergeDraft } from '../components/MergeDialog';
+import { NoteFilingDialog } from '../components/NoteFilingDialog';
 import { ENTITIES, MERGEABLE_MODULES } from '../config/entities';
 
 /**
@@ -96,6 +98,9 @@ export function ImportNotesPage() {
   const [typeOverrides, setTypeOverrides] = useState<Record<string, number>>({});
   const effectiveTypeId = (n: ImportNote): number | undefined =>
     typeOverrides[n.filename] ?? (defaultTypeId === '' ? undefined : defaultTypeId);
+
+  // The note whose "Add to / file…" dialog is open.
+  const [filing, setFiling] = useState<ImportNote | null>(null);
 
   const [dir, setDir] = useState('');
   // Keep the editable path in sync when the server tells us the current one.
@@ -541,6 +546,18 @@ export function ImportNotesPage() {
                         >
                           Import
                         </Button>
+                        {/* The other ways out of the folder: into an existing record (a journal
+                            note into its day's Diary), or into a record's repository-1 folder. They
+                            need none of the type/priority/department a new record does. */}
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          startIcon={<MoveToInbox />}
+                          disabled={Boolean(done[n.filename])}
+                          onClick={() => setFiling(n)}
+                        >
+                          {n.typeCode === 'J' ? 'Diary / add to / file…' : 'Add to / file…'}
+                        </Button>
                         {!n.moduleKey && n.parseable && (
                           <Typography variant="caption" color="error">
                             No module matches type code “{n.typeCode}”. Set its code in Settings.
@@ -586,6 +603,23 @@ export function ImportNotesPage() {
           </Stack>
         )}
       </Box>
+
+      {filing && (
+        <NoteFilingDialog
+          note={{
+            filename: filing.filename,
+            title: filing.summary,
+            typeCode: filing.typeCode,
+            moduleKey: filing.moduleKey,
+            moduleLabel: filing.moduleLabel,
+            timestamp: filing.timestamp,
+            deptId: filing.deptId,
+            deptName: filing.deptName,
+          }}
+          initialMode="append"
+          onClose={() => setFiling(null)}
+        />
+      )}
 
       <MergeDialog
         draft={mergeDraft}

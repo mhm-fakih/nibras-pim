@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Box,
@@ -51,7 +50,6 @@ export function DashboardsPage() {
   const qc = useQueryClient();
   const { data: dashboards } = useQuery({ queryKey: ['custom-dashboards'], queryFn: listCustomDashboards });
   const [editingId, setEditingId] = useState<number | 'new' | null>(null);
-  useDocumentTitle(editingId === 'new' ? 'New dashboard' : dashboards?.find((d) => d.id === editingId)?.name);
 
   const remove = useMutation({
     mutationFn: (id: number) => deleteCustomDashboard(id),

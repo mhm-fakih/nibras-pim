@@ -9,6 +9,7 @@ import {
   Chip,
   CircularProgress,
   FormControlLabel,
+  MenuItem,
   Paper,
   Stack,
   Switch,
@@ -35,7 +36,6 @@ import {
   type MediaCaptureJob,
   type MediaCaptureMode,
 } from '../api/client';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { errorDetail } from '../util/errors';
 import { dirOf } from '../util/rtl';
 
@@ -69,16 +69,44 @@ export function youtubeId(s: string): string | null {
 const words = (s: string) => s.split(/\s+/).filter(Boolean);
 
 const STATUS_COLOR = { QUEUED: 'default', RUNNING: 'info', DONE: 'success', FAILED: 'error' } as const;
+/** Video size choices: the height cap → its label and a rough size per minute (YouTube, typical). */
+export const VIDEO_SIZES: { h: number; label: string; hint: string }[] = [
+  { h: 0, label: 'Best', hint: 'largest' },
+  { h: 1080, label: '1080p', hint: '~15–30 MB/min' },
+  { h: 720, label: '720p', hint: '~8–15 MB/min' },
+  { h: 480, label: '480p', hint: '~4–8 MB/min' },
+  { h: 360, label: '360p', hint: '~3–5 MB/min' },
+  { h: 240, label: '240p', hint: '~2–3 MB/min' },
+  { h: 144, label: '144p', hint: '~1–2 MB/min, smallest' },
+];
+const SIZE_KEY = 'mediaDownload.maxHeight';
+function storedSize(): number {
+  try {
+    const n = Number(localStorage.getItem(SIZE_KEY));
+    return VIDEO_SIZES.some((s) => s.h === n) ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
 const MODE_LABEL: Record<MediaCaptureMode, string> = { BOTH: 'Video + audio', VIDEO: 'Video', AUDIO: 'Audio' };
 
 export function MediaDownloadPage() {
-  useDocumentTitle('YouTube download');
   const qc = useQueryClient();
   const [links, setLinks] = useState('');
   const [mode, setMode] = useState<MediaCaptureMode>('BOTH');
   const [subtitles, setSubtitles] = useState(true);
   const [embed, setEmbed] = useState(false);
   const [voice, setVoice] = useState(false);
+  const [maxHeight, setMaxHeightState] = useState<number>(storedSize);
+  const setMaxHeight = (h: number) => {
+    setMaxHeightState(h);
+    try {
+      localStorage.setItem(SIZE_KEY, String(h));
+    } catch {
+      /* private window: just not remembered */
+    }
+  };
   const [text, setText] = useState('');
 
   const state = useQuery({
@@ -144,6 +172,26 @@ export function MediaDownloadPage() {
                 <ToggleButton value="VIDEO"><Movie fontSize="small" sx={{ mr: 0.75 }} />Video</ToggleButton>
                 <ToggleButton value="AUDIO"><Headphones fontSize="small" sx={{ mr: 0.75 }} />Audio</ToggleButton>
               </ToggleButtonGroup>
+              {mode !== 'AUDIO' && (
+                <TextField
+                  select
+                  size="small"
+                  label="Video size"
+                  value={maxHeight}
+                  onChange={(e) => setMaxHeight(Number(e.target.value))}
+                  sx={{ minWidth: 150 }}
+                  SelectProps={{ renderValue: (v) => VIDEO_SIZES.find((s) => s.h === v)?.label ?? 'Best' }}
+                >
+                  {VIDEO_SIZES.map((s) => (
+                    <MenuItem key={s.h} value={s.h}>
+                      <Stack direction="row" spacing={1} sx={{ width: '100%' }} justifyContent="space-between">
+                        <span>{s.label}</span>
+                        <Typography component="span" sx={{ fontSize: 12, color: 'text.secondary' }}>{s.hint}</Typography>
+                      </Stack>
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
               <FormControlLabel
                 control={<Switch checked={subtitles} onChange={(e) => setSubtitles(e.target.checked)} />}
                 label={<Stack direction="row" alignItems="center" spacing={0.5}><Subtitles fontSize="small" /><span>Subtitles</span></Stack>}
@@ -163,6 +211,7 @@ export function MediaDownloadPage() {
               {mode === 'BOTH' && 'An mp4 and an mp3 of each video.'}
               {mode === 'VIDEO' && 'An mp4 of each video, no separate audio file.'}
               {mode === 'AUDIO' && 'Just an mp3 of each, no video.'}
+              {mode !== 'AUDIO' && maxHeight > 0 && ` Video at most ${maxHeight}p (the nearest size above when there is none that small).`}
               {subtitles ? ' Subtitles (.srt) in the spoken language: the uploader’s, else the automatic ones, cleaned.' : ' No subtitles.'}
             </Typography>
 
@@ -181,7 +230,7 @@ export function MediaDownloadPage() {
                 variant="contained"
                 startIcon={start.isPending ? <CircularProgress size={16} color="inherit" /> : <Download />}
                 disabled={!items.length || bad.length > 0 || !!problem || start.isPending}
-                onClick={() => start.mutate({ links: items, mode, subtitles, embedSubtitles: embed, voice, text })}
+                onClick={() => start.mutate({ links: items, mode, subtitles, embedSubtitles: embed, voice, text, maxHeight: mode === 'AUDIO' ? 0 : maxHeight })}
               >
                 Download
               </Button>
@@ -232,7 +281,7 @@ function JobCard({ job }: { job: MediaCaptureJob }) {
         <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
           {new Date(job.started).toLocaleString()}
           {job.finished && ` (${Math.max(1, Math.round((Date.parse(job.finished) - Date.parse(job.started)) / 60000))} min)`}
-          {' · '}{MODE_LABEL[job.mode]}{job.subtitles ? ' · subtitles' : ''}
+          {' · '}{MODE_LABEL[job.mode]}{job.maxHeight && job.mode !== 'AUDIO' ? ` · ≤${job.maxHeight}p` : ''}{job.subtitles ? ' · subtitles' : ''}
         </Typography>
         <Box sx={{ flex: 1 }} />
         {running && (

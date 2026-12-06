@@ -28,6 +28,7 @@ The sort menu on the toolbar orders the cards:
 | **Category** / **Type** | In the order the folder defines them |
 | **Priority** | Highest first |
 | **Note length** | Longest first — handy for finding notes that have grown too big |
+| **Folder size** | Biggest companion folder first (every file in it, at any depth) — to find what takes the disk space; the card's file count then shows the size too |
 
 ## Reading a card
 

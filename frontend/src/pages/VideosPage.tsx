@@ -22,7 +22,6 @@ import Refresh from '@mui/icons-material/Refresh';
 import Search from '@mui/icons-material/Search';
 import { SideNav } from '../components/SideNav';
 import { VideoItem, VideoMark, addVideoMark, getVideoMarks, listVideos, mediaUrl } from '../api/client';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { fmtBytes } from '../util/bytes';
 import { errorDetail } from '../util/errors';
 import { linkProps } from '../util/links';
@@ -84,7 +83,6 @@ export function VideosPage() {
   const [params] = useSearchParams();
   const watching = params.get('v');
   const list = useQuery({ queryKey: ['videos'], queryFn: listVideos, staleTime: 60_000 });
-  useDocumentTitle(watching ? watching.split('/').pop()?.replace(/\.[^.]+$/, '') : 'Videos');
 
   return (
     <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>

@@ -42,6 +42,9 @@ import {
   REPORT_KEYS,
   scrapeUrl,
   errorDetail,
+  createEntity,
+  getSetting,
+  setCoverFromUrl,
 } from '../api/client';
 import DownloadIcon from '@mui/icons-material/CloudDownload';
 import LinkIcon from '@mui/icons-material/AddLink';
@@ -50,6 +53,7 @@ import { EntityConfig, MERGEABLE_MODULES } from '../config/entities';
 import { activeReportLabel } from '../config/reports';
 import { statusStyle } from './statusStyle';
 import { dirOf } from '../util/rtl';
+import { linksOf } from '../util/pastedLinks';
 import { useModules } from '../hooks/useModules';
 import { useAuth } from '../hooks/useAuth';
 import { useFeature } from '../hooks/useFeature';
@@ -326,6 +330,21 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
                   />
                 }
                 label="Active only"
+              />
+            </Tooltip>
+          )}
+          {config.key === 'tasks' && (
+            <Tooltip title="Only tasks whose due date has passed (the same as Reports → Overdue); with Active only, finished tasks are left out">
+              <FormControlLabel
+                sx={{ mr: 0 }}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={searchParams.get('overdue') === 'true'}
+                    onChange={(e) => setParam('overdue', e.target.checked ? 'true' : undefined)}
+                  />
+                }
+                label="Overdue"
               />
             </Tooltip>
           )}
@@ -803,6 +822,8 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
+type LinkState = { url: string; state: 'waiting' | 'working' | 'saved' | 'bare' | 'failed'; note?: string; id?: number };
+
 /**
  * URL → prefilled New-resource form. Revealed by the link button beside New, not always on screen.
  *
@@ -810,6 +831,12 @@ function formatDate(iso: string): string {
  * could not be done client-side even in principle. What comes back is a best-effort guess at each
  * field — it opens the ordinary create form for review rather than saving anything, because
  * extraction from someone else's markup is never reliable enough to write straight to a record.
+ *
+ * Several links pasted at once (one per line) are a different job: a reading list to file, not
+ * one page to catalogue. Opening a form per link would make it a chore, so they are saved
+ * straight away — each with what its page gave, the type chosen here and, if asked, the star —
+ * one after another, with a line per link saying how it went. A page that cannot be read still
+ * becomes a resource (its link as the title): the link was worth keeping, or it wasn't pasted.
  */
 function ScrapeFromUrl({
   onScraped,
@@ -818,8 +845,31 @@ function ScrapeFromUrl({
   onScraped: (fields: Record<string, unknown>, warnings: string[], coverUrl: string) => void;
   onCancel: () => void;
 }) {
+  const qc = useQueryClient();
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const links = useMemo(() => linksOf(url), [url]);
+  const many = links.length > 1;
+  const [typeId, setTypeId] = useState<number | ''>('');
+  const [star, setStar] = useState(false);
+  const [run, setRun] = useState<LinkState[] | null>(null);
+  const running = Boolean(run?.some((r) => r.state === 'waiting' || r.state === 'working'));
+
+  const { data: lookups } = useQuery({
+    queryKey: ['lookups', 'resources'],
+    queryFn: () => getLookups('resources'),
+    enabled: many,
+  });
+  // The admin's default type, shown chosen — the same one a single link's form starts with.
+  const { data: defaultType } = useQuery({
+    queryKey: ['setting', 'lookup.default.resource_type'],
+    queryFn: () => getSetting('lookup.default.resource_type').catch(() => ''),
+    enabled: many,
+  });
+  const [typeTouched, setTypeTouched] = useState(false);
+  useEffect(() => {
+    if (!typeTouched && defaultType && Number(defaultType)) setTypeId(Number(defaultType));
+  }, [defaultType, typeTouched]);
 
   const scrape = useMutation({
     mutationFn: () => scrapeUrl(url.trim()),
@@ -848,18 +898,67 @@ function ScrapeFromUrl({
     onError: (e: unknown) => setError(errorDetail(e, 'Could not fetch that page.')),
   });
 
-  const go = () => {
-    if (url.trim() && !scrape.isPending) scrape.mutate();
+  /** Save every pasted link as a resource, one at a time (each a page fetch on the server). */
+  const addAll = async () => {
+    const list = links;
+    const states: LinkState[] = list.map((u) => ({ url: u, state: 'waiting' }));
+    setRun([...states]);
+    const set = (i: number, st: Partial<LinkState>) => {
+      states[i] = { ...states[i], ...st };
+      setRun([...states]);
+    };
+    for (let i = 0; i < list.length; i++) {
+      set(i, { state: 'working' });
+      const base = { typeId: typeId === '' ? null : typeId, bookmarked: star, url: list[i] };
+      let fields: Record<string, unknown> = { title: list[i] };
+      let image = '';
+      let note: string | undefined;
+      try {
+        const s = await scrapeUrl(list[i]);
+        fields = {
+          title: s.title || list[i],
+          author: s.author,
+          publisher: s.publisher,
+          shortDescription: s.shortDescription,
+          resourceYear: s.resourceYear,
+          fullText: s.fullText,
+        };
+        if (s.url) base.url = s.url;
+        image = s.imageUrl ?? '';
+      } catch (e) {
+        note = errorDetail(e, 'Could not fetch that page.');
+      }
+      try {
+        const rec = await createEntity('resources', { ...fields, ...base });
+        set(i, { state: note ? 'bare' : 'saved', note, id: rec.id as number });
+        // The picture can only follow the record; it adds or it doesn't, and the run goes on.
+        if (image && rec.id) setCoverFromUrl('resources', rec.id as number, image).catch(() => undefined);
+      } catch (e) {
+        set(i, { state: 'failed', note: errorDetail(e, 'Could not save it.') });
+      }
+    }
+    // What was saved leaves the box; what failed stays there to try again.
+    const failed = new Set(states.filter((r) => r.state === 'failed').map((r) => r.url));
+    setUrl(list.filter((u) => failed.has(u)).join('\n'));
+    qc.invalidateQueries({ queryKey: ['list', 'resources'] });
   };
+
+  const go = () => {
+    if (running || scrape.isPending) return;
+    if (many) void addAll();
+    else if (url.trim()) {
+      setRun(null);
+      scrape.mutate();
+    }
+  };
+
+  const types = lookups?.types ?? [];
 
   return (
     // Its own tinted, bordered panel. Unstyled it sat directly above the search field as another
     // bare row of the same shape, and the two were told apart only by their placeholder text —
     // which is a poor way to know which box you are typing into.
-    <Stack
-      direction="row"
-      spacing={1}
-      alignItems="flex-start"
+    <Box
       sx={(theme) => ({
         mb: 1,
         p: 1,
@@ -869,37 +968,121 @@ function ScrapeFromUrl({
         bgcolor: alpha(theme.palette.primary.main, 0.06),
       })}
     >
-      <TextField
-        size="small"
-        fullWidth
-        autoFocus
-        placeholder="Paste a URL to build a resource from it…"
-        value={url}
-        onChange={(e) => setUrl(e.target.value)}
-        // Escape backs out of a control that was opened on purpose, so it should close it.
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') go();
-          if (e.key === 'Escape') onCancel();
-        }}
-        error={Boolean(error)}
-        helperText={error ?? undefined}
-        disabled={scrape.isPending}
-      />
-      <Button
-        size="small"
-        variant="outlined"
-        onClick={go}
-        disabled={!url.trim() || scrape.isPending}
-        startIcon={scrape.isPending ? <CircularProgress size={14} /> : <DownloadIcon />}
-        sx={{ mt: 0.25, flexShrink: 0 }}
-      >
-        {scrape.isPending ? 'Fetching…' : 'Fetch'}
-      </Button>
-      <Tooltip title="Cancel">
-        <IconButton size="small" onClick={onCancel} sx={{ mt: 0.25 }} aria-label="Cancel">
-          <Close fontSize="small" />
-        </IconButton>
-      </Tooltip>
-    </Stack>
+      <Stack direction="row" spacing={1} alignItems="flex-start">
+        <TextField
+          size="small"
+          fullWidth
+          autoFocus
+          multiline
+          maxRows={8}
+          placeholder="Paste a URL to build a resource from it — or several, one per line…"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          // Enter fetches (Shift+Enter starts a new line); Escape backs out of a control that was
+          // opened on purpose, so it should close it.
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              go();
+            }
+            if (e.key === 'Escape') onCancel();
+          }}
+          error={Boolean(error)}
+          helperText={error ?? (many ? `${links.length} links — each saved as a resource` : undefined)}
+          disabled={scrape.isPending || running}
+        />
+        {!many && (
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={go}
+            disabled={!url.trim() || scrape.isPending}
+            startIcon={scrape.isPending ? <CircularProgress size={14} /> : <DownloadIcon />}
+            sx={{ mt: 0.25, flexShrink: 0 }}
+          >
+            {scrape.isPending ? 'Fetching…' : 'Fetch'}
+          </Button>
+        )}
+        <Tooltip title="Cancel">
+          <IconButton size="small" onClick={onCancel} sx={{ mt: 0.25 }} aria-label="Cancel">
+            <Close fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Stack>
+      {many && (
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1, flexWrap: 'wrap', rowGap: 1 }}>
+          <TextField
+            select
+            size="small"
+            label="Type"
+            value={typeId}
+            onChange={(e) => {
+              setTypeTouched(true);
+              setTypeId(e.target.value === '' ? '' : Number(e.target.value));
+            }}
+            sx={{ minWidth: 180, flex: 1 }}
+            disabled={running}
+          >
+            <MenuItem value="">
+              <em>None</em>
+            </MenuItem>
+            {types.map((o) => (
+              <MenuItem key={o.id} value={o.id}>
+                {o.code && o.name ? `${o.code} — ${o.name}` : o.name ?? o.code ?? ''}
+              </MenuItem>
+            ))}
+          </TextField>
+          <Tooltip title={star ? 'Saved bookmarked (starred)' : 'Bookmark them all (star)'}>
+            <IconButton
+              size="small"
+              color={star ? 'primary' : 'default'}
+              onClick={() => setStar((v) => !v)}
+              aria-label="Bookmark them"
+              aria-pressed={star}
+              disabled={running}
+            >
+              {star ? <Star fontSize="small" /> : <StarBorder fontSize="small" />}
+            </IconButton>
+          </Tooltip>
+          <Button
+            size="small"
+            variant="contained"
+            onClick={go}
+            disabled={running}
+            startIcon={running ? <CircularProgress size={14} color="inherit" /> : <Add />}
+          >
+            {running ? 'Adding…' : `Add ${links.length}`}
+          </Button>
+        </Stack>
+      )}
+      {run && (
+        <Box sx={{ mt: 1 }}>
+          {run.map((r) => (
+            <Typography
+              key={r.url}
+              variant="caption"
+              component="div"
+              noWrap
+              title={r.note ? `${r.url}\n${r.note}` : r.url}
+              color={r.state === 'failed' ? 'error' : r.state === 'bare' ? 'warning.main' : 'text.secondary'}
+            >
+              {{ waiting: '·', working: '…', saved: '✓', bare: '✓', failed: '✗' }[r.state]}{' '}
+              {r.url}
+              {r.state === 'bare' ? ' — saved with only its link (page not read)' : ''}
+              {r.state === 'failed' ? ` — ${r.note}` : ''}
+            </Typography>
+          ))}
+          {!running && (
+            <Typography variant="caption" color="text.secondary">
+              {run.filter((r) => r.state === 'saved' || r.state === 'bare').length} of {run.length} added
+              {' · '}
+              <Box component="span" sx={{ cursor: 'pointer', textDecoration: 'underline' }} onClick={() => setRun(null)}>
+                clear
+              </Box>
+            </Typography>
+          )}
+        </Box>
+      )}
+    </Box>
   );
 }

@@ -30,7 +30,7 @@ from gi.repository import Gtk, Gdk, GLib, Pango, Gio  # noqa: E402
 
 from config import Settings, RepoConfig, parse_tag_block, format_tag_block  # noqa: E402
 from notes import (NoteRepository, Note, is_rtl, reads_rtl, companion_dir, companion_files, companion_search_names, inbox_entries,  # noqa: E402
-                   companion_has_content, parse_created, QuickFile, QuickEntry,
+                   companion_has_content, companion_size, human_size, parse_created, QuickFile, QuickEntry,
                    QUICK_NOTES_FILE, QUICK_TASKS_FILE, markdown_spans,
                    fmt_count, split_highlights, apply_highlights, sentence_bounds,
                    toggle_highlight,
@@ -923,9 +923,9 @@ class KnotesWindow(Gtk.ApplicationWindow):
         self.sort_selector = Gtk.ComboBoxText()
         for code, label in (("datetime", "Last updated"), ("created", "Date created"),
                             ("category", "Category"), ("type", "Type"), ("priority", "Priority"),
-                            ("length", "Note length")):
+                            ("length", "Note length"), ("size", "Folder size")):
             self.sort_selector.append(code, label)
-        SORT_CODES = ("datetime", "created", "category", "type", "priority", "length")
+        SORT_CODES = ("datetime", "created", "category", "type", "priority", "length", "size")
         self.sort_selector.set_active_id(
             self.settings.sort_by if self.settings.sort_by in SORT_CODES else "datetime")
         self.sort_selector.set_tooltip_text("Sort cards by")
@@ -2417,6 +2417,11 @@ class KnotesWindow(Gtk.ApplicationWindow):
             # Measured on the note's text rather than the file size on disk, so the metadata in the
             # name and any highlight markers don't count towards "how much have I written here".
             return sorted(notes, key=lambda n: (len(n.content), n.mtime), reverse=True)
+        if by == "size":
+            # Biggest companion folder first — to find what takes the disk space (a 4K video kept
+            # where 480p would do). Notes without a folder go last, newest first among themselves.
+            sizes = {n.path: companion_size(n.path) for n in notes}
+            return sorted(notes, key=lambda n: (sizes[n.path], n.mtime), reverse=True)
         if by == "created":
             # Ascending — newest last, same convention as "datetime" — but keyed on the note's
             # ORIGINAL creation token, which a metadata-only edit never changes, so retagging a
@@ -3288,7 +3293,11 @@ class KnotesWindow(Gtk.ApplicationWindow):
                 parts.append((f'{fmt_count(marks)} time mark{"" if marks == 1 else "s"}', ""))
         # The attached files are listed in the pane's files panel; the card only says how many.
         if note.n_files:
-            parts.append((f'{fmt_count(note.n_files)} file{"" if note.n_files == 1 else "s"}', ""))
+            files = f'{fmt_count(note.n_files)} file{"" if note.n_files == 1 else "s"}'
+            # Sorted by folder size, the card says the size too — the number the order is by.
+            if self.settings.sort_by == "size":
+                files += f" ({human_size(companion_size(note.path))})"
+            parts.append((files, ""))
         # Rendered at the end of the action row rather than trailing the title: the title is what the
         # eye lands on when scanning the board, and a parenthetical of three numbers in front of the
         # note's own first words got in the way of reading it. Down with the actions it's a footer.

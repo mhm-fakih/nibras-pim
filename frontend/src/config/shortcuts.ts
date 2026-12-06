@@ -78,7 +78,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: 'n / g', desc: 'Make it a new task / a new goal' },
       { keys: 's', desc: 'Split into several captures' },
       { keys: 'e', desc: 'Edit the text' },
-      { keys: 'p / d', desc: 'Park / drop it (kept, out of the inbox)' },
+      { keys: 'a / d', desc: 'Archive / drop it (kept, out of the inbox)' },
     ],
   },
   {

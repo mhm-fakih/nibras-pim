@@ -67,7 +67,6 @@ import { RelatedRecordsPanel } from './RelatedRecordsPanel';
 import { RecordLinksPanel } from './RecordLinksPanel';
 import { MarkdownView } from './MarkdownView';
 import { HighlightableText, HighlightBar } from './HighlightableText';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useRecordHighlight } from '../hooks/useRecordHighlight';
 import { toggleChecklistItem } from '../util/checklist';
 import { FulltextPanel } from './FulltextPanel';
@@ -107,7 +106,6 @@ export function DetailPane({ config, id, onEdit, onDeleted }: Props) {
     id,
     record,
   );
-  useDocumentTitle(record ? record.displayTitle || `${config.label} ${id}` : undefined);
 
   // Files on catalogued storage (external disks): the delete dialog warns about them. Same query
   // key as CatalogFilesPanel, so it costs no extra request.

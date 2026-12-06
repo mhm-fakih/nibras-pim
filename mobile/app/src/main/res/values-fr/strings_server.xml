@@ -171,7 +171,7 @@
     <string name="work_inbox_capture">Saisir</string>
     <string name="work_inbox_tab_inbox">À trier %1$d</string>
     <string name="work_inbox_tab_goals">Sous objectifs %1$d</string>
-    <string name="work_inbox_tab_parked">En attente %1$d</string>
+    <string name="work_inbox_tab_parked">Archivées %1$d</string>
     <string name="work_inbox_empty">Rien ici.</string>
     <string name="work_inbox_link_goal">Classer sous cet objectif ?</string>
     <string name="work_inbox_link_task">Ajouter aux notes de cette tâche ?</string>
@@ -180,7 +180,7 @@
     <string name="work_inbox_waiting">en attente d’envoi</string>
     <string name="work_inbox_make_task">Tâche</string>
     <string name="work_inbox_to_inbox">À trier</string>
-    <string name="work_inbox_park">Mettre de côté</string>
+    <string name="work_inbox_park">Archiver</string>
     <string name="work_inbox_drop">Écarter</string>
     <!-- Diary (DiaryScreen) -->
     <string name="diary_title">Journal</string>

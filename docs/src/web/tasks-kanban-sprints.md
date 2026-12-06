@@ -75,7 +75,9 @@ paragraph, a pasted message. You decide later what it belongs to.
       the board) until you make it a task.
 - The other actions, each with a key: **l** link (search any open task or goal), **n** new task
   (pick its goal and column), **g** new goal, **s** split into several captures, **e** edit,
-  **p** park, **d** drop. Parked and dropped captures are kept and can be brought back.
+  **a** archive, **d** drop. Archived and dropped captures are kept (tabs **Archived** and **Dropped**) and can be brought back
+  (**u**, also from under a goal). The selected capture's buttons show their keys, and each tab
+  shows how many captures it holds.
 - A capture that became a task stays, linked to it (tab **Linked / made**), as the record of where
   the task came from.
 - **From your notes**: notes of type **T** or **G** at priority **4** (the phone's Top priority

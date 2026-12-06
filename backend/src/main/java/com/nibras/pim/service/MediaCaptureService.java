@@ -59,8 +59,13 @@ public class MediaCaptureService {
 
     public enum Status { QUEUED, RUNNING, DONE, FAILED }
 
+    /** maxHeight: the video's size cap (480 = the best at or under 480p); null or 0 = the best there is. */
     public record Request(List<String> links, Mode mode, boolean subtitles, boolean embedSubtitles,
-                          boolean voice, String text) {
+                          boolean voice, String text, Integer maxHeight) {
+        public Request(List<String> links, Mode mode, boolean subtitles, boolean embedSubtitles,
+                       boolean voice, String text) {
+            this(links, mode, subtitles, embedSubtitles, voice, text, null);
+        }
     }
 
     /** What is kept on disk for one download (its log is a file beside it). */
@@ -69,7 +74,7 @@ public class MediaCaptureService {
     }
 
     public record Job(String id, Instant started, Instant finished, Status status, List<String> links,
-                      Mode mode, boolean subtitles, String note, String noteDir, String noteFile,
+                      Mode mode, boolean subtitles, Integer maxHeight, String note, String noteDir, String noteFile,
                       boolean interrupted, List<String> log) {
     }
 
@@ -211,6 +216,10 @@ public class MediaCaptureService {
         if (mode == Mode.AUDIO) a.add("-a");
         if (mode == Mode.VIDEO) a.add("-A");
         if (r.voice() && mode != Mode.VIDEO) a.add("-V");
+        if (r.maxHeight() != null && r.maxHeight() > 0 && mode != Mode.AUDIO) {
+            a.add("-r");
+            a.add(String.valueOf(r.maxHeight()));
+        }
         if (!r.subtitles()) a.add("-S");
         else if (r.embedSubtitles() && mode != Mode.AUDIO) a.add("-E");
         a.add("--");
@@ -312,7 +321,7 @@ public class MediaCaptureService {
         List<String> all = lines(r);
         List<String> tail = all.size() > LOG_TAIL ? all.subList(all.size() - LOG_TAIL, all.size()) : all;
         return new Job(r.id, r.started, r.finished, r.status, r.links, r.req.mode() == null ? Mode.BOTH : r.req.mode(),
-                r.req.subtitles(), r.note, noteDir, noteFile, r.interrupted, tail);
+                r.req.subtitles(), r.req.maxHeight(), r.note, noteDir, noteFile, r.interrupted, tail);
     }
 
     /**

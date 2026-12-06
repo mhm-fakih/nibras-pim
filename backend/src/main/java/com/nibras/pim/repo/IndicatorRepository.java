@@ -4,6 +4,7 @@ import com.nibras.pim.domain.Indicator;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface IndicatorRepository extends BaseRepository<Indicator> {
@@ -16,4 +17,6 @@ public interface IndicatorRepository extends BaseRepository<Indicator> {
 
     /** App-usage indicators (kind USAGE), in their display order. */
     List<Indicator> findByUsageAppIsNotNullOrderByPriorityAscIdAsc();
+
+    Optional<Indicator> findFirstByCode(String code);
 }

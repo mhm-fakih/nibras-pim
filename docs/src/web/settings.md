@@ -14,7 +14,10 @@ when you click it.
 ## Application
 
 **App name** is the name shown at the top of the sidebar and in the browser tab (default
-*Nibras*).
+*Nibras*). In the main app the tab reads *app name · page* (for example *Nibras · Resources*).
+It starts with a red dot 🔴 while no journal entry covers the past hour: one that ends within the
+last hour, or with no end time and started within it — and with ⭕ while no timer runs and no plan
+covers the current hour.
 
 ## Session
 
@@ -53,8 +56,9 @@ Hiding a page only removes it from the sidebar.
   day if you haven't written a journal entry. Click **Save**.
 
 With notifications on, the app checks every few minutes for **overdue** or **due-within-a-week**
-tasks and plans, and nudges you every 15 minutes when no [timer](tasks-kanban-sprints.md#time-tracking)
-is running.
+tasks and plans (overdue tasks only when **bookmarked**), and nudges you when no [timer](tasks-kanban-sprints.md#time-tracking) is running —
+every N minutes (**No-timer reminder every (minutes)**, default 5), and not while a plan covers the
+current hour. The desktop nudge script uses the same setting.
 
 !!! note
     Notifications only work while the web app is open in a browser tab. The on/off switch is stored
@@ -113,6 +117,19 @@ installed it.
 — a path on the server; leave it blank for the default. The hint under the field says how many notes
 were found, or that the folder doesn't exist. **Tag bank file (fallback only)** is only needed if
 your courses don't yet carry **Note tags**.
+
+## Browser journal { #browser-journal }
+
+Every hour, the pages visited in Firefox since the last run are added to the day's journal of type
+**Browser** (*Browser dd-MM-yyyy*), under the time range they span — one line per page, with its time,
+title and link, a page opened again in the same hour listed once. The indicator **Sites visited** keeps
+the day's count of distinct sites (domains), updated each run.
+
+- **Keep the browser journal** switches it on. Firefox must run on the same computer as the server.
+- **Leave out sites containing** — comma-separated; an entry matches any site containing it, so
+  *claude* leaves out claude.ai and claude.com (default: perplexity.ai, claude, localhost, 127.0.0.1).
+- **Firefox profile folder** — empty reads Firefox's default profile.
+- **Run now** takes the visits since the last run at once. The first run takes today so far.
 
 ## File search
 

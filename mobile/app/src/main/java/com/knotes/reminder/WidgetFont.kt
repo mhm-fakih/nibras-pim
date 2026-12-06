@@ -39,6 +39,7 @@ object WidgetFont {
         TOP_PRIORITY("priority", R.string.widgets_top_priority_title),
         BOOKMARKS("bookmarks", R.string.widgets_bookmarks_title),
         TODAY_TASKS(TodayTasksWidget.SECTION, R.string.widgets_label_today_tasks),
+        WORK_INBOX(WorkInboxWidget.SECTION, R.string.widgets_label_work_inbox),
         TASKS_BOARD(TasksBoardWidget.SECTION, R.string.widgets_label_tasks_board),
         TODAY_JOURNAL(TodayJournalWidget.SECTION, R.string.widgets_today_journal_title),
         KPI("kpi", R.string.widgets_kpi_title),

@@ -60,23 +60,33 @@ public class JournalDayService {
         if (text == null || text.isBlank()) {
             throw new ResponseStatusException(BAD_REQUEST, "Nothing to add.");
         }
+        String entry = "[" + now.format(HM) + "] " + text.strip().replace("\r\n", "\n");
+        return appendToDayJournal(BOARD, "Board", "Board", now.toLocalDate(), entry);
+    }
+
+    /**
+     * Add {@code entry} to the day's journal of type {@code code}, below what it already holds, one
+     * blank line apart. The entry is created on the day's first append (at noon, titled
+     * "{@code titlePrefix} dd-MM-yyyy"), and the type itself the first time ever. Quick board and
+     * the browser journal both write this way.
+     */
+    @Transactional
+    public BoardAppend appendToDayJournal(String code, String typeName, String titlePrefix, LocalDate day, String entry) {
         boolean typeCreated = false;
-        JournalType type = journalTypes.findFirstByCode(BOARD).orElse(null);
+        JournalType type = journalTypes.findFirstByCode(code).orElse(null);
         if (type == null) {
-            lookups.create("journal_type", "Board", BOARD);
-            type = journalTypes.findFirstByCode(BOARD).orElseThrow();
+            lookups.create("journal_type", typeName, code);
+            type = journalTypes.findFirstByCode(code).orElseThrow();
             typeCreated = true;
         }
-        LocalDate day = now.toLocalDate();
-        List<Journal> existing = journals.findOfTypeOnDay(BOARD, day.atStartOfDay(), day.plusDays(1).atStartOfDay());
-        String entry = "[" + now.format(HM) + "] " + text.strip().replace("\r\n", "\n");
+        List<Journal> existing = journals.findOfTypeOnDay(code, day.atStartOfDay(), day.plusDays(1).atStartOfDay());
         boolean created = existing.isEmpty();
         Journal j;
         if (created) {
             j = new Journal();
             j.setType(type);
             j.setStartDate(day.atTime(12, 0));         // noon, as the day's smm: unambiguously on the day
-            j.setSummary("Board " + day.format(DMY));
+            j.setSummary(titlePrefix + " " + day.format(DMY));
             j.setBookmarked(false);
             j.setDescription(entry);
         } else {
@@ -87,6 +97,13 @@ public class JournalDayService {
         j = journals.saveAndFlush(j);
         journalService.reindexRecord(j.getId());
         return new BoardAppend(j.getId(), j.getSummary(), created, typeCreated);
+    }
+
+    /** The text of the day's journal of type {@code code}, or "" when there is none. */
+    @Transactional(readOnly = true)
+    public String dayJournalText(String code, LocalDate day) {
+        return journals.findOfTypeOnDay(code, day.atStartOfDay(), day.plusDays(1).atStartOfDay()).stream()
+                .findFirst().map(Journal::getDescription).orElse("");
     }
 
     public record DayJournal(String module, Long id, boolean created) {

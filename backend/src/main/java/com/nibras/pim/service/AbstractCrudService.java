@@ -297,6 +297,45 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
         return toDto(saved);
     }
 
+    /** The record's title as feeds and search show it. */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public String titleOf(Long id) {
+        return load(id).feedTitle();
+    }
+
+    /**
+     * Add a block of text at the end of the record's main text — its description, or its notes for a
+     * record with no description (departments, courses). Returns the record's title.
+     *
+     * <p>The block goes below what is there, a blank line apart, the way the Diary adds entries; and a
+     * record whose text already holds the block is left alone, so a resend after a lost reply cannot
+     * add it twice.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public String appendText(Long id, String block) {
+        String add = block == null ? "" : block.replace("\r\n", "\n").strip();
+        if (add.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Nothing to add.");
+        }
+        E entity = load(id);
+        org.springframework.beans.BeanWrapper bw = new org.springframework.beans.BeanWrapperImpl(entity);
+        String field = bw.isWritableProperty("description") ? "description"
+                : bw.isWritableProperty("notes") ? "notes" : null;
+        if (field == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, name() + " records have no text to add to.");
+        }
+        Object current = bw.getPropertyValue(field);
+        String old = current == null ? "" : current.toString();
+        if (!old.contains(add)) {
+            bw.setPropertyValue(field, old.isBlank() ? add : old.stripTrailing() + "\n\n" + add);
+            entity = repo.saveAndFlush(entity);
+            reindex(entity);
+        }
+        return entity.feedTitle();
+    }
+
     /** Soft delete: stamp {@code deleted_on}; the @SQLRestriction hides it thereafter. */
     public void delete(Long id) {
         E entity = load(id);

@@ -55,7 +55,6 @@ import {
 import { ENTITY_BY_KEY, FieldDef } from "../config/entities";
 import { useModules } from "../hooks/useModules";
 import { SideNav } from "../components/SideNav";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { dateFromFileName, isoDay } from "../util/fileDate";
 
 /** Modules a file can be settled into (the ones the generic create takes a title and body for). */
@@ -151,7 +150,6 @@ function KindIcon({ kind }: { kind: string }) {
  * can also be settled whole, as one record: its contents become that record's folder.
  */
 export function FileProcessorPage() {
-  useDocumentTitle("File processor");
   const qc = useQueryClient();
   const { enabled } = useModules();
   const modules = enabled.filter(

@@ -4,9 +4,12 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Box, CircularProgress, Link as MuiLink, Tooltip, Typography } from '@mui/material';
 import { checkUpdates, getInfo, UpdateInfo } from '../api/client';
 import { useFeature } from '../hooks/useFeature';
+import { useTitleMarks } from '../hooks/useTitleMarks';
+import { JOURNAL_MARK, TIMER_MARK } from '../util/documentTitle';
 
 /** Thin small-font status bar (server IP, DB, version, update check, help). */
 export function StatusBar() {
+  const marks = useTitleMarks();
   const { data } = useQuery({ queryKey: ['info'], queryFn: getInfo, staleTime: 600_000 });
   // Only the CODENAME is toggleable (Settings → Features), not the version: the number is what you
   // quote when something is wrong, so it stays. The same switch governs the sidebar header, so the
@@ -77,6 +80,21 @@ export function StatusBar() {
       </Typography>
 
       <Box sx={{ flex: 1 }} />
+
+      {(marks.journal || marks.timer) && (
+        <Typography variant="caption" sx={{ fontSize: 11, color: 'error.main', fontWeight: 600, mr: 2 }} noWrap>
+          {marks.journal && (
+            <MuiLink component={RouterLink} to="/calendar" color="inherit" underline="hover" sx={{ mr: 2 }}>
+              {JOURNAL_MARK} Nothing journaled in the past hour
+            </MuiLink>
+          )}
+          {marks.timer && (
+            <MuiLink component={RouterLink} to="/calendar" color="inherit" underline="hover">
+              {TIMER_MARK} No timer running and nothing planned for this hour
+            </MuiLink>
+          )}
+        </Typography>
+      )}
 
       <Typography variant="caption" sx={{ fontSize: 11 }} noWrap>
         <Tooltip title={updateTitle}>

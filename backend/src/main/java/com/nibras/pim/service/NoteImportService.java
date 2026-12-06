@@ -69,6 +69,8 @@ public class NoteImportService {
     private final LookupDefaultsService lookupDefaults;
     /** For the {@code 'code} language tag — one grammar, shared with batch edit and search. */
     private final CommandParser commands;
+    private final EntityCatalog catalog;
+    private final JournalDayService journalDays;
 
     @PersistenceContext
     private EntityManager em;
@@ -78,7 +80,11 @@ public class NoteImportService {
                              DepartmentRepository departments,
                              AttachmentService attachments,
                              LookupDefaultsService lookupDefaults,
-                             CommandParser commands) {
+                             CommandParser commands,
+                             EntityCatalog catalog,
+                             JournalDayService journalDays) {
+        this.catalog = catalog;
+        this.journalDays = journalDays;
         this.settings = settings;
         this.modules = modules;
         this.departments = departments;
@@ -220,6 +226,194 @@ public class NoteImportService {
 
         archive(file);
         return new CreatedRecord(draft.moduleKey(), entity.getId(), entity.feedTitle());
+    }
+
+    // ---- other ways to file a note: into an existing record, the day's diary, a record's folder ----
+
+    /** The modules whose records can take a note into their repository-1 folder. */
+    public static final java.util.Set<String> FOLDER_MODULES =
+            java.util.Set.of("courses", "departments", "resources", "tasks", "goals", "writings");
+
+    /**
+     * Add the note to the end of an existing record's text, stamped with the note's own date and time,
+     * then archive it like an import. Its companion files go to the record's folder, as on import.
+     */
+    @Transactional
+    public CreatedRecord appendTo(String filename, String dir, String module, Long recordId) {
+        Path file = existingNote(filename, dir);
+        AbstractCrudService<?, ?> svc = service(module);
+        requireRecord(svc, recordId);
+        String title = svc.appendText(recordId, stamped(file, readBody(file), true));
+        importCompanionFiles(file, module, recordId);
+        archive(file);
+        return new CreatedRecord(module, recordId, title);
+    }
+
+    /**
+     * A journal note into its day's Diary page — the summary ({@code smm}) journal of the note's
+     * date, made if the day has none — as a {@code [HH:mm] text} entry, the way the phone adds one.
+     */
+    @Transactional
+    public CreatedRecord appendToDiary(String filename, String dir) {
+        Path file = existingNote(filename, dir);
+        ImportNoteDto d = parse(file);
+        if (d.timestamp() == null) {
+            throw new ResponseStatusException(BAD_REQUEST, "The note's name carries no date.");
+        }
+        var page = journalDays.appendDiaryEntry(d.timestamp().toLocalDate(), stamped(file, readBody(file), false));
+        if (page.id() != null) {
+            importCompanionFiles(file, "journals", page.id());
+        }
+        archive(file);
+        return new CreatedRecord("journals", page.id(), page.summary());
+    }
+
+    /**
+     * Move the note — and its companion folder — into a record's repository-1 folder, where it then
+     * lives with the record's other files (a course's notes, a resource's reading notes). Nothing is
+     * copied and nothing is left in imported/: the note itself goes, so it is in one place only. A
+     * name already taken in the folder gets a numbered one instead of being overwritten.
+     */
+    public FiledNote fileInto(String filename, String dir, String module, Long recordId) {
+        if (!FOLDER_MODULES.contains(module)) {
+            throw new ResponseStatusException(BAD_REQUEST, "Notes can be filed into " + FOLDER_MODULES + " only.");
+        }
+        Path file = existingNote(filename, dir);
+        AbstractCrudService<?, ?> svc = service(module);
+        String title = requireRecord(svc, recordId);
+        Path folder = attachments.recordDir(module, recordId);
+        Path companion = companionDir(file);
+        try {
+            Files.createDirectories(folder);
+            Path target = free(folder.resolve(file.getFileName()));
+            if (Files.isDirectory(companion)) {
+                Files.move(companion, free(folder.resolve(companion.getFileName())));
+            }
+            Files.move(file, target);
+            return new FiledNote(module, recordId, title, target.toString());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Where archived notes go, beside imported/: kept, out of the list, one click from coming back. */
+    public static final String ARCHIVED = "archived";
+
+    /**
+     * Archive a note: it and its companion folder move into the folder's {@code archived/}, out of
+     * the notes being sorted but kept as they are. The Work inbox's Archive, for notes.
+     */
+    public String archiveNote(String filename, String dir) {
+        Path file = existingNote(filename, dir);
+        return moveWithCompanion(file, file.getParent().resolve(ARCHIVED)).getFileName().toString();
+    }
+
+    /** Bring an archived note (and its companion folder) back into the notes folder. */
+    public String restoreNote(String filename, String dir) {
+        Path base = dirOrDefault(dir);
+        Path file = safeFile(filename, base.resolve(ARCHIVED));
+        if (!Files.isRegularFile(file)) {
+            throw new ResponseStatusException(NOT_FOUND, "Not in the archive: " + filename);
+        }
+        return moveWithCompanion(file, base).getFileName().toString();
+    }
+
+    /** The archived notes, newest first. */
+    @Transactional(readOnly = true)
+    public List<ImportNoteDto> archived(String dir) {
+        Path folder = dirOrDefault(dir).resolve(ARCHIVED);
+        if (!Files.isDirectory(folder)) {
+            return List.of();
+        }
+        try (var stream = Files.list(folder)) {
+            List<ImportNoteDto> out = new ArrayList<>();
+            stream.filter(Files::isRegularFile)
+                    .filter(p -> NOTE_MD.matcher(p.getFileName().toString()).matches())
+                    .forEach(p -> out.add(parse(p)));
+            out.sort(Comparator.comparing(ImportNoteDto::filename).reversed());
+            return out;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Move a note and its companion folder into {@code into}, never over a file already there. */
+    private static Path moveWithCompanion(Path file, Path into) {
+        Path companion = companionDir(file);
+        try {
+            Files.createDirectories(into);
+            Path target = free(into.resolve(file.getFileName()));
+            if (Files.isDirectory(companion)) {
+                String stem = target.getFileName().toString().replaceFirst("\\.md$", "");
+                Files.move(companion, free(into.resolve(stem + ".d")));
+            }
+            Files.move(file, target);
+            return target;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    public record FiledNote(String module, Long id, String displayTitle, String path) {
+    }
+
+    private Path existingNote(String filename, String dir) {
+        Path file = safeFile(filename, dirOrDefault(dir));
+        if (!Files.isRegularFile(file)) {
+            throw new ResponseStatusException(NOT_FOUND, "Note not found: " + filename);
+        }
+        return file;
+    }
+
+    private AbstractCrudService<?, ?> service(String module) {
+        return catalog.find(module == null ? "" : module)
+                .orElseThrow(() -> new ResponseStatusException(BAD_REQUEST, "Unknown module: " + module));
+    }
+
+    /** The record's title; 404 when it does not exist (or was deleted). */
+    private static String requireRecord(AbstractCrudService<?, ?> svc, Long id) {
+        if (id == null) {
+            throw new ResponseStatusException(BAD_REQUEST, "Pick a record.");
+        }
+        try {
+            return svc.titleOf(id);
+        } catch (jakarta.persistence.EntityNotFoundException e) {
+            throw new ResponseStatusException(NOT_FOUND, svc.name() + " " + id + " not found");
+        }
+    }
+
+    /**
+     * The note as a block to add: {@code [yyyy-MM-dd HH:mm] text} for a record (a record gathers
+     * notes from many days), {@code [HH:mm] text} for the Diary (its page is already the day).
+     * The time is the note's own, from its name — when it was written, not when it was filed.
+     */
+    private String stamped(Path file, String body, boolean withDate) {
+        ImportNoteDto d = parse(file);
+        String text = commands.stripLanguageTokens(body.strip());
+        if (d.timestamp() == null) {
+            return text;
+        }
+        String when = d.timestamp().format(java.time.format.DateTimeFormatter.ofPattern(
+                withDate ? "yyyy-MM-dd HH:mm" : "HH:mm"));
+        return "[" + when + "] " + text;
+    }
+
+    /** {@code path}, or {@code name-2.ext}, {@code name-3.ext}… when it is taken. */
+    private static Path free(Path path) {
+        if (!Files.exists(path)) {
+            return path;
+        }
+        String name = path.getFileName().toString();
+        boolean dir = Files.isDirectory(path);
+        int dot = dir ? -1 : name.lastIndexOf('.');
+        String stem = dot > 0 ? name.substring(0, dot) : name;
+        String ext = dot > 0 ? name.substring(dot) : "";
+        for (int n = 2; ; n++) {
+            Path p = path.resolveSibling(stem + "-" + n + ext);
+            if (!Files.exists(p)) {
+                return p;
+            }
+        }
     }
 
     /** Set {@code language} when the note declared one. Silently skipped if a module lacks the

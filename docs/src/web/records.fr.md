@@ -68,6 +68,12 @@ Le nouvel enregistrement s'ouvre dans le volet de détail, surmonté d'une carte
       et ouvre un formulaire pré-rempli — titre, auteur, éditeur, description, année et texte de l'article, avec
       **Type** déjà réglé sur le type de ressource par défaut. Vérifiez les champs, puis **Save** ; l'image principale de la page est enregistrée comme couverture. Le panneau reste
       ouvert pour que vous puissiez récupérer plusieurs liens à la suite.
+    - Collez **plusieurs liens, un par ligne**, et le panneau les enregistre tous d'un coup : choisissez
+      le **Type** qu'ils recevront (le type par défaut est présélectionné), cliquez sur l'étoile pour tous
+      les mettre en favori, puis **Add N** (Ajouter N). Chaque page est lue tour à tour et enregistrée
+      directement, sans formulaire à vérifier ; une ligne par lien indique le résultat. Une page illisible
+      est quand même enregistrée, avec son lien comme titre. Un lien qui n'a pas pu être enregistré reste
+      dans la zone pour réessayer.
 
 ## Le volet de détail { #the-detail-pane }
 

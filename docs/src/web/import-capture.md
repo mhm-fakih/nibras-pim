@@ -45,6 +45,10 @@ on the server, when the capture tools are set up there. Paste one or more YouTub
 
 - **Both** (an MP4 and an MP3 of each), **Video** (the MP4 only) or **Audio** (the MP3 only);
   **Voice quality** makes the MP3 mono 64 kbps.
+- **Video size** (not for Audio): **Best**, or a cap from **1080p** down to **144p** — the best
+  version at or under that height, else the nearest above it. 480p or 360p is plenty for a talk and
+  a fraction of the size (a 4K video of 8 minutes: ~360 MB at Best, ~18 MB at 480p). The choice is
+  remembered in the browser; the menu shows a rough size per minute for each.
 - **Subtitles** on or off: an `.srt` in the spoken language, the uploader's if there are any, else
   the automatic ones, cleaned of their repeated lines; **Inside the video** also embeds them in the
   MP4.
@@ -65,17 +69,35 @@ any browser.
 - **By day** groups the notes by when they were written; **By subject** groups them by department and
   course, using the `#tags` in each note.
 - **Filter these notes — text, tag or course…** narrows the list.
-- Click a note to open it: you can edit the text and **Save** it back to the file, or **Import as
-  ‹module›** to turn it into a record.
+- Click a note to open it: you can edit the text and **Save** it back to the file, or **File this note…** to
+  turn it into a record, add it to one, or move it into one's folder.
 - **Add note** writes a new note into the folder. Choose a **Type** (N — Note, T — Task, J —
   Journal, R — Resource, P — Plan, G — Goal, W — Writing) and a **Priority**, put the title on the
   first line, and add a tag such as `#A.subject` to file it under a department. Click **Write note**.
 - The refresh icon (**Re-read the folder**) picks up changes made elsewhere.
 
-Importing from here explains what will happen — a record is created (under the note's course, if
-it has one), any companion files are copied into the record's folder, and the note is moved into the
-`imported/` subfolder so it disappears from the list. Afterwards, **Open the record** takes you to
-it.
+The tray icon at the end of a row, or **File this note…** in an open note, offers three ways to
+file it, one per tab:
+
+- **New record** — a record is created from the note (under its course, if it has one), any
+  companion files are copied into the record's folder, and the note moves into `imported/`.
+- **Add to a record** — pick a module and search for the record; the note is added below the
+  record's text (its notes, for a department or course), stamped `[date time]` with when it was
+  written. A **J** (journal) note has a shortcut, **Add to the day's Diary**: it goes to that day's
+  summary journal (made if the day has none) as a `[HH:mm]` entry, as the phone adds one. The note
+  then moves into `imported/`; its companion files go to the record's folder.
+- **Into a folder** — the note itself, with its companion folder, moves into the repository-1
+  folder of a course, department, resource, task, goal or writing, and stays there with that
+  record's files. The note's own course and department are offered as one-click choices. A file of
+  the same name already there is kept; the new one gets a `-2` name.
+
+Each one takes the note out of the folder; the dialog then says where it went, and **Open the
+record** takes you to it.
+
+**Archive**, at the bottom left of the same dialog, is for a note that is not for now but worth
+keeping: it moves, with its companion folder, into the folder's `archived/` subfolder and leaves the
+list. **Archived** at the top of the page lists those notes, newest first, each with **Restore** to
+bring it back. (To get rid of a note, delete it.)
 
 !!! note "Nightly tidy"
     Every night the server tidies the notes folder: a note left empty for more than a day is moved
@@ -114,7 +136,9 @@ To import:
    filename. **Similar existing records** beside it shows records with close titles — click one to
    check it before importing a duplicate.
 4. Click **Import**. The new record's card appears right under the note, and the note file moves to
-   `imported/`.
+   `imported/`. Or click **Add to / file…** (**Diary / add to / file…** on a J note) to add the note
+   to an existing record or its day's Diary, or move it into a record's folder — see
+   [Local notes](#local-notes) above; these need no type, priority or department.
 
 A card that says **Missing type, priority, department — can't import** (or **unrecognized
 filename**) needs its filename fixed first — rename it in the desktop app, then reload the page.

@@ -47,7 +47,7 @@ class IgnoredSidecarTest {
     /** 'trash' was already covered by the housekeeping-folder rule; confirm it still is. */
     @Test
     fun trashIsStillTreatedAsHousekeeping() {
-        listOf("trash", "Trash", ".trash", "trashed", "deleted", "merged", "imported")
+        listOf("trash", "Trash", ".trash", "trashed", "deleted", "merged", "imported", "archived", "Archived")
             .forEach { assertTrue("must treat $it as housekeeping", isAuxDir(it)) }
     }
 }

@@ -42,7 +42,6 @@ import {
   type QuranAya,
   type QuranLinkedNote,
 } from '../api/client';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { errorDetail } from '../util/errors';
 import { linkProps } from '../util/links';
 
@@ -91,7 +90,6 @@ export function QuranPage() {
     mutationFn: copyQuran,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['quran'] }),
   });
-  useDocumentTitle(surah.data ? `سورة ${surah.data.name}` : 'Quran');
 
   // Bring the aya asked for (?a=) into view once its surah is drawn.
   useEffect(() => {

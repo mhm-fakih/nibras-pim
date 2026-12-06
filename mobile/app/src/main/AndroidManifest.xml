@@ -327,6 +327,19 @@
                 android:resource="@xml/today_tasks_widget_info" />
         </receiver>
 
+        <!-- Home-screen widget: the work inbox's open captures, with a bar for adding another. -->
+        <receiver
+            android:name=".reminder.WorkInboxWidget"
+            android:exported="false"
+            android:label="@string/widgets_label_work_inbox">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/work_inbox_widget_info" />
+        </receiver>
+
         <!-- Home-screen widget: every p3/p4 task, grouped by priority and department, in columns. -->
         <receiver
             android:name=".reminder.TasksBoardWidget"

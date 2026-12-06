@@ -12,6 +12,8 @@ const OTHER_PAGES: Record<string, string> = {
   '/permissions': 'Permissions',
   '/reports/shelf-map': 'Shelf map',
   '/reports/all-highlights': 'All highlights',
+  '/quran': 'Quran',
+  '/expenses': 'Expenses',
 };
 
 function titleOf(pathname: string): string | undefined {
@@ -21,7 +23,7 @@ function titleOf(pathname: string): string | undefined {
   return ENTITY_BY_KEY[first]?.label ?? TOOLS.find((t) => t.path === `/${first}`)?.label;
 }
 
-/** Names the browser tab after the current route; a page can then name it more closely (useDocumentTitle). */
+/** Gives the tab title its page name ("Nibras.pkm · Resources"); a stand-alone page replaces the whole title (useDocumentTitle). */
 export function RouteTitle() {
   const { pathname } = useLocation();
   useEffect(() => setRouteTitle(titleOf(pathname)), [pathname]);

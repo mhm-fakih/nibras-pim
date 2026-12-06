@@ -6,6 +6,7 @@ Nibras Mobile est fournie avec onze widgets pour l'écran d'accueil. Pour en ajo
 |---|---|---|
 | [Notes récentes](#recent-notes) | Vos notes récentes, à lire | Non |
 | [Tâches du jour](#todays-tasks) | Les tâches prioritaires du jour, avec une barre d'ajout | Non |
+| [Boîte de travail](#work-inbox) | Les éléments ouverts de la boîte de travail, avec une barre d'ajout | Oui |
 | [Journal du jour](#todays-journal) | Les entrées de journal du jour, avec une barre d'ajout | Non |
 | [Priorité maximale](#top-priority) | Toutes les notes à votre priorité maximale | Non |
 | [Tableau des tâches](#tasks-board) | Toutes les tâches de vos deux priorités les plus hautes, par département | Non |
@@ -45,6 +46,10 @@ Le widget se redessine lorsque vous touchez **Enregistrer** dans les Paramètres
 Les tâches écrites **aujourd'hui** à votre **Priorité maximale** (avec un titre comme **Tâches p4 du jour**). Il se vide pendant la nuit : c'est donc la liste du travail du jour, pas une archive.
 
 Touchez **+  Ajouter une tâche…** en haut pour en saisir une nouvelle directement depuis l'écran d'accueil. Voir [Capture rapide](capture.md#add-a-task-or-journal-entry-from-the-home-screen).
+
+## Boîte de travail { #work-inbox }
+
+Les éléments ouverts de la boîte de travail (l'onglet **Inbox**), les plus récents en haut, chacun précédé du jour de son arrivée, avec le nombre en haut à droite. Touchez **+  Ajouter à la boîte de travail…** pour en saisir un depuis l'écran d'accueil : il s'affiche tout de suite, précédé de ⏳ tant qu'il n'a pas atteint le serveur, et part dès qu'il y a du réseau (ou à la prochaine synchronisation). Touchez le titre pour envoyer ce qui attend et recharger la liste, ou un élément pour ouvrir l'écran **Boîte de travail**.
 
 ## Journal du jour { #todays-journal }
 

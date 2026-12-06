@@ -64,6 +64,11 @@ The new record opens in the detail pane with a **✓ Saved** card above it.
       title, author, publisher, description, year and the article text, with **Type** preset to the
       default resource type. Check the fields, then **Save**; the page's main image is saved as the cover. The panel stays open so you can fetch
       several links in a row.
+    - Paste **several links, one per line**, and the panel saves them all at once instead: pick the
+      **Type** they get (the default type is preselected), click the star to bookmark them all, then
+      **Add N**. Each page is read in turn and saved straight away, with no form to review; a line per
+      link shows how it went. A page that can't be read is still saved, with its link as the title.
+      A link that could not be saved stays in the box to try again.
 
 ## The detail pane
 

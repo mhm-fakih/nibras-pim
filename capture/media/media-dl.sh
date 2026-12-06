@@ -26,6 +26,9 @@
 #   -k X      note category letter   (default: the folder's .knotes.json, else D)
 #   -f FMT    audio format           (default: mp3;  also: m4a, opus, flac...)
 #   -b RATE   audio bitrate          (default: 128k)
+#   -r RES    video size: the best up to this height, e.g. 720, 480, 360, 240,
+#             144 (smaller files); the smallest above it when none is that low.
+#             default: best
 #   -l LANG   force subtitle language instead of auto-detecting it
 #   -c BROWSER  read cookies from browser (chrome|firefox|brave|edge...)
 #   -p        treat the URL as a playlist (default: single video only)
@@ -62,6 +65,7 @@ WANT_SUBS=1
 EMBED_SUBS=0
 DO_DEDUP=1
 DO_UPDATE=1
+MAX_RES=""
 
 die()  { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 info() { printf '\033[36m==>\033[0m %s\n' "$*"; }
@@ -91,7 +95,7 @@ iso3() {
   esac
 }
 
-while getopts ":m:o:P:k:f:b:l:c:paVASEDUh" opt; do
+while getopts ":m:o:P:k:f:b:r:l:c:paVASEDUh" opt; do
   case "$opt" in
     m) TEXT="$OPTARG"; HAVE_TEXT=1 ;;
     o) OUTROOT="$OPTARG" ;;
@@ -99,6 +103,7 @@ while getopts ":m:o:P:k:f:b:l:c:paVASEDUh" opt; do
     k) CATEGORY="$OPTARG" ;;
     f) AUDIO_FMT="$OPTARG" ;;
     b) AUDIO_BR="$OPTARG" ;;
+    r) MAX_RES="${OPTARG%p}" ;;
     l) FORCE_LANG="$OPTARG" ;;
     c) COOKIES_BROWSER="$OPTARG" ;;
     p) PLAYLIST=1 ;;
@@ -116,6 +121,7 @@ while getopts ":m:o:P:k:f:b:l:c:paVASEDUh" opt; do
 done
 shift $((OPTIND - 1))
 [ "$AUDIO_ONLY" = 1 ] && [ "$WANT_AUDIO" = 0 ] && die "-a and -A together leave nothing to keep"
+case "$MAX_RES" in ""|best) MAX_RES="" ;; *[!0-9]*) die "-r takes a height like 480, not '$MAX_RES'" ;; esac
 
 # ------------------------------------------------------- links and note text
 # Asked before any download, so the run can then be left alone.
@@ -160,6 +166,9 @@ COMMON=(--ignore-config --no-warnings --retries 10 --fragment-retries 10
 [ -n "$COOKIES_BROWSER" ] && COMMON+=(--cookies-from-browser "$COOKIES_BROWSER")
 # A playlist carries on past private/removed entries instead of failing whole.
 [ "$PLAYLIST" = 1 ] && COMMON+=(--yes-playlist --ignore-errors) || COMMON+=(--no-playlist)
+# The size cap sorts the formats (also for the metadata probe, so the note's "480p" is the real one):
+# the best at or under the height, else the nearest above. Audio-only runs ignore it.
+[ -n "$MAX_RES" ] && [ "$AUDIO_ONLY" = 0 ] && COMMON+=(-S "res:$MAX_RES")
 
 mkdir -p "$OUTROOT" || die "cannot create $OUTROOT"
 WORK="$(mktemp -d)"

@@ -82,8 +82,10 @@ plus tard à quoi il se rattache.
       rangée de l'objectif sur le tableau) jusqu'à ce que vous en fassiez une tâche.
 - Les autres actions, chacune avec sa touche : **l** relier (chercher une tâche ou un objectif
   ouvert), **n** nouvelle tâche (choisir son objectif et sa colonne), **g** nouvel objectif,
-  **s** scinder en plusieurs captures, **e** modifier, **p** mettre de côté, **d** écarter. Les
-  captures mises de côté ou écartées sont gardées et peuvent revenir.
+  **s** scinder en plusieurs captures, **e** modifier, **a** archiver, **d** écarter. Les
+  captures archivées ou écartées sont gardées (onglets **Archived** et **Dropped**) et peuvent revenir
+  (**u**, aussi depuis un objectif). Les boutons de la capture sélectionnée affichent leur touche,
+  et chaque onglet affiche son nombre de captures.
 - Une capture devenue tâche reste, reliée à elle (onglet **Linked / made**), comme trace de l'origine
   de la tâche.
 - **Depuis vos notes** : les notes de type **T** ou **G** en priorité **4** (le widget Top priority

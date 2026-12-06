@@ -552,7 +552,7 @@ There's no `Alt`-based or bare-`Delete` shortcut — every note-editing shortcut
   **needs metadata** placeholder, *open folder* is shown but disabled — the item has no companion
   folder until it's settled, and the tooltip says so instead of the button quietly doing nothing.
 - **View mode + sorting on the toolbar.** A linked kanban / list / columns / minimal button group
-  and a sort dropdown (Last updated / Date created / Category / Type / Priority / **Note length**)
+  and a sort dropdown (Last updated / Date created / Category / Type / Priority / **Note length** / **Folder size**)
   live in the header bar — they're switched too often for the Settings dialog. **Note length** sorts
   longest first, which is the only order that surfaces the notes that have quietly grown into
   something that should have been split — they're at the top or nowhere. It measures the note's

@@ -44,6 +44,7 @@ import { DayFeed } from '../components/DayFeed';
 import { useModules } from '../hooks/useModules';
 import { useAuth } from '../hooks/useAuth';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { laneLayout, visibleHours } from '../util/calendarLanes';
 import { useHour12 } from '../hooks/useHour12';
 import { fmtHour, fmtMinutes, fmtTime } from '../util/clock';
 
@@ -174,7 +175,25 @@ export function CalendarPage() {
   });
   const calByDate = useMemo(() => new Map((calDays.data?.days ?? []).map((d) => [d.date, d])), [calDays.data]);
 
-  const rows = Math.max(1, ((prefs.endHour - prefs.startHour) * 60) / prefs.slotMinutes);
+  // The grid's hours: From–To, widened to take in this range's timed events, so an evening entry
+  // after "To" is drawn on the grid rather than spilling under it.
+  const hours = useMemo(
+    () =>
+      visibleHours(
+        prefs.startHour,
+        prefs.endHour,
+        events.filter((e) => !isMultiDay(e)).map((e) => {
+          const s = parseISO(e.start);
+          const startMin = s.getHours() * 60 + s.getMinutes();
+          const en = e.end ? parseISO(e.end) : null;
+          return { startMin, endMin: en ? en.getHours() * 60 + en.getMinutes() : startMin + prefs.slotMinutes };
+        }),
+      ),
+    [events, prefs.startHour, prefs.endHour, prefs.slotMinutes],
+  );
+  const viewStart = hours.start;
+  const viewEnd = hours.end;
+  const rows = Math.max(1, ((viewEnd - viewStart) * 60) / prefs.slotMinutes);
   const colHeight = rows * SLOT_PX;
 
   const navStep = (dir: 1 | -1) =>
@@ -184,15 +203,15 @@ export function CalendarPage() {
   const openRange = useCallback(
     (day: Date, loRow: number, hiRowExclusive: number) => {
       if (!canWriteContent) return; // read-only users can't create calendar entries
-      const startMin = prefs.startHour * 60 + loRow * prefs.slotMinutes;
-      const endMin = prefs.startHour * 60 + hiRowExclusive * prefs.slotMinutes;
+      const startMin = viewStart * 60 + loRow * prefs.slotMinutes;
+      const endMin = viewStart * 60 + hiRowExclusive * prefs.slotMinutes;
       const start = new Date(day);
       start.setHours(Math.floor(startMin / 60), startMin % 60, 0, 0);
       const end = new Date(day);
       end.setHours(Math.floor(endMin / 60), endMin % 60, 0, 0);
       setSlot({ start, end });
     },
-    [prefs.startHour, prefs.slotMinutes, canWriteContent],
+    [viewStart, prefs.slotMinutes, canWriteContent],
   );
 
   // Persist a resized event's new start/end. The generic PUT applies every DTO field, so the
@@ -233,8 +252,8 @@ export function CalendarPage() {
       const origStartMin = start.getHours() * 60 + start.getMinutes();
       const origEndMin = end.getHours() * 60 + end.getMinutes();
       const startClientY = e.clientY;
-      const dayStartMin = prefs.startHour * 60;
-      const dayEndMin = prefs.endHour * 60;
+      const dayStartMin = viewStart * 60;
+      const dayEndMin = viewEnd * 60;
       const state: ResizeState = {
         ev, day, edge, startClientY, origStartMin, origEndMin,
         previewStartMin: origStartMin,
@@ -266,7 +285,7 @@ export function CalendarPage() {
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
     },
-    [canWriteContent, prefs.slotMinutes, prefs.startHour, prefs.endHour, commitResize],
+    [canWriteContent, prefs.slotMinutes, viewStart, viewEnd, commitResize],
   );
 
   // Finish a drag on mouse-up (anywhere): turn the selected row span into a new event.
@@ -453,7 +472,7 @@ export function CalendarPage() {
               {/* Time gutter */}
               <Box sx={{ width: GUTTER, flexShrink: 0 }}>
                 {Array.from({ length: rows }, (_, i) => {
-                  const mins = prefs.startHour * 60 + i * prefs.slotMinutes;
+                  const mins = viewStart * 60 + i * prefs.slotMinutes;
                   const onHour = mins % 60 === 0;
                   return (
                     <Box
@@ -528,15 +547,29 @@ export function CalendarPage() {
                       }}
                     />
                   )}
-                  {eventsForDay(events, day).map((ev) => {
+                  {(() => {
+                    const dayEvents = eventsForDay(events, day);
+                    const lanes = laneLayout(
+                      dayEvents.map((ev) => {
+                        const s0 = parseISO(ev.start);
+                        const startMin = s0.getHours() * 60 + s0.getMinutes();
+                        const e0 = ev.end ? parseISO(ev.end) : null;
+                        const endMin = e0 ? e0.getHours() * 60 + e0.getMinutes() : startMin;
+                        // As drawn: at least one slot tall.
+                        return { key: eventKey(ev), start: startMin, end: Math.max(endMin, startMin + Math.max(15, prefs.slotMinutes)) };
+                      }),
+                    );
+                    return dayEvents.map((ev) => {
                     const isResizing =
                       resize && eventKey(resize.ev) === eventKey(ev) ? resize : null;
                     return (
                       <EventBlock
                         key={eventKey(ev)}
                         ev={ev}
-                        startHour={prefs.startHour}
+                        startHour={viewStart}
                         slotMinutes={prefs.slotMinutes}
+                        lane={lanes.get(eventKey(ev))?.lane ?? 0}
+                        lanes={lanes.get(eventKey(ev))?.lanes ?? 1}
                         canResize={canWriteContent}
                         preview={isResizing}
                         onResizeStart={(edge, e) => startEventResize(edge, day, ev, e)}
@@ -564,12 +597,13 @@ export function CalendarPage() {
                         }
                       />
                     );
-                  })}
+                    });
+                  })()}
                   <NowIndicator
                     day={day}
                     now={now}
-                    startHour={prefs.startHour}
-                    endHour={prefs.endHour}
+                    startHour={viewStart}
+                    endHour={viewEnd}
                     slotMinutes={prefs.slotMinutes}
                   />
                 </Box>
@@ -701,10 +735,15 @@ function EventBlock({
   onResizeStart,
   onClick,
   onSkip,
+  lane = 0,
+  lanes = 1,
 }: {
   ev: CalendarEvent;
   startHour: number;
   slotMinutes: number;
+  /** Side by side with overlapping events: this one's lane of `lanes` (calendarLanes.ts). */
+  lane?: number;
+  lanes?: number;
   canResize: boolean;
   preview: ResizeState | null;
   onResizeStart: (edge: 'start' | 'end', e: React.MouseEvent) => void;
@@ -756,8 +795,8 @@ function EventBlock({
         sx={{
           position: 'absolute',
           top,
-          left: 2,
-          right: 2,
+          left: `calc(${(lane * 100) / lanes}% + 2px)`,
+          width: `calc(${100 / lanes}% - 4px)`,
           height,
           ...eventStyle(ev),
           borderRadius: 1,

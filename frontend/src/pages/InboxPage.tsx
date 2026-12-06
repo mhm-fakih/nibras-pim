@@ -43,7 +43,7 @@ import { dirOf } from '../util/rtl';
 
 /**
  * The work inbox: captures (free text, kept as typed) triaged one at a time — linked to an existing
- * task or goal, made into a new one, split, parked or dropped. See docs/dev/work-inbox.md.
+ * task or goal, made into a new one, split, archived (state "parked") or dropped. See docs/dev/work-inbox.md.
  */
 
 type View = 'raw' | 'goal' | 'parked' | 'dropped' | 'done';
@@ -52,9 +52,45 @@ const VIEWS: { key: View; label: string; states: CaptureState[] }[] = [
   { key: 'raw', label: 'Inbox', states: ['raw'] },
   { key: 'goal', label: 'Under a goal', states: ['linked'] },
   { key: 'done', label: 'Linked / made', states: ['linked', 'promoted', 'split'] },
-  { key: 'parked', label: 'Parked', states: ['parked'] },
+  { key: 'parked', label: 'Archived', states: ['parked'] },
   { key: 'dropped', label: 'Dropped', states: ['dropped'] },
 ];
+
+const ALL_STATES: CaptureState[] = ['raw', 'linked', 'promoted', 'split', 'parked', 'dropped'];
+
+/** Whether a capture shows on a tab (a capture linked to a goal shows under "Under a goal", not "Linked / made"). */
+function inView(view: View, c: Capture): boolean {
+  if (!VIEWS.find((v) => v.key === view)!.states.includes(c.state)) return false;
+  if (view === 'goal') return c.goalId != null;
+  if (view === 'done') return !(c.state === 'linked' && c.goalId != null);
+  return true;
+}
+
+/** The key that does what a button does, shown on the selected capture's buttons. */
+function Key({ k, show }: { k: string; show: boolean }) {
+  if (!show) return null;
+  return (
+    <Box
+      component="kbd"
+      sx={{
+        ml: 0.75,
+        px: 0.5,
+        minWidth: 16,
+        lineHeight: '16px',
+        fontSize: 11,
+        fontFamily: 'monospace',
+        textTransform: 'none',
+        textAlign: 'center',
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: 0.5,
+        color: 'text.secondary',
+      }}
+    >
+      {k}
+    </Box>
+  );
+}
 
 const COLUMNS = [
   { code: 'not-s', label: 'Next' },
@@ -92,12 +128,14 @@ export function InboxPage() {
     queryKey: ['captures', view],
     queryFn: () => listCaptures(states),
   });
-  const items = useMemo(() => {
-    const all = data ?? [];
-    if (view === 'goal') return all.filter((c) => c.goalId != null);
-    if (view === 'done') return all.filter((c) => !(c.state === 'linked' && c.goalId != null));
-    return all;
-  }, [data, view]);
+  const items = useMemo(() => (data ?? []).filter((c) => inView(view, c)), [data, view]);
+  // Every capture once, for the count on each tab.
+  const everything = useQuery({ queryKey: ['captures', 'all'], queryFn: () => listCaptures(ALL_STATES) });
+  const counts = useMemo(() => {
+    const out = {} as Record<View, number>;
+    for (const v of VIEWS) out[v.key] = (everything.data ?? []).filter((c) => inView(v.key, c)).length;
+    return out;
+  }, [everything.data]);
   const [sel, setSel] = useState(0);
   const [dlg, setDlg] = useState<Dlg>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -138,9 +176,10 @@ export function InboxPage() {
         case 'g': if (current.state === 'raw') open('goal'); break;
         case 's': open('split'); break;
         case 'e': open('edit'); break;
-        case 'p': e.preventDefault(); run(setCaptureState(current.id, 'parked'), 'Parked'); break;
+        case 'a':
+        case 'p': e.preventDefault(); run(setCaptureState(current.id, 'parked'), 'Archived'); break;
         case 'd': e.preventDefault(); run(setCaptureState(current.id, 'dropped'), 'Dropped'); break;
-        case 'u': if (current.state === 'parked' || current.state === 'dropped') { e.preventDefault(); run(setCaptureState(current.id, 'raw'), 'Back in the inbox'); } break;
+        case 'u': if (current.state === 'parked' || current.state === 'dropped' || (current.state === 'linked' && current.goalId != null)) { e.preventDefault(); run(setCaptureState(current.id, 'raw'), 'Back in the inbox'); } break;
       }
     };
     window.addEventListener('keydown', onKey);
@@ -170,7 +209,7 @@ export function InboxPage() {
           <QuickCapture onDone={(n) => { setMsg({ ok: true, text: n === 1 ? 'Captured' : `${n} captures added` }); refresh(); }} />
           <Tabs value={view} onChange={(_, v) => { setView(v); setSel(0); }} sx={{ minHeight: 36, '& .MuiTab-root': { minHeight: 36, py: 0 } }}>
             {VIEWS.map((v) => (
-              <Tab key={v.key} value={v.key} label={v.key === view && data ? `${v.label} (${items.length})` : v.label} />
+              <Tab key={v.key} value={v.key} label={everything.data ? `${v.label} (${v.key === view && data ? items.length : counts[v.key]})` : v.label} />
             ))}
           </Tabs>
         </Box>
@@ -200,9 +239,12 @@ export function InboxPage() {
               />
             ))}
           </Stack>
-          {view === 'raw' && items.length > 0 && (
-            <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 2 }}>
-              Keys: ↑/↓ move · 1–6 accept a suggestion · l link · n new task · g new goal · s split · e edit · p park · d drop
+          {items.length > 0 && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+              {view === 'parked' || view === 'dropped'
+                ? 'Keys (selected capture): ↑/↓ or j/k move · u back to the inbox'
+                : 'Keys (selected capture): ↑/↓ or j/k move · 1–6 accept a suggestion · l link · n new task · g new goal · s split · e edit · a archive · d drop' +
+                  (view === 'goal' ? ' · u back to the inbox' : '')}
             </Typography>
           )}
         </Box>
@@ -393,20 +435,20 @@ function CaptureCard({
       <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.5} sx={{ mt: 1 }}>
         {(raw || underGoal) && (
           <>
-            <Button size="small" onClick={() => onOpen('link')}>Link…</Button>
-            <Button size="small" onClick={() => onOpen('task')}>New task</Button>
-            {raw && <Button size="small" onClick={() => onOpen('goal')}>New goal</Button>}
-            <Button size="small" onClick={() => onOpen('split')}>Split</Button>
-            <Button size="small" onClick={() => onOpen('edit')}>Edit</Button>
-            <Button size="small" color="inherit" onClick={() => onState('parked', 'Parked')}>Park</Button>
-            <Button size="small" color="inherit" onClick={() => onState('dropped', 'Dropped')}>Drop</Button>
+            <Button size="small" onClick={() => onOpen('link')}>Link…<Key k="l" show={active} /></Button>
+            <Button size="small" onClick={() => onOpen('task')}>New task<Key k="n" show={active} /></Button>
+            {raw && <Button size="small" onClick={() => onOpen('goal')}>New goal<Key k="g" show={active} /></Button>}
+            <Button size="small" onClick={() => onOpen('split')}>Split<Key k="s" show={active} /></Button>
+            <Button size="small" onClick={() => onOpen('edit')}>Edit<Key k="e" show={active} /></Button>
+            <Button size="small" color="inherit" onClick={() => onState('parked', 'Archived')}>Archive<Key k="a" show={active} /></Button>
+            <Button size="small" color="inherit" onClick={() => onState('dropped', 'Dropped')}>Drop<Key k="d" show={active} /></Button>
           </>
         )}
         {underGoal && (
-          <Button size="small" color="inherit" onClick={() => onState('raw', 'Back in the inbox')}>Back to inbox</Button>
+          <Button size="small" color="inherit" onClick={() => onState('raw', 'Back in the inbox')}>Back to inbox<Key k="u" show={active} /></Button>
         )}
         {(c.state === 'parked' || c.state === 'dropped') && (
-          <Button size="small" onClick={() => onState('raw', 'Back in the inbox')}>Back to inbox</Button>
+          <Button size="small" onClick={() => onState('raw', 'Back in the inbox')}>Back to inbox<Key k="u" show={active} /></Button>
         )}
       </Stack>
     </Box>

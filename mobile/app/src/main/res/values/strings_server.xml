@@ -170,7 +170,7 @@
     <string name="work_inbox_capture">Capture</string>
     <string name="work_inbox_tab_inbox">Inbox %1$d</string>
     <string name="work_inbox_tab_goals">Under goals %1$d</string>
-    <string name="work_inbox_tab_parked">Parked %1$d</string>
+    <string name="work_inbox_tab_parked">Archived %1$d</string>
     <string name="work_inbox_empty">Nothing here.</string>
     <string name="work_inbox_link_goal">File under this goal?</string>
     <string name="work_inbox_link_task">Add to this task’s notes?</string>
@@ -179,7 +179,7 @@
     <string name="work_inbox_waiting">waiting to send</string>
     <string name="work_inbox_make_task">Task</string>
     <string name="work_inbox_to_inbox">To inbox</string>
-    <string name="work_inbox_park">Park</string>
+    <string name="work_inbox_park">Archive</string>
     <string name="work_inbox_drop">Drop</string>
     <!-- Diary (DiaryScreen) -->
     <string name="diary_title">Diary</string>

@@ -239,4 +239,10 @@
     <string name="widgets_collect_range_30">آخر 30 يومًا</string>
     <string name="widgets_collect_range_all">الكل</string>
     <string name="widgets_label_dates">اليوم في ثلاثة تقاويم</string>
+    <!-- Work inbox widget -->
+    <string name="widgets_label_work_inbox">صندوق العمل</string>
+    <string name="widgets_work_inbox_add">+  أضف إلى صندوق العمل…</string>
+    <string name="widgets_work_inbox_empty">الصندوق فارغ — أضف واحدًا في الأعلى.</string>
+    <string name="notes_quick_work_inbox">صندوق العمل</string>
+    <string name="notes_quick_what_came_up">ما الذي استجدّ؟</string>
 </resources>

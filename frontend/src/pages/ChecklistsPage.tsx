@@ -47,7 +47,6 @@ import {
   type ChecklistWeek,
 } from '../api/client';
 import { SideNav } from '../components/SideNav';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { dirOf } from '../util/rtl';
 import { addDaysIso, shiftWeek, weekIdOf } from '../util/isoWeek';
 import { checklistPrintHtml, dayLabel, printDays, printHtml } from '../util/checklistPrint';
@@ -100,7 +99,6 @@ export function ChecklistsPage() {
     queryFn: () => getChecklistWeek(weekId),
     retry: false,
   });
-  useDocumentTitle(week.data ? `Checklists · Week ${week.data.week}` : 'Checklists');
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['checklists'] });

@@ -46,6 +46,45 @@ public class ImportController {
         return service.importOne(request.filename(), request.dir(), request.resourceTypeId());
     }
 
+    /** Add the note to the end of an existing record's text. */
+    @PostMapping("/append")
+    public CreatedRecord append(@RequestBody TargetRequest request) {
+        return service.appendTo(request.filename(), request.dir(), request.module(), request.recordId());
+    }
+
+    /** A journal note into its day's Diary page (the summary journal of the note's date). */
+    @PostMapping("/diary")
+    public CreatedRecord diary(@RequestBody ImportRequest request) {
+        return service.appendToDiary(request.filename(), request.dir());
+    }
+
+    /** Move the note and its companion folder into a record's repository-1 folder. */
+    @PostMapping("/file")
+    public NoteImportService.FiledNote file(@RequestBody TargetRequest request) {
+        return service.fileInto(request.filename(), request.dir(), request.module(), request.recordId());
+    }
+
+    /** Archive a note: it moves into the folder's archived/, kept and out of the list. */
+    @PostMapping("/archive")
+    public Map<String, String> archive(@RequestBody ImportRequest request) {
+        return Map.of("filename", service.archiveNote(request.filename(), request.dir()));
+    }
+
+    /** Bring an archived note back into the notes folder. */
+    @PostMapping("/restore")
+    public Map<String, String> restore(@RequestBody ImportRequest request) {
+        return Map.of("filename", service.restoreNote(request.filename(), request.dir()));
+    }
+
+    /** The archived notes, newest first. */
+    @GetMapping("/archived")
+    public List<ImportNoteDto> archived() {
+        return service.archived(null);
+    }
+
+    public record TargetRequest(String filename, String dir, String module, Long recordId) {
+    }
+
     public record ImportListDto(String dir, List<ImportNoteDto> notes) {
     }
 

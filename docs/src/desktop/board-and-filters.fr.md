@@ -31,6 +31,7 @@ Le menu de tri de la barre d'outils ordonne les cartes :
 | **Category** / **Type** (Catégorie / Type) | Dans l'ordre défini par le dossier |
 | **Priority** (Priorité) | La plus haute en premier |
 | **Note length** (Longueur de la note) | La plus longue en premier — pratique pour repérer les notes devenues trop volumineuses |
+| **Folder size** (Taille du dossier) | Le plus gros dossier compagnon en premier (tous ses fichiers, à toute profondeur) — pour trouver ce qui occupe le disque ; le nombre de fichiers de la carte affiche alors aussi la taille |
 
 ## Lire une carte { #reading-a-card }
 

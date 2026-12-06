@@ -19,6 +19,7 @@ import { UsersPage } from './pages/UsersPage';
 import { PermissionsPage } from './pages/PermissionsPage';
 import { ShortcutsProvider } from './components/ShortcutsProvider';
 import { NotificationWatcher } from './components/NotificationWatcher';
+import { TitleMarks } from './components/TitleMarks';
 import { CalendarPage } from './pages/CalendarPage';
 import { RecordReadPage } from './pages/RecordReadPage';
 import { ChecklistDashboardPage } from './pages/ChecklistDashboardPage';
@@ -45,10 +46,10 @@ import { BookmarksPage } from './pages/BookmarksPage';
 import { IndicatorsPage } from './pages/IndicatorsPage';
 import { InsightsPage } from './pages/InsightsPage';
 import { FlashCardsPage } from './pages/FlashCardsPage';
-import { RouteTitle } from './components/RouteTitle';
 import { HighlightsPage } from './pages/HighlightsPage';
 import { AllHighlightsPage } from './pages/AllHighlightsPage';
 import { LocalNotesPage } from './pages/LocalNotesPage';
+import { RouteTitle } from './components/RouteTitle';
 import { ReportPrintPage } from './pages/ReportPrintPage';
 import { ShelfMapPage } from './pages/ShelfMapPage';
 import { ExpensesPage } from './pages/ExpensesPage';
@@ -105,6 +106,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                     <SetupWizard />
                     <ShortcutsProvider>
                       <NotificationWatcher />
+                      <TitleMarks />
                       <Routes>
                         <Route path="/calendar" element={<CalendarPage />} />
                         {/* Chrome-free, narrow reading view for a single record — opened in a new

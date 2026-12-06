@@ -13,6 +13,8 @@ public interface IndicatorDataRepository extends JpaRepository<IndicatorData, Lo
 
     List<IndicatorData> findByIndicatorIdOrderByDateAsc(Long indicatorId);
 
+    List<IndicatorData> findByIndicatorIdAndDateBetween(Long indicatorId, LocalDateTime from, LocalDateTime to);
+
     boolean existsByIndicatorIdAndDateBetween(Long indicatorId, LocalDateTime from, LocalDateTime to);
 
     Optional<IndicatorData> findTopByIndicatorIdOrderByDateDesc(Long indicatorId);
