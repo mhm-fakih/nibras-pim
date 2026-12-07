@@ -27,7 +27,8 @@ toutes les fiches de ce jour dans vos modules activés.
 
 Ouvrez **Calendar** depuis la barre latérale (ou appuyez sur **g c**). Elle affiche une semaine (ou un
 jour) d'entrées **Journal** et **Planner** (Planificateur), ainsi que vos **sprints**, sur une grille
-horaire.
+horaire. Un journal daté sans heure (00:00 pile et sans fin, comme le journal quotidien **Web** du
+navigateur) n'a pas d'heure où se placer et n'est pas affiché.
 
 ### Se déplacer { #moving-around }
 

@@ -100,7 +100,7 @@ les notes écrites sur cette page sont conservées.
 numériques à lire et résumer : 2 à 3 pages prises au hasard dans le corps du fichier d'une ressource **ebk** — après les
 premières pages, avant les notes et les index (entre environ 12 % et 85 % du livre).
 
-- **Make more** (en faire d'autres) tire ce nombre de livres pas encore échantillonnés, au hasard, en arrière-plan. Un
+- **Make more** (en faire d'autres) tire ce nombre de livres pas encore échantillonnés — la moitié parmi les ebk ajoutés le plus récemment, du plus récent au plus ancien, le reste au hasard parmi les plus anciens — en arrière-plan. Un
   PDF ou un DjVu donne les pages elles-mêmes (**Pages**) et leur texte quand le fichier a une vraie couche de texte
   (**Text**) ; un EPUB donne l'équivalent de 2 à 3 pages de texte ; MOBI, AZW3 et CHM sont d'abord convertis. Un livre
   numérisé ne donne que les pages. Un livre sans fichier dans ses dossiers est noté et n'est plus essayé.

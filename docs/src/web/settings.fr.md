@@ -18,7 +18,8 @@ champ ; les sections dotées d'un bouton **Save** (Enregistrer) sont enregistré
 (par défaut *Nibras*). Dans l'application principale, l'onglet affiche *nom de l'application · page*
 (par exemple *Nibras · Resources*). Il commence par un point rouge 🔴 tant qu'aucune entrée du journal
 ne couvre l'heure écoulée : une entrée qui se termine dans la dernière heure, ou sans heure de fin et
-commencée dans cette heure — et par ⭕ tant qu'aucun minuteur ne tourne et qu'aucun plan ne couvre l'heure
+commencée dans cette heure. Un plan sur l'heure écoulée l'efface aussi : le travail planifié est
+considéré comme fait, sans entrée du journal qui le répète. Il commence par ⭕ tant qu'aucun minuteur ne tourne et qu'aucun plan ne couvre l'heure
 en cours.
 
 ## Session { #session }
@@ -112,6 +113,19 @@ Les dossiers du serveur où se trouvent les fichiers des enregistrements :
 - **Repo 1 — sandbox / portable**, **Repo 2 — main**, **Repo 3 — dismissed**.
 - **Checkout folder — bookmark symlinks** (Dossier de checkout — liens symboliques des favoris) — l'endroit où vont
   les liens vers les dossiers des enregistrements en favori.
+- **Link bookmarked records into the checkout folder** (Lier les favoris dans le dossier de checkout) — désactivé par
+  défaut ; le même interrupteur que **On bookmarking → Create a symbolic link**. Désactivé, rien n'est créé dans le
+  dossier de checkout.
+- **Today link** (Lien du jour) — l'emplacement du lien vers le dossier du journal du jour (par défaut `~/tdy`), avec
+  **Keep the today link** dessous, désactivé par défaut. Activé, ouvrir aujourd'hui dans le calendrier fait pointer le
+  lien vers le dossier du journal du jour dans le Repo 1. Les interrupteurs s'enregistrent aussitôt ; le chemin, avec
+  **Save**.
+- **Active-record links folder** (Dossier des liens de l'enregistrement actif, par défaut `~/new`) et
+  **Link the active plan and journal entry**, activé par défaut — chaque minute, le serveur y garde un
+  lien vers le dossier Repo 1 du plan et de l'entrée de journal actifs (ceux qu'affiche la barre des
+  tâches), nommé d'après leur résumé, pour y déposer des fichiers directement. Un plan récurrent pointe
+  vers le dossier de sa série. Quand l'enregistrement actif change, l'ancien lien est supprimé
+  (seulement les liens qu'il a créés, jamais vos fichiers). Le dossier s'enregistre en quittant le champ.
 - **File-explorer command** (Commande de l'explorateur de fichiers) — le programme que lancent les boutons **Repo** sur
   le bureau du serveur.
 
@@ -129,7 +143,7 @@ vos cours ne portent pas encore de **Note tags**.
 ## Journal du navigateur { #browser-journal }
 
 Chaque heure, les pages visitées dans Firefox depuis le dernier passage sont ajoutées au journal du jour de type
-**Browser** (*Browser jj-MM-aaaa*), sous la plage horaire qu'elles couvrent — une ligne par page, avec son heure,
+**Web** (*Web jj-MM-aaaa*) — une date sans heure, donc absente du calendrier — sous la plage horaire qu'elles couvrent — une ligne par page, avec son heure,
 son titre et son lien ; une page rouverte dans la même heure n'est listée qu'une fois. L'indicateur **Sites
 visited** garde le nombre de sites (domaines) distincts du jour, mis à jour à chaque passage.
 

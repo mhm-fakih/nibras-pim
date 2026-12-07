@@ -28,6 +28,8 @@ import {
   importFiles,
   previewImportFiles,
   errorDetail,
+  getSetting,
+  setSetting,
 } from '../api/client';
 import { SideNav } from '../components/SideNav';
 import { DiffText } from '../components/DiffText';
@@ -36,6 +38,9 @@ import { useModules } from '../hooks/useModules';
 
 const CREATABLE = ['tasks', 'journals', 'planners', 'resources', 'notes', 'goals', 'writings', 'courses'];
 
+const IGNORE_KEY = 'import.files-ignore';
+const IGNORE_DEFAULT = 'knotes, knotes-ai, vcn, gPodder';
+
 export function ImportFilesPage() {
   const qc = useQueryClient();
   const { enabled } = useModules();
@@ -43,6 +48,18 @@ export function ImportFilesPage() {
   const [dir, setDir] = useState('');
   const [module, setModule] = useState('tasks');
   const [scanned, setScanned] = useState(false);
+  // Entry names the scan skips (besides hidden ones), saved as a setting when it changes.
+  const [ignore, setIgnore] = useState<string | null>(null);
+  const ignoreSetting = useQuery({
+    queryKey: ['setting', IGNORE_KEY],
+    queryFn: () => getSetting(IGNORE_KEY, IGNORE_DEFAULT),
+  });
+  const saveIgnore = async () => {
+    if (ignore != null && ignore !== ignoreSetting.data) {
+      await setSetting(IGNORE_KEY, ignore.trim() || IGNORE_DEFAULT);
+      await ignoreSetting.refetch();
+    }
+  };
   const [result, setResult] = useState<ImportFilesResult | null>(null);
   // Every import's outcome since the last scan, by entry name, and the preview card of each entry
   // that was imported. The preview reloads after an import, and an imported entry has left the drop
@@ -114,8 +131,9 @@ export function ImportFilesPage() {
             label="Drop folder"
             value={dir}
             onChange={(e) => setDir(e.target.value)}
-            onKeyDown={(e) => {
+            onKeyDown={async (e) => {
               if (e.key === 'Enter') {
+                await saveIgnore();
                 setScanned(true);
                 setResult(null);
                 clearDone();
@@ -124,6 +142,16 @@ export function ImportFilesPage() {
             }}
             helperText="~ expands to home. Remembered for next time."
             sx={{ minWidth: 360, flex: 1 }}
+            inputProps={{ style: { fontFamily: 'monospace' } }}
+          />
+          <TextField
+            size="small"
+            label="Ignore"
+            value={ignore ?? ignoreSetting.data ?? ''}
+            onChange={(e) => setIgnore(e.target.value)}
+            onBlur={() => void saveIgnore()}
+            helperText="Names to skip, comma-separated. Hidden (dot) entries are always skipped."
+            sx={{ minWidth: 280, flex: 1 }}
             inputProps={{ style: { fontFamily: 'monospace' } }}
           />
           <TextField
@@ -144,7 +172,8 @@ export function ImportFilesPage() {
           </TextField>
           <Button
             variant="outlined"
-            onClick={() => {
+            onClick={async () => {
+              await saveIgnore();
               setScanned(true);
               setResult(null);
               clearDone();

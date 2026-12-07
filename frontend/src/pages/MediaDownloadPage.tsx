@@ -29,6 +29,7 @@ import MoveToInbox from '@mui/icons-material/MoveToInbox';
 import { SideNav } from '../components/SideNav';
 import {
   cancelMediaCapture,
+  getLookups,
   getMediaCapture,
   importNoteFrom,
   retryMediaCapture,
@@ -89,6 +90,27 @@ function storedSize(): number {
   }
 }
 
+/** Where a finished download goes: a local note (as before) or a Resource record of a chosen type. */
+type SaveAs = 'note' | 'resource';
+const SAVE_AS_KEY = 'mediaDownload.saveAs';
+const TYPE_KEY = 'mediaDownload.resourceTypeId';
+/** The resource type picked when none was chosen before (by its code). */
+const DEFAULT_TYPE_CODE = 'tlk';
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function remember(key: string, v: string) {
+  try {
+    localStorage.setItem(key, v);
+  } catch {
+    /* private window: just not remembered */
+  }
+}
+
 const MODE_LABEL: Record<MediaCaptureMode, string> = { BOTH: 'Video + audio', VIDEO: 'Video', AUDIO: 'Audio' };
 
 export function MediaDownloadPage() {
@@ -108,6 +130,26 @@ export function MediaDownloadPage() {
     }
   };
   const [text, setText] = useState('');
+  const [saveAs, setSaveAsState] = useState<SaveAs>(stored(SAVE_AS_KEY) === 'resource' ? 'resource' : 'note');
+  const setSaveAs = (v: SaveAs) => {
+    setSaveAsState(v);
+    remember(SAVE_AS_KEY, v);
+  };
+  const { data: resourceLookups } = useQuery({
+    queryKey: ['lookups', 'resources'],
+    queryFn: () => getLookups('resources'),
+  });
+  const resourceTypes = resourceLookups?.types ?? [];
+  const [typeChoice, setTypeChoice] = useState<number | null>(() => {
+    const n = Number(stored(TYPE_KEY));
+    return n > 0 ? n : null;
+  });
+  // The remembered type if it still exists, else the 'tlk' type, else the first.
+  const typeId =
+    (typeChoice != null && resourceTypes.some((t) => t.id === typeChoice) ? typeChoice : null) ??
+    resourceTypes.find((t) => t.code?.toLowerCase() === DEFAULT_TYPE_CODE)?.id ??
+    resourceTypes[0]?.id ??
+    null;
 
   const state = useQuery({
     queryKey: ['media-capture'],
@@ -135,7 +177,7 @@ export function MediaDownloadPage() {
           <Typography variant="h6">YouTube download</Typography>
           <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 2 }}>
             Downloads with the capture tools&apos; <code>media-dl.sh</code> on the server: one Resource note per
-            run, the media in the note&apos;s folder, in the capture tools&apos; notes folder.
+            run, the media in the note&apos;s folder — kept as a local note, or imported as a Resource of the chosen type.
           </Typography>
           {problem && <Alert severity="warning" sx={{ mb: 2 }}>{problem}</Alert>}
 
@@ -225,12 +267,54 @@ export function MediaDownloadPage() {
               inputProps={{ dir: dirOf(text), style: { textAlign: dirOf(text) === 'rtl' ? 'right' : 'left' } }}
               sx={{ mt: 2 }}
             />
+            <Stack direction="row" spacing={2} alignItems="center" sx={{ mt: 2, flexWrap: 'wrap', rowGap: 1 }}>
+              <ToggleButtonGroup size="small" exclusive value={saveAs} onChange={(_, v) => v && setSaveAs(v)}>
+                <ToggleButton value="note">Local note</ToggleButton>
+                <ToggleButton value="resource">Resource</ToggleButton>
+              </ToggleButtonGroup>
+              {saveAs === 'resource' && (
+                <TextField
+                  select
+                  size="small"
+                  label="Resource type"
+                  value={typeId ?? ''}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    setTypeChoice(n);
+                    remember(TYPE_KEY, String(n));
+                  }}
+                  sx={{ minWidth: 220 }}
+                >
+                  {resourceTypes.map((t) => (
+                    <MenuItem key={t.id} value={t.id}>
+                      {t.code && t.name ? `${t.code} — ${t.name}` : t.name ?? t.code ?? ''}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
+              <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                {saveAs === 'note'
+                  ? 'Kept as a local note in the capture notes folder; import it later if you like.'
+                  : 'Imported as a Resource of this type when done, the media in its Repo 1 folder.'}
+              </Typography>
+            </Stack>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2 }}>
               <Button
                 variant="contained"
                 startIcon={start.isPending ? <CircularProgress size={16} color="inherit" /> : <Download />}
-                disabled={!items.length || bad.length > 0 || !!problem || start.isPending}
-                onClick={() => start.mutate({ links: items, mode, subtitles, embedSubtitles: embed, voice, text, maxHeight: mode === 'AUDIO' ? 0 : maxHeight })}
+                disabled={!items.length || bad.length > 0 || !!problem || start.isPending || (saveAs === 'resource' && typeId == null)}
+                onClick={() =>
+                  start.mutate({
+                    links: items,
+                    mode,
+                    subtitles,
+                    embedSubtitles: embed,
+                    voice,
+                    text,
+                    maxHeight: mode === 'AUDIO' ? 0 : maxHeight,
+                    resourceTypeId: saveAs === 'resource' ? typeId : null,
+                  })
+                }
               >
                 Download
               </Button>
@@ -299,7 +383,20 @@ function JobCard({ job }: { job: MediaCaptureJob }) {
           </Typography>
         ))}
       </Box>
-      {job.note && (
+      {job.recordId != null && (
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1 }}>
+          <Typography sx={{ fontSize: 13 }}>Saved as a resource:</Typography>
+          <Button size="small" onClick={() => navigate(`/${job.recordModule ?? 'resources'}?select=${job.recordId}`)}>
+            Open “{job.recordTitle ?? `#${job.recordId}`}”
+          </Button>
+        </Stack>
+      )}
+      {job.importError && (
+        <Typography color="error" sx={{ fontSize: 13, mt: 1 }}>
+          Could not import as a resource ({job.importError}); the local note below is kept.
+        </Typography>
+      )}
+      {job.note && job.recordId == null && (
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
           <Typography sx={{ fontSize: 13 }}>Note: <code>{job.note}</code></Typography>
           {imp.data ? (

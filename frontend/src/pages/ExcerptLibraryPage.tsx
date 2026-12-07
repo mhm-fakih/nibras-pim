@@ -45,7 +45,7 @@ import { dirOf } from '../util/rtl';
 /*
  * The excerpt library: 2–3 pages taken at random from the body of the ebk books, to read and give
  * a one-line summary and details, then promote to a real Excerpt or set aside. "Make N more" draws
- * new books at random, in the background.
+ * new books (half the most recently added, the rest at random among older ones), in the background.
  */
 
 const STATUSES = [

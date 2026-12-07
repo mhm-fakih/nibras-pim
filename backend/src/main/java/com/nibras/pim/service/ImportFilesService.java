@@ -26,6 +26,9 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 public class ImportFilesService {
 
     private static final String DIR_KEY = "import.files-dir";
+    /** Comma-separated entry names the scan skips (case-insensitive, whole name), besides hidden ones. */
+    public static final String IGNORE_KEY = "import.files-ignore";
+    public static final String IGNORE_DEFAULT = "knotes, knotes-ai, vcn, gPodder";
 
     private final BatchEntryService entry;
     private final AttachmentService files;
@@ -169,8 +172,17 @@ public class ImportFilesService {
     // ---- helpers ---------------------------------------------------------------------
 
     private List<Path> entries(Path base) {
+        java.util.Set<String> ignored = new java.util.HashSet<>();
+        for (String n : settings.get(IGNORE_KEY, IGNORE_DEFAULT).split(",")) {
+            if (!n.isBlank()) ignored.add(n.trim().toLowerCase());
+        }
         try (var stream = Files.list(base)) {
-            return stream.sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase()))
+            // Hidden entries (dot names) and the ignore list are not import commands.
+            return stream.filter(p -> {
+                        String n = p.getFileName().toString();
+                        return !n.startsWith(".") && !ignored.contains(n.toLowerCase());
+                    })
+                    .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase()))
                     .toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);

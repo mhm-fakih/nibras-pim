@@ -31,6 +31,7 @@ Tap a row to expand it. Only one record is open at a time. An open record shows:
 - **Notes (N)**: notes added to it,
 - **Add a note to this record…** with a **Send note** button. The note is added to the record on the server (**Note saved**, or saved for later when offline),
 - **Mark unread**, which puts the record back to unread. Records you open are marked as read on this phone only.
+- **Open folder** (also in the ⋮ menu), which opens the record's folder on this phone in your file manager. It's the same folder the file list reads (see the note below). If it isn't on the phone you'll see **No folder: …**.
 
 !!! note "Files come from the phone's own folder"
     The files listed are the ones actually in the record's folder on this phone, under the **Files folder** set in Settings → **Server** (kept in step with the server by a folder-sync tool such as Syncthing). The folder is found the way the server lays it out: the module's code, then, if that module is set up that way on the server, the record's type and a hundreds bucket (id ÷ 100), then the record's id. For example `T/1234` for a task, or `R/<type>/12/1234` for a resource. The app reads each module's layout from the server along with the types and departments. A file the folder-sync tool hasn't brought to the phone yet isn't listed, and a record whose folder isn't there shows no files.

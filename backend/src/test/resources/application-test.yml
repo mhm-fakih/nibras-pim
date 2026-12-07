@@ -4,3 +4,9 @@
 spring:
   datasource:
     url: jdbc:mysql://localhost:3306/db_nibras2_test?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Africa/Cairo
+
+# The every-minute ~/new active-record links (ActiveLinkScheduler) must not run against the real
+# home folder from a test context.
+nibras:
+  active-link:
+    enabled: false

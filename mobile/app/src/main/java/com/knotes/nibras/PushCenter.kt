@@ -108,7 +108,9 @@ object PushCenter {
         }
 
         // Work-inbox triage done on the phone, in the order it was done.
-        runCatching { WorkInbox.drain(context, base) }
+        // Then fetch the list again when something went, so what was sent shows as the server's
+        // (no ⏳ left on the home-screen widget) and arrivals from the web come along.
+        runCatching { if (WorkInbox.drain(context, base) > 0) WorkInbox.refresh(context, base) }
 
         // Diary entries written on the phone, in the order written.
         runCatching { Diary.drain(context, base) }

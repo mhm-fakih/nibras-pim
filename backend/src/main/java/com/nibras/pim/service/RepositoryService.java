@@ -211,7 +211,8 @@ public class RepositoryService {
     /**
      * Ensure the repo-1 symlinks for a day's journal record exist:
      * {@code ~/rps1/jrn/W<week>/W<week><dow>-dd-mm-yyyy -> ~/rps1/J/<id>}, and (only when {@code date}
-     * is today) an atomically-swapped {@code ~/tdy -> ~/rps1/J/<id>}.
+     * is today and the {@code today.link} setting is "true" — off by default) an atomically-swapped
+     * {@code ~/tdy -> ~/rps1/J/<id>}.
      */
     public void linkJournalDay(LocalDate date, long journalId) {
         Path target = folder(1, "journals", journalId, null);   // repo1/J/<id> (journals are flat)
@@ -225,12 +226,17 @@ public class RepositoryService {
             Path link = weekDir.resolve("W" + week + dow + "-" + date.format(DMY));
             replaceSymlink(link, target);
 
-            if (date.equals(LocalDate.now())) {
+            if (date.equals(LocalDate.now()) && todayLinkEnabled()) {
                 atomicSymlink(todayLink(), target);
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Could not link journal day", e);
         }
+    }
+
+    /** Whether to keep the {@link #todayLink()} symlink: setting {@code today.link}, off unless "true". */
+    public boolean todayLinkEnabled() {
+        return "true".equalsIgnoreCase(settings.get("today.link", "false").trim());
     }
 
     /**

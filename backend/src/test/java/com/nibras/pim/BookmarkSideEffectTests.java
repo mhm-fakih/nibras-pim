@@ -38,17 +38,39 @@ class BookmarkSideEffectTests extends AuthTestSupport {
     private static final String LINK = "bookmark.symlink";
     private static final String OPEN = "bookmark.open-checkout";
 
+    private Path sandbox;
+    private String savedCheckout;
+    private String savedRepo1;
+
+    /** Both switches off, and the checkout folder + repo 1 in a temp dir: the defaults are the real
+     *  ~/checkout and ~/rps1, which a test run must never write to. */
     @BeforeEach
-    void bothOff() {
+    void bothOff() throws Exception {
         settings.set(LINK, "false");
         settings.set(OPEN, "false");
+        sandbox = Files.createTempDirectory("nbr-bookmark-test");
+        savedCheckout = settings.get("checkout.path", "");
+        savedRepo1 = settings.get("repo1.path", "");
+        settings.set("checkout.path", sandbox.resolve("checkout").toString());
+        settings.set("repo1.path", sandbox.resolve("rps1").toString());
     }
 
     /** Leave the instance as a fresh one would be, whatever a test switched on. */
     @AfterEach
-    void restoreDefaults() {
+    void restoreDefaults() throws Exception {
         settings.set(LINK, "false");
         settings.set(OPEN, "false");
+        settings.set("checkout.path", savedCheckout);
+        settings.set("repo1.path", savedRepo1);
+        try (var walk = Files.walk(sandbox)) {
+            walk.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (Exception ignored) {
+                    // temp dir cleanup is best-effort
+                }
+            });
+        }
     }
 
     private long createTask(String summary) throws Exception {

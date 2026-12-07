@@ -907,6 +907,8 @@ export interface RepoSettings {
   repo3: string;
   checkout: string;
   explorer: string;
+  /** Path of the "today" symlink (setting today.path, default ~/tdy); only made when today.link is on. */
+  today: string;
 }
 
 export async function getRepoSettings(): Promise<RepoSettings> {
@@ -1043,7 +1045,7 @@ export async function updateNotesFeed(body: Partial<Pick<NotesFeed, 'enabled' | 
   return data;
 }
 
-/** The browser journal: Firefox history → the day's Browser journal every hour (BrowserJournalService). */
+/** The browser journal: Firefox history → the day's Web journal every hour (BrowserJournalService). */
 export interface BrowserJournal {
   enabled: boolean;
   exclude: string;
@@ -3240,6 +3242,11 @@ export interface MediaCaptureJob {
   /** Cut short by a server restart. */
   interrupted: boolean;
   log: string[];
+  /** The Resource it was imported as, when one was asked for. */
+  recordModule?: string | null;
+  recordId?: number | null;
+  recordTitle?: string | null;
+  importError?: string | null;
 }
 
 export interface MediaCaptureState {
@@ -3257,6 +3264,8 @@ export interface MediaCaptureRequest {
   text: string;
   /** Video size cap: the best at or under this height (the nearest above when none is). 0/absent = best. */
   maxHeight?: number;
+  /** Import the finished note straight away as a Resource of this type; absent = keep a local note. */
+  resourceTypeId?: number | null;
 }
 
 export async function getMediaCapture(): Promise<MediaCaptureState> {

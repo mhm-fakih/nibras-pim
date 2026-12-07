@@ -46,6 +46,14 @@ public class Journal extends BaseEntity implements SyncMutable, Taggable {
     @Column(name = "end_date")
     private LocalDateTime endDate;
 
+    /**
+     * A date with no time: starts at 00:00 sharp and has no end (the browser's Web log, day summaries
+     * imported without a time). The calendar leaves these out of its hours.
+     */
+    public boolean isDateOnly() {
+        return endDate == null && startDate != null && startDate.toLocalTime().equals(java.time.LocalTime.MIDNIGHT);
+    }
+
     @Column(name = "energy_level")
     private Integer energyLevel;
 

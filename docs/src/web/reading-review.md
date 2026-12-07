@@ -95,7 +95,7 @@ again from the records** refreshes the text and exegesis later; notes written on
 pages taken at random from the body of an **ebk** resource's book file — past the opening pages,
 before the notes and indexes (between about 12% and 85% of the book).
 
-- **Make more** draws that many books not sampled yet, at random, and runs in the background. A
+- **Make more** draws that many books not sampled yet — half the most recently added ebk books, newest first, the rest at random among the older ones — and runs in the background. A
   PDF or DjVu gives the pages themselves (**Pages**) and their text when the file has a real text
   layer (**Text**); an EPUB gives about 2–3 pages' worth of text; MOBI, AZW3 and CHM are converted
   first. A scanned book gives pages only. A book with no ebook file in its folders is noted and not

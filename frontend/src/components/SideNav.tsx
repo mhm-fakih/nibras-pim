@@ -618,7 +618,7 @@ export function SideNav({
           <Stack sx={{ px: 1.5, py: 0.25 }}>
             {marks.journal && (
               <Typography variant="caption" color="error" sx={{ fontWeight: 600 }} noWrap>
-                {JOURNAL_MARK} Nothing journaled in the past hour
+                {JOURNAL_MARK} Nothing journaled or planned in the past hour
               </Typography>
             )}
             {marks.timer && (

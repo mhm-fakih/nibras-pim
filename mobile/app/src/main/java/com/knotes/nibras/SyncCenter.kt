@@ -63,6 +63,10 @@ object SyncCenter {
         // Checklists: rows changed here go up, rows changed on the web come down.
         runCatching { com.knotes.checklist.ChecklistSync.sync(context) }
 
+        // The work inbox list (the Work inbox widget shows it), so captures made on the web reach
+        // the phone without opening its Work inbox screen.
+        runCatching { WorkInbox.refresh(context, base) }
+
         // Bookmark flags taken offline (the star in StarAction.BACKEND_UNBOOKMARK mode). Pushed
         // BEFORE the pull, so a record un-bookmarked while offline is already off the server's list
         // by the time this same sync fetches it — one round trip, not two.

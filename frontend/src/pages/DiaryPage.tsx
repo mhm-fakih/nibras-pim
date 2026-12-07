@@ -6,7 +6,8 @@ import { alpha } from '@mui/material/styles';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import { SideNav } from '../components/SideNav';
-import { DiaryDay, exportFulltext, getDiary, getDiaryPage, saveDiaryPage } from '../api/client';
+import { DiaryDay, coverUrl, exportFulltext, getDiary, getDiaryPage, saveDiaryPage } from '../api/client';
+import { AuthImage } from '../components/AuthImage';
 import { errorDetail } from '../util/errors';
 import { dirOf } from '../util/rtl';
 
@@ -337,6 +338,13 @@ function DiaryEditor({ date, month }: { date: string; month: [string, string] })
   return (
     <>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 4, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
+        {/* The day journal's cover (cover.<ext> in its repo-1 folder); hidden when there is none. */}
+        {data?.id != null && (
+          <AuthImage
+            url={coverUrl('journals', data.id)}
+            sx={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 1, flexShrink: 0 }}
+          />
+        )}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3 }} noWrap>
             {heading}

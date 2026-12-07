@@ -1170,7 +1170,7 @@ function NotesFeedSection() {
   );
 }
 
-/** Firefox history → the day's Browser journal (type ffj), every hour, and the Sites visited indicator. */
+/** Firefox history → the day's Web journal (type web, date only), every hour, and the Sites visited indicator. */
 function BrowserJournalSection() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['browser-journal'], queryFn: getBrowserJournal });
@@ -1198,7 +1198,7 @@ function BrowserJournalSection() {
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 680 }}>
         Every hour, the pages visited in Firefox since the last run are added to the day's journal of type
-        Browser (“Browser dd-MM-yyyy”), under the time range — one line per page. The indicator{' '}
+        Web (“Web dd-MM-yyyy”, a date with no time, so it stays off the calendar), under the time range — one line per page. The indicator{' '}
         <b>Sites visited</b> keeps the day's count of distinct sites. Firefox must run on the same computer
         as the server.
       </Typography>
@@ -1455,12 +1455,50 @@ function RepositoriesSection() {
     repo3: '',
     checkout: '',
     explorer: '',
+    today: '',
   });
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     if (data) setForm(data);
   }, [data]);
+
+  // ~/tdy → today's journal folder (repo 1), swapped when the day's journal is opened. Off by default.
+  const { data: tdyData } = useQuery({
+    queryKey: ['setting', 'today.link'],
+    queryFn: () => getSetting('today.link', 'false'),
+  });
+  // Same setting as "On bookmarking → Create a symbolic link", shown here beside its folder.
+  const { data: linkData } = useQuery({
+    queryKey: ['setting', 'bookmark.symlink'],
+    queryFn: () => getSetting('bookmark.symlink', 'false'),
+  });
+  const saveLink = useMutation({
+    mutationFn: (v: boolean) => setSetting('bookmark.symlink', v ? 'true' : 'false'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', 'bookmark.symlink'] }),
+  });
+  const saveTdy = useMutation({
+    mutationFn: (v: boolean) => setSetting('today.link', v ? 'true' : 'false'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', 'today.link'] }),
+  });
+  // <dir>/<summary> → the active plan's / journal entry's Repo 1 folder (ActiveLinkScheduler). On by default.
+  const { data: activeData } = useQuery({
+    queryKey: ['setting', 'active.link'],
+    queryFn: () => getSetting('active.link', 'true'),
+  });
+  const { data: activeDirData } = useQuery({
+    queryKey: ['setting', 'active.link.dir'],
+    queryFn: () => getSetting('active.link.dir', '~/new'),
+  });
+  const [activeDir, setActiveDir] = useState<string | null>(null);
+  const saveActive = useMutation({
+    mutationFn: (v: boolean) => setSetting('active.link', v ? 'true' : 'false'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', 'active.link'] }),
+  });
+  const saveActiveDir = useMutation({
+    mutationFn: (v: string) => setSetting('active.link.dir', v.trim() || '~/new'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', 'active.link.dir'] }),
+  });
 
   const save = useMutation({
     mutationFn: () => updateRepoSettings(form),
@@ -1506,6 +1544,39 @@ function RepositoriesSection() {
           {field('repo2', 'Repo 2 — main')}
           {field('repo3', 'Repo 3 — dismissed')}
           {field('checkout', 'Checkout folder — bookmark symlinks', 'e.g. /my-home/checkout')}
+          <FormControlLabel
+            sx={{ mt: '0 !important' }}
+            control={
+              <Switch checked={linkData === 'true'} onChange={(e) => saveLink.mutate(e.target.checked)} />
+            }
+            label="Link bookmarked records into the checkout folder (off: nothing is created there)"
+          />
+          {field('today', 'Today link — path of the symlink to today’s journal folder', 'e.g. /my-home/tdy')}
+          <FormControlLabel
+            sx={{ mt: '0 !important' }}
+            control={
+              <Switch checked={tdyData === 'true'} onChange={(e) => saveTdy.mutate(e.target.checked)} />
+            }
+            label="Keep the today link (updated when you open today on the calendar; off: never created)"
+          />
+          <TextField
+            size="small"
+            label="Active-record links folder"
+            value={activeDir ?? activeDirData ?? ''}
+            onChange={(e) => setActiveDir(e.target.value)}
+            onBlur={() => {
+              if (activeDir != null && activeDir !== activeDirData) saveActiveDir.mutate(activeDir);
+            }}
+            helperText="Saved when you leave the field. ~ is your home folder."
+            inputProps={{ style: { fontFamily: 'monospace' } }}
+          />
+          <FormControlLabel
+            sx={{ mt: '0 !important' }}
+            control={
+              <Switch checked={activeData !== 'false'} onChange={(e) => saveActive.mutate(e.target.checked)} />
+            }
+            label="Link the active plan and journal entry (as on the taskbar) into that folder, named by summary — checked every minute"
+          />
           {field('explorer', 'File-explorer command', 'e.g. xdg-open or "nemo --existing-window"')}
           <Stack direction="row" spacing={2} alignItems="center">
             <Button variant="contained" onClick={() => save.mutate()} disabled={save.isPending}>

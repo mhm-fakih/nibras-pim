@@ -4,14 +4,14 @@ import { getCalendarEvents } from '../api/client';
 import { useRunningTimer } from '../hooks/useRunningTimer';
 import { setTitleMark } from '../util/documentTitle';
 import { journalCoversPastHour, localDate } from '../util/journalHour';
-import { planCoversNow } from '../util/planNow';
+import { planCoversNow, planCoversPastHour } from '../util/planNow';
 
 const POLL_MS = 60 * 1000;
 
 /**
  * The red marks before the tab title, so a glance at the tab bar says what is behind:
- *  - 🔴 no journal entry covers the past hour (looks back six hours, so a long entry ending within
- *    the hour counts);
+ *  - 🔴 neither a journal entry nor a plan covers the past hour (looks back six hours, so a long
+ *    entry ending within the hour counts; a planned hour is taken as done, no journal needed);
  *  - ⭕ no timer is running and no plan covers the current hour.
  * Checked every minute and when the tab gets focus. Renders nothing.
  */
@@ -27,20 +27,23 @@ export function TitleMarks() {
   });
   const running = useRunningTimer();
   const plans = useQuery({
-    queryKey: ['plans-today'],
+    queryKey: ['plans-hour-mark'],
     queryFn: () => {
-      const today = localDate(new Date());
-      return getCalendarEvents(today, today, 'planners');
+      const now = new Date();   // from an hour ago, so just after midnight yesterday's last plan counts
+      return getCalendarEvents(localDate(new Date(now.getTime() - 3600_000)), localDate(now), 'planners');
     },
     refetchInterval: POLL_MS,
     refetchOnWindowFocus: true,
   });
 
-  const journalBehind = journals.data ? !journalCoversPastHour(journals.data, new Date()) : false;
+  const journalBehind =
+    journals.data && plans.data
+      ? !journalCoversPastHour(journals.data, new Date()) && !planCoversPastHour(plans.data, new Date())
+      : false;
   const untracked = plans.data ? !running && !planCoversNow(plans.data, new Date()) : false;
   useEffect(() => {
     setTitleMark('journal', journalBehind);
-  }, [journalBehind, journals.dataUpdatedAt]);
+  }, [journalBehind, journals.dataUpdatedAt, plans.dataUpdatedAt]);
   useEffect(() => {
     setTitleMark('timer', untracked);
   }, [untracked, plans.dataUpdatedAt]);

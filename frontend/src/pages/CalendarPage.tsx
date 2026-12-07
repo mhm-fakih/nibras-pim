@@ -438,7 +438,7 @@ export function CalendarPage() {
                   </Typography>
                   {prefs.threeCalendars && calByDate.get(ymd(d)) && <DayDates day={calByDate.get(ymd(d))!} />}
                   {spanningEvents(events, d).map((ev) => (
-                    <Tooltip key={eventKey(ev)} title={`${ev.title} (${format(parseISO(ev.start), 'd MMM')} – ${format(parseISO(ev.end!), 'd MMM')})`}>
+                    <Tooltip key={eventKey(ev)} title={`${moduleSymbol(ev.module)} ${ev.title} (${format(parseISO(ev.start), 'd MMM')} – ${format(parseISO(ev.end!), 'd MMM')})`}>
                       <Box
                         onClick={() => {
                           if (ev.module === 'sprints') navigate('/sprints');
@@ -768,6 +768,9 @@ function EventBlock({
       title={
         <Box dir="auto">
           <Typography variant="body2" sx={{ fontWeight: 700 }}>
+            <Box component="span" title={MODULE_SYMBOL_LABEL[ev.module]} sx={{ fontFamily: 'monospace', opacity: 0.85 }}>
+              {moduleSymbol(ev.module)}
+            </Box>{' '}
             {ev.title} ({fmtTime(start, hour12)})
           </Typography>
           {ev.seriesId != null && (
@@ -921,4 +924,17 @@ function DayDates({ day }: { day: CalDay }) {
       ))}
     </Box>
   );
+}
+
+/** One letter per calendar source, shown in the event tooltips: J journal, P planner, S sprint, N local note. */
+const MODULE_SYMBOL: Record<string, string> = { journals: 'J', planners: 'P', sprints: 'S', localnotes: 'N' };
+const MODULE_SYMBOL_LABEL: Record<string, string> = {
+  journals: 'Journal',
+  planners: 'Planner',
+  sprints: 'Sprint',
+  localnotes: 'Local note',
+};
+
+function moduleSymbol(module: string): string {
+  return `[${MODULE_SYMBOL[module] ?? '?'}]`;
 }

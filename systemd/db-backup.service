@@ -1,5 +1,5 @@
 [Unit]
-Description=Nibras database backup (db_nibras2 → ~/mdd/db-backups)
+Description=Nibras database backup (db_nibras2 → ~/mdd/dbk)
 After=network.target
 
 [Service]

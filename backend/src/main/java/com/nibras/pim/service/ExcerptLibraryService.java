@@ -45,7 +45,8 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
  * introduction's opening, before the notes and indexes. A PDF or DjVu gives a 2–3 page PDF of
  * those pages (mutool / ddjvu) and their text layer when it has one (pdftotext / djvutxt); an EPUB
  * gives the text of a similar stretch; MOBI, AZW3 and CHM are converted to EPUB first (Calibre).
- * Samples are made in batches, in the background, from books not sampled yet, picked at random.
+ * Samples are made in batches, in the background, from books not sampled yet: half from the most
+ * recently added, newest first, the rest picked at random among the older ones.
  */
 @Service
 public class ExcerptLibraryService {
@@ -179,25 +180,39 @@ public class ExcerptLibraryService {
         int made = 0, tried = 0, failed = 0;
         try {
             long type = ebkType();
-            List<Map<String, Object>> books = jdbc.queryForList("""
+            // Half the batch from the most recently added unsampled books, newest first; the rest
+            // at random from the older ones. A recent book with no usable file doesn't use up a
+            // slot: the first half keeps going down the list until it has its share.
+            int recentShare = (n + 1) / 2;
+            String unsampled = """
                     select b.id, coalesce(nullif(b.title, ''), nullif(b.legacy_title, ''), b.short_file_name) title
                     from book b
                     where b.type_id = ? and b.deleted_on is null
                       and not exists (select 1 from book_sample s where s.book_id = b.id)
-                    order by rand() limit ?""", type, n * 8);
-            for (Map<String, Object> b : books) {
-                if (made >= n) break;
-                long id = ((Number) b.get("id")).longValue();
-                String title = b.get("title") == null ? "Resource " + id : b.get("title").toString();
-                tried++;
-                job = new Job(true, n, made, tried, failed, title, job.started(), null, List.copyOf(tail(lines)));
-                String outcome = sampleBook(id);
-                if (outcome == null) {
-                    made++;
-                    lines.add("✓ " + title);
-                } else {
-                    failed++;
-                    lines.add("· " + title + " — " + outcome);
+                    """;
+            List<Map<String, Object>> recent = jdbc.queryForList(
+                    unsampled + " order by b.date_created desc, b.id desc limit ?", type, recentShare * 8);
+            List<Map<String, Object>> older = jdbc.queryForList(
+                    unsampled + " order by rand() limit ?", type, n * 8 + recentShare * 8);
+            java.util.Set<Long> seen = new java.util.HashSet<>();
+            for (int phase = 0; phase < 2; phase++) {
+                int goal = phase == 0 ? recentShare : n;
+                for (Map<String, Object> b : phase == 0 ? recent : older) {
+                    if (made >= goal) break;
+                    long id = ((Number) b.get("id")).longValue();
+                    if (!seen.add(id)) continue;   // a recent one already tried turns up in the random list
+                    String title = (b.get("title") == null ? "Resource " + id : b.get("title").toString());
+                    tried++;
+                    job = new Job(true, n, made, tried, failed, title, job.started(), null, List.copyOf(tail(lines)));
+                    String outcome = sampleBook(id);
+                    String tag = phase == 0 ? "recent" : "random";
+                    if (outcome == null) {
+                        made++;
+                        lines.add("✓ " + title + " (" + tag + ")");
+                    } else {
+                        failed++;
+                        lines.add("· " + title + " — " + outcome);
+                    }
                 }
             }
             if (made < n) lines.add("Only " + made + " of " + n + ": no more books with a usable file among those tried.");

@@ -85,7 +85,7 @@ export function StatusBar() {
         <Typography variant="caption" sx={{ fontSize: 11, color: 'error.main', fontWeight: 600, mr: 2 }} noWrap>
           {marks.journal && (
             <MuiLink component={RouterLink} to="/calendar" color="inherit" underline="hover" sx={{ mr: 2 }}>
-              {JOURNAL_MARK} Nothing journaled in the past hour
+              {JOURNAL_MARK} Nothing journaled or planned in the past hour
             </MuiLink>
           )}
           {marks.timer && (

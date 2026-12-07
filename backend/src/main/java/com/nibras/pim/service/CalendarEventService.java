@@ -60,6 +60,9 @@ public class CalendarEventService {
                 if (wanted != null && !wanted.equals(lower(typeName))) {
                     continue;
                 }
+                if (j.isDateOnly()) {
+                    continue;   // a date with no time has no hour to sit in
+                }
                 LocalDateTime start = j.getStartDate() != null ? j.getStartDate() : j.getDateCreated();
                 Long typeId = j.getType() == null ? null : j.getType().getId();
                 String typeStyle = j.getType() == null ? null : j.getType().getStyle();

@@ -72,6 +72,16 @@ public class JournalDayService {
      */
     @Transactional
     public BoardAppend appendToDayJournal(String code, String typeName, String titlePrefix, LocalDate day, String entry) {
+        return appendToDayJournal(code, typeName, titlePrefix, day, entry, false);
+    }
+
+    /**
+     * As above; {@code dateOnly} creates the entry at 00:00 with no end — a date without a time,
+     * which the calendar leaves out of its hours ({@link Journal#isDateOnly()}).
+     */
+    @Transactional
+    public BoardAppend appendToDayJournal(String code, String typeName, String titlePrefix, LocalDate day, String entry,
+                                          boolean dateOnly) {
         boolean typeCreated = false;
         JournalType type = journalTypes.findFirstByCode(code).orElse(null);
         if (type == null) {
@@ -85,7 +95,8 @@ public class JournalDayService {
         if (created) {
             j = new Journal();
             j.setType(type);
-            j.setStartDate(day.atTime(12, 0));         // noon, as the day's smm: unambiguously on the day
+            // noon, as the day's smm: unambiguously on the day — or the bare date
+            j.setStartDate(dateOnly ? day.atStartOfDay() : day.atTime(12, 0));
             j.setSummary(titlePrefix + " " + day.format(DMY));
             j.setBookmarked(false);
             j.setDescription(entry);
@@ -97,6 +108,36 @@ public class JournalDayService {
         j = journals.saveAndFlush(j);
         journalService.reindexRecord(j.getId());
         return new BoardAppend(j.getId(), j.getSummary(), created, typeCreated);
+    }
+
+    /**
+     * Moves every journal of type {@code fromCode} to type {@code toCode} (created as {@code toName} if
+     * missing), as date-only entries, their titles' {@code fromPrefix} becoming {@code toPrefix}.
+     * Returns how many moved; 0 once done, so it is cheap to call on every run.
+     */
+    @Transactional
+    public int moveDayJournals(String fromCode, String toCode, String toName, String fromPrefix, String toPrefix) {
+        List<Journal> old = journals.findOfTypeOnDay(fromCode, LocalDateTime.of(1900, 1, 1, 0, 0),
+                LocalDateTime.of(3000, 1, 1, 0, 0));
+        if (old.isEmpty()) {
+            return 0;
+        }
+        JournalType to = journalTypes.findFirstByCode(toCode).orElse(null);
+        if (to == null) {
+            lookups.create("journal_type", toName, toCode);
+            to = journalTypes.findFirstByCode(toCode).orElseThrow();
+        }
+        for (Journal j : old) {
+            j.setType(to);
+            j.setStartDate(j.getStartDate().toLocalDate().atStartOfDay());
+            j.setEndDate(null);
+            if (j.getSummary() != null && j.getSummary().startsWith(fromPrefix)) {
+                j.setSummary(toPrefix + j.getSummary().substring(fromPrefix.length()));
+            }
+            journals.saveAndFlush(j);
+            journalService.reindexRecord(j.getId());
+        }
+        return old.size();
     }
 
     /** The text of the day's journal of type {@code code}, or "" when there is none. */

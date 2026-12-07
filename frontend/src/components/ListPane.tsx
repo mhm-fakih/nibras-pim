@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ReadMark } from './ReadMark';
 import { useSearchParams } from 'react-router-dom';
 import { linkProps } from '../util/links';
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -561,6 +562,7 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
                         sx={{ height: 18, fontSize: 11, maxWidth: 220 }}
                       />
                     )}
+                    <ReadMark record={it} size={14} />
                     {it.status && (
                       <Chip
                         component="span"

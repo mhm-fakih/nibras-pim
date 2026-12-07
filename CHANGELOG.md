@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased
+
+- **Excerpt library — Make more:** half the batch now comes from the most recently added ebk
+  books (newest first), the rest at random from the older ones; the log marks each (recent/random).
+
+- **YouTube download → Resource:** choose **Local note** (as before) or **Resource** with a resource
+  type (default `tlk`); a Resource download is imported as soon as it finishes, media in its Repo 1
+  folder, with **Open** on the download.
+
+- **Active-record links:** every minute the server keeps `~/new/<summary>` symlinks to the Repo 1
+  folders of the plan and the journal entry active now (as on the taskbar), so files can be dropped
+  straight in. Settings → Repositories: on/off (on by default) and the folder.
+
+- **Covers on cards and the Diary:** a record's `cover.<ext>` (in its repo-1 folder, any module —
+  e.g. a journal's `J/<id>/cover.jpg`) now also shows as a thumbnail on record cards (search
+  results, Kanban, dashboards, Quick Note) and beside the day's title on the Diary page; lists and
+  the detail pane already showed it.
+
+- **Import files / folders by name:** the scan skips hidden entries (dot names) and the names in
+  a new **Ignore** field (setting `import.files-ignore`, default `knotes, knotes-ai, vcn, gPodder`).
+
+- **Journal reminder relaxed:** a plan over the past hour now counts like a journal entry, since a
+  planned hour is usually a done hour. It clears the 🔴 tab mark ("Nothing journaled or planned in
+  the past hour") and satisfies the journal half of the desktop journal-nudge.sh notification.
+
+- **Calendar tooltips:** each entry's tooltip starts with its source: [J] journal, [P] planner,
+  [S] sprint, [N] local note.
+- **Phone — Open folder on server records:** an expanded record on the module pages (resources,
+  tasks, notes…) has **Open folder**, also in its ⋮ menu. It opens the record's folder (the
+  phone's synced copy of repository 1) in the default file manager.
+- **Resources — Read button:** one click sets the status to Read, ticks Read and stamps Read on
+  with the current date and time. A green arrow sits before a Read status chip (detail, list,
+  cards, reading page); hover it for the date and time.
+- **`~/tdy` and checkout links: switches beside their folders, both off by default.** Settings →
+  Repositories now has the today-link path (default `~/tdy`) and a switch for it, and a switch for
+  the checkout-folder links (the same as On bookmarking → Create a symbolic link). Opening today on
+  the calendar used to swap `~/tdy` every time. Tests no longer write into the real `~/checkout`
+  and `~/rps1`.
+- **Browser journal → type Web, date only:** the day's Firefox log is a journal of type **Web**
+  (existing type `web`), dated with no time ("Web dd-MM-yyyy"), so it stays off the calendar. The
+  days already written as "Browser" (type `ffj`, at noon) are moved over on the next run.
+- **Calendar:** a journal with a date and no time (00:00 sharp, no end) is no longer drawn in the
+  hours at midnight — day summaries imported without a time included.
+- **Phone — Work inbox widget:** the list is fetched again after something is sent (no ⏳ left)
+  and on every sync, so captures made on the web show up without opening the Work inbox screen.
+
 ## 2026-12-06 — 1.3.5 "Serenity"
 
 - **YouTube download — video size:** the page (also on a phone's browser) has a **Video size**

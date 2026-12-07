@@ -60,22 +60,31 @@ public class MediaCaptureService {
     public enum Status { QUEUED, RUNNING, DONE, FAILED }
 
     /** maxHeight: the video's size cap (480 = the best at or under 480p); null or 0 = the best there is. */
+    /** resourceTypeId: when set, the finished note is imported straight away as a Resource record of
+     *  that type (media and all, into its Repo 1 folder); null keeps it as a local note. */
     public record Request(List<String> links, Mode mode, boolean subtitles, boolean embedSubtitles,
-                          boolean voice, String text, Integer maxHeight) {
+                          boolean voice, String text, Integer maxHeight, Long resourceTypeId) {
         public Request(List<String> links, Mode mode, boolean subtitles, boolean embedSubtitles,
                        boolean voice, String text) {
-            this(links, mode, subtitles, embedSubtitles, voice, text, null);
+            this(links, mode, subtitles, embedSubtitles, voice, text, null, null);
+        }
+        public Request(List<String> links, Mode mode, boolean subtitles, boolean embedSubtitles,
+                       boolean voice, String text, Integer maxHeight) {
+            this(links, mode, subtitles, embedSubtitles, voice, text, maxHeight, null);
         }
     }
 
     /** What is kept on disk for one download (its log is a file beside it). */
     public record Saved(String id, Instant started, Instant finished, Status status, Request request,
-                        List<String> links, String note, boolean interrupted) {
+                        List<String> links, String note, boolean interrupted,
+                        String recordModule, Long recordId, String recordTitle, String importError) {
     }
 
     public record Job(String id, Instant started, Instant finished, Status status, List<String> links,
                       Mode mode, boolean subtitles, Integer maxHeight, String note, String noteDir, String noteFile,
-                      boolean interrupted, List<String> log) {
+                      boolean interrupted, List<String> log,
+                      /* the Resource record it was imported as, when asked for (else null) */
+                      String recordModule, Long recordId, String recordTitle, String importError) {
     }
 
     private static final class Run {
@@ -88,6 +97,10 @@ public class MediaCaptureService {
         volatile String note;
         volatile Process process;
         volatile boolean interrupted;
+        volatile String recordModule;
+        volatile Long recordId;
+        volatile String recordTitle;
+        volatile String importError;
         Path logFile;
 
         Run(Request req, List<String> links) {
@@ -108,9 +121,13 @@ public class MediaCaptureService {
     @Value("${nibras.capture.dir:}")
     private String configuredDir = "";
 
-    public MediaCaptureService(SettingService settings, ObjectMapper json) {
+    private final org.springframework.beans.factory.ObjectProvider<NoteImportService> noteImport;
+
+    public MediaCaptureService(SettingService settings, ObjectMapper json,
+                               org.springframework.beans.factory.ObjectProvider<NoteImportService> noteImport) {
         this.settings = settings;
         this.json = json;
+        this.noteImport = noteImport;
     }
 
     private static Path store() {
@@ -133,6 +150,10 @@ public class MediaCaptureService {
                 r.logFile = store().resolve(sv.id() + ".log");
                 r.status = sv.status();
                 r.interrupted = sv.interrupted();
+                r.recordModule = sv.recordModule();
+                r.recordId = sv.recordId();
+                r.recordTitle = sv.recordTitle();
+                r.importError = sv.importError();
                 if (r.status == Status.RUNNING || r.status == Status.QUEUED) {
                     r.status = Status.FAILED;
                     r.interrupted = true;
@@ -152,7 +173,8 @@ public class MediaCaptureService {
         try {
             Files.createDirectories(store());
             List<Saved> out = new ArrayList<>();
-            for (Run r : jobs.values()) out.add(new Saved(r.id, r.started, r.finished, r.status, r.req, r.links, r.note, r.interrupted));
+            for (Run r : jobs.values()) out.add(new Saved(r.id, r.started, r.finished, r.status, r.req, r.links, r.note, r.interrupted,
+                    r.recordModule, r.recordId, r.recordTitle, r.importError));
             Path tmp = store().resolve("jobs.json.tmp");
             json.writeValue(tmp.toFile(), out);
             Files.move(tmp, store().resolve("jobs.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
@@ -276,6 +298,7 @@ public class MediaCaptureService {
                 if (m.find()) run.note = m.group(1);
             }
             run.status = ended && run.note != null ? Status.DONE : Status.FAILED;
+            if (run.status == Status.DONE && run.req.resourceTypeId() != null) importAsResource(run);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             run.status = Status.FAILED;
@@ -321,7 +344,25 @@ public class MediaCaptureService {
         List<String> all = lines(r);
         List<String> tail = all.size() > LOG_TAIL ? all.subList(all.size() - LOG_TAIL, all.size()) : all;
         return new Job(r.id, r.started, r.finished, r.status, r.links, r.req.mode() == null ? Mode.BOTH : r.req.mode(),
-                r.req.subtitles(), r.req.maxHeight(), r.note, noteDir, noteFile, r.interrupted, tail);
+                r.req.subtitles(), r.req.maxHeight(), r.note, noteDir, noteFile, r.interrupted, tail,
+                r.recordModule, r.recordId, r.recordTitle, r.importError);
+    }
+
+    /** The finished note into a Resource record of the asked type; a failure leaves the note for a manual import. */
+    private void importAsResource(Run run) {
+        try {
+            Path note = Paths.get(run.note);
+            NoteImportService.CreatedRecord rec = noteImport.getObject()
+                    .importOne(note.getFileName().toString(), note.getParent().toString(), run.req.resourceTypeId());
+            run.recordModule = rec.module();
+            run.recordId = rec.id();
+            run.recordTitle = rec.displayTitle();
+            append(run, "Imported as a resource: " + rec.displayTitle() + " (#" + rec.id() + ")");
+        } catch (RuntimeException e) {
+            run.importError = e.getMessage();
+            append(run, "Could not import as a resource (the local note is kept): " + e.getMessage());
+            log.warn("media capture: import of {} failed", run.note, e);
+        }
     }
 
     /**

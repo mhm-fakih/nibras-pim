@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
 
 /**
  * The browser journal: every hour, the pages visited in Firefox since the last run are appended to
- * the day's journal of type {@value #TYPE_CODE} ("Browser dd-MM-yyyy"), under a time-range stamp,
+ * the day's journal of type {@value #TYPE_CODE} ("Web dd-MM-yyyy", a date with no time, so not on the calendar), under a time-range stamp,
  * one line per page — and the indicator {@value #INDICATOR_CODE} gets the day's count of distinct
  * sites (domains) in that journal.
  *
@@ -66,7 +66,11 @@ public class BrowserJournalService {
     public static final String LAST = "browserJournal.lastVisit";
     public static final String DEFAULT_EXCLUDE = "perplexity.ai, claude, localhost, 127.0.0.1";
 
-    public static final String TYPE_CODE = "ffj";
+    /** The journal type of the day's browser log: Web, date only (off the calendar's hours). */
+    public static final String TYPE_CODE = "web";
+    public static final String TYPE_NAME = "Web";
+    /** Where the first days went (type "Browser", at noon) before Web; moved on the next run. */
+    static final String OLD_TYPE_CODE = "ffj";
     public static final String INDICATOR_CODE = "sites-visited";
 
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
@@ -139,6 +143,10 @@ public class BrowserJournalService {
         if (places == null) {
             throw new IllegalStateException("No Firefox profile found — set " + PROFILE + " to the profile folder.");
         }
+        int moved = days.moveDayJournals(OLD_TYPE_CODE, TYPE_CODE, TYPE_NAME, "Browser ", TYPE_NAME + " ");
+        if (moved > 0) {
+            log.info("BrowserJournal: {} earlier day(s) moved to type {} (date only)", moved, TYPE_NAME);
+        }
         long now = System.currentTimeMillis() * 1000;
         long since = lastVisit();
         if (since <= 0) {
@@ -161,7 +169,7 @@ public class BrowserJournalService {
         for (Map.Entry<LocalDate, List<Visit>> e : byDay.entrySet()) {
             String block = block(e.getValue());
             pages += (int) block.lines().filter(l -> l.startsWith("- ")).count();
-            days.appendToDayJournal(TYPE_CODE, "Browser", "Browser", e.getKey(), block);
+            days.appendToDayJournal(TYPE_CODE, TYPE_NAME, TYPE_NAME, e.getKey(), block, true);
             int n = countSites(days.dayJournalText(TYPE_CODE, e.getKey()));
             recordSites(e.getKey(), n);
             sites.put(e.getKey(), n);
@@ -257,7 +265,7 @@ public class BrowserJournalService {
             Indicator i = new Indicator();
             i.setCode(INDICATOR_CODE);
             i.setName("Sites visited");
-            i.setDescription("Distinct sites (domains) visited in Firefox in the day, from the day's Browser"
+            i.setDescription("Distinct sites (domains) visited in Firefox in the day, from the day's Web"
                     + " journal; updated every hour by the browser journal.");
             i.setFrequency("d");
             i.setScale("count");

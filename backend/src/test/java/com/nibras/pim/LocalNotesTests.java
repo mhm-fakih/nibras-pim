@@ -44,9 +44,14 @@ class LocalNotesTests extends AuthTestSupport {
     private Path folder;
     private String previousDir;
     private String previousBank;
+    private String previousRepo1;
 
     @BeforeEach
     void pointAtATempFolder() throws IOException {
+        // Repo 1 too: a journal note makes its day's journal folder + week link there, and the
+        // default is the real ~/rps1.
+        previousRepo1 = settings.get("repo1.path", "");
+        settings.set("repo1.path", Files.createTempDirectory("nbr-local-notes-rps1").toString());
         previousDir = settings.get(NoteImportService.DIR_KEY, "");
         previousBank = settings.get(LocalNotesService.BANK_KEY, "");
         courses = courseRepo.findAll();
@@ -89,6 +94,7 @@ class LocalNotesTests extends AuthTestSupport {
     void putTheSettingsBack() {
         settings.set(NoteImportService.DIR_KEY, previousDir);
         settings.set(LocalNotesService.BANK_KEY, previousBank);
+        settings.set("repo1.path", previousRepo1);
     }
 
     private void write(String name, String body) throws IOException {

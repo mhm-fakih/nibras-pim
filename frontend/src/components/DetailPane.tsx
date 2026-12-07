@@ -33,6 +33,8 @@ import UrgentOutlineIcon from '@mui/icons-material/ErrorOutline';
 import CheckCircle from '@mui/icons-material/CheckCircle';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import OpenInFull from '@mui/icons-material/OpenInFull';
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import { READ_STATUS_CODE, ReadMark, readOnLabel } from './ReadMark';
 import {
   BASE,
   addTagToRecord,
@@ -49,6 +51,7 @@ import {
   openRecordFolder,
   removeTagFromRecord,
   updateEntity,
+  getLookups,
   EntityRecord,
   TagRef,
   errorDetail,
@@ -179,6 +182,29 @@ export function DetailPane({ config, id, onEdit, onDeleted }: Props) {
     },
   });
 
+  // Resources: one click sets the status to "Read" (code 'read'), ticks Read and stamps readOn
+  // with the current date and time. The status id comes from the module's own lookups.
+  const { data: resourceLookups } = useQuery({
+    queryKey: ['lookups', 'resources'],
+    queryFn: () => getLookups('resources'),
+    enabled: config.key === 'resources',
+  });
+  const readStatus = resourceLookups?.statuses?.find((s) => s.code === READ_STATUS_CODE);
+  const markRead = useMutation({
+    mutationFn: () =>
+      updateEntity(config.key, id, {
+        ...record,
+        statusId: readStatus!.id,
+        status: readStatus,
+        isRead: true,
+        readOn: toLocalIso(new Date()),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['record', config.key, id] });
+      qc.invalidateQueries({ queryKey: ['list', config.key] });
+    },
+  });
+
   if (isLoading || !record) {
     return (
       <Box sx={{ p: 6, textAlign: 'center' }}>
@@ -241,6 +267,28 @@ export function DetailPane({ config, id, onEdit, onDeleted }: Props) {
             </span>
           </Tooltip>
         )}
+        {config.key === 'resources' && readStatus && (
+          <Tooltip
+            title={
+              record.status?.code === READ_STATUS_CODE
+                ? `${readOnLabel(record.readOn)} — click to mark read now`
+                : 'Mark as read (status Read, read on now)'
+            }
+          >
+            <span>
+              <Button
+                size="small"
+                variant="outlined"
+                color="success"
+                startIcon={<ArrowForward />}
+                disabled={!canWriteContent || markRead.isPending}
+                onClick={() => markRead.mutate()}
+              >
+                Read
+              </Button>
+            </span>
+          </Tooltip>
+        )}
         {canWriteContent && config.key === 'tasks' && <TaskTimeTracker taskId={id} />}
         {canWriteContent && config.key === 'tasks' && record.goal && (
           <SubtaskButton taskId={id} />
@@ -287,6 +335,7 @@ export function DetailPane({ config, id, onEdit, onDeleted }: Props) {
             }${record.fixedSchedule ? ' (fixed)' : ''}`}
           />
         )}
+        <ReadMark record={record} size={18} />
         {record.status && (
           <Chip size="small" label={record.status.name} sx={lookupStyle(record.status)} />
         )}
@@ -1064,4 +1113,10 @@ export function FieldView({
       {body}
     </Box>
   );
+}
+
+/** A Date as the server's LocalDateTime: local wall-clock time, no zone (2026-12-07T09:45:00). */
+function toLocalIso(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }

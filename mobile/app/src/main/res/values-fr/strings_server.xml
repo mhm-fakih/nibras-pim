@@ -94,6 +94,7 @@
     <string name="server_browser_files_count">Fichiers (%1$d)</string>
     <string name="server_browser_notes_count">Notes (%1$d)</string>
     <string name="server_browser_mark_unread">Marquer comme non lu</string>
+    <string name="server_browser_open_folder">Ouvrir le dossier</string>
     <string name="server_browser_add_note_hint">Ajouter une note à cette fiche…</string>
     <string name="server_browser_send_note">Envoyer la note</string>
     <string name="server_browser_fulltext_hint">Texte intégral — touchez une phrase pour la surligner</string>

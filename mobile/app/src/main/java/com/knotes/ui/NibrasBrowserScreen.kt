@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.UnfoldLess
@@ -754,11 +755,23 @@ private fun NibrasRow(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onMarkUnread) { Text(stringResource(R.string.server_browser_mark_unread)) }
+                // The record's own folder (the phone's synced copy of repository 1), in the default
+                // file manager — the same resolution the file list above uses (recordDir).
+                TextButton(onClick = { openFolder(context, recordDir(folders, record)) }) {
+                    Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.server_browser_open_folder))
+                }
                 Spacer(Modifier.weight(1f))
                 Box {
                     IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.server_more)) }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.server_browser_mark_unread)) }, onClick = { menuOpen = false; onMarkUnread() })
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.server_browser_open_folder)) },
+                            leadingIcon = { Icon(Icons.Filled.FolderOpen, contentDescription = null) },
+                            onClick = { menuOpen = false; openFolder(context, recordDir(folders, record)) },
+                        )
                     }
                 }
             }

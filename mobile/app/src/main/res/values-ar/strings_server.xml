@@ -94,6 +94,7 @@
     <string name="server_browser_files_count">الملفات (%1$d)</string>
     <string name="server_browser_notes_count">الملاحظات (%1$d)</string>
     <string name="server_browser_mark_unread">تعليم كغير مقروء</string>
+    <string name="server_browser_open_folder">فتح المجلد</string>
     <string name="server_browser_add_note_hint">أضف ملاحظة إلى هذا السجل…</string>
     <string name="server_browser_send_note">إرسال الملاحظة</string>
     <string name="server_browser_fulltext_hint">النص الكامل — اضغط على جملة لتمييزها</string>

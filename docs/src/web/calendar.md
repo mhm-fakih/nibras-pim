@@ -25,7 +25,8 @@ day across your enabled modules.
 ## The Calendar page
 
 Open **Calendar** from the sidebar (or press **g c**). It shows a week (or a day) of **Journal** and
-**Planner** entries, plus your **sprints**, on a time grid.
+**Planner** entries, plus your **sprints**, on a time grid. A journal with a date and no time (00:00
+sharp and no end, such as the browser's daily **Web** log) has no hour to sit in and is not shown.
 
 ### Moving around
 

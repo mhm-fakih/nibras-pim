@@ -16,7 +16,8 @@ when you click it.
 **App name** is the name shown at the top of the sidebar and in the browser tab (default
 *Nibras*). In the main app the tab reads *app name · page* (for example *Nibras · Resources*).
 It starts with a red dot 🔴 while no journal entry covers the past hour: one that ends within the
-last hour, or with no end time and started within it — and with ⭕ while no timer runs and no plan
+last hour, or with no end time and started within it. A plan over the past hour also clears it: planned
+work is taken as done, so it needs no journal entry repeating it. It starts with ⭕ while no timer runs and no plan
 covers the current hour.
 
 ## Session
@@ -106,6 +107,17 @@ The folders on the server where record files live:
 
 - **Repo 1 — sandbox / portable**, **Repo 2 — main**, **Repo 3 — dismissed**.
 - **Checkout folder — bookmark symlinks** — where links to bookmarked records' folders go.
+- **Link bookmarked records into the checkout folder** — off by default; the same switch as **On
+  bookmarking → Create a symbolic link**. Off, nothing is created in the checkout folder.
+- **Today link** — where the link to today's journal folder goes (default `~/tdy`), with **Keep the
+  today link** beneath it, off by default. On, opening today on the calendar points the link at that
+  day's journal folder in Repo 1. The switches save at once; the path saves with **Save**.
+- **Active-record links folder** (default `~/new`) and **Link the active plan and journal entry**,
+  on by default — every minute the server keeps a link there to the Repo 1 folder of the plan and the
+  journal entry active now (the ones the taskbar shows), named by their summary, so you can drop
+  files straight into the record. A repeating plan links its series' folder. When the active
+  record changes, the old link is removed (only links it made, never your own files). The folder
+  saves when you leave the field.
 - **File-explorer command** — the program the **Repo** buttons launch on the server's desktop.
 
 Click **Save**. These are paths on the server machine, so they are normally set once by whoever
@@ -121,7 +133,7 @@ your courses don't yet carry **Note tags**.
 ## Browser journal { #browser-journal }
 
 Every hour, the pages visited in Firefox since the last run are added to the day's journal of type
-**Browser** (*Browser dd-MM-yyyy*), under the time range they span — one line per page, with its time,
+**Web** (*Web dd-MM-yyyy*) — a date with no time, so it stays off the calendar — under the time range they span — one line per page, with its time,
 title and link, a page opened again in the same hour listed once. The indicator **Sites visited** keeps
 the day's count of distinct sites (domains), updated each run.
 

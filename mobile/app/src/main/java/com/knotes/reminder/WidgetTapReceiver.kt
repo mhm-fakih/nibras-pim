@@ -51,11 +51,6 @@ class WidgetTapReceiver : BroadcastReceiver() {
             Widgets.refreshAll(app)
             if (sync) {
                 runCatching { SyncCenter.syncNow(app) }
-                // The work inbox's list is the server's; syncNow only sends what was added here.
-                runCatching {
-                    val base = com.knotes.SettingsStore(app).value.nibrasBaseUrl
-                    if (base.isNotBlank()) com.knotes.nibras.WorkInbox.refresh(app, base)
-                }
                 Widgets.refreshAll(app)
             }
             result.finish()

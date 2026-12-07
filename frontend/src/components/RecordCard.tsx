@@ -1,9 +1,11 @@
 import { Box, Card, Chip, Stack, Typography } from '@mui/material';
+import { ReadMark } from './ReadMark';
 import Star from '@mui/icons-material/Star';
 import type { SxProps, Theme } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { linkProps } from '../util/links';
-import { EntityRecord } from '../api/client';
+import { EntityRecord, coverUrl } from '../api/client';
+import { AuthImage } from './AuthImage';
 import { useModules } from '../hooks/useModules';
 import { ModuleBar } from './ModuleBar';
 import { statusStyle } from './statusStyle';
@@ -84,6 +86,12 @@ export function RecordCard({
       }}
     >
       <ModuleBar code={meta?.code} color={meta?.color} title={module} />
+      {record.hasCover && record.id != null && (
+        <AuthImage
+          url={coverUrl(module, record.id)}
+          sx={{ width: dense ? 32 : 48, height: dense ? 32 : 48, objectFit: 'cover', borderRadius: 0.5, flexShrink: 0 }}
+        />
+      )}
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: preview ? 0.5 : dense ? 0.75 : 0 }}>
           <Typography
@@ -119,6 +127,7 @@ export function RecordCard({
         )}
 
         <Stack direction="row" spacing={dense ? 0.75 : 0.5} flexWrap="wrap" useFlexGap>
+          <ReadMark record={record} size={dense ? 14 : 16} />
           {record.status && (
             <Chip size="small" label={record.status.name} sx={{ ...chipSx, ...statusStyle(record.status) }} />
           )}

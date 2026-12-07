@@ -28,7 +28,8 @@ public class SettingController {
         this.repos = repos;
     }
 
-    public record RepoSettings(String repo1, String repo2, String repo3, String checkout, String explorer) {
+    public record RepoSettings(String repo1, String repo2, String repo3, String checkout, String explorer,
+                               String today) {
     }
 
     /** Current repo roots + checkout folder + explorer command (resolved defaults shown when unset). */
@@ -39,7 +40,8 @@ public class SettingController {
                 repos.repoRoot(2).toString(),
                 repos.repoRoot(3).toString(),
                 repos.checkoutRoot().toString(),
-                settings.get("explorer.cmd", "xdg-open"));
+                settings.get("explorer.cmd", "xdg-open"),
+                repos.todayLink().toString());
     }
 
     /** Generic single-key access (e.g. {@code export.open}), returning the value or a supplied default. */
@@ -92,6 +94,9 @@ public class SettingController {
         }
         if (in.explorer() != null) {
             settings.set("explorer.cmd", in.explorer().trim());
+        }
+        if (in.today() != null && !in.today().isBlank()) {
+            settings.set("today.path", in.today().trim());
         }
         return getRepos();
     }

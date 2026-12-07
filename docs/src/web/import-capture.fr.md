@@ -54,11 +54,14 @@ identifiants ou liens YouTube (les autres sites lus par yt-dlp marchent aussi), 
   les sous-titres automatiques, débarrassés de leurs lignes répétées ; **Inside the video** (dans la vidéo) les
   intègre aussi au MP4.
 - Un **texte de note** facultatif ; vide, c'est le titre de la vidéo.
+- **Local note** (note locale) ou **Resource** (ressource) : la destination. **Resource** importe la note terminée
+  aussitôt comme ressource du **Resource type** choisi (par défaut `tlk`), les médias dans son dossier Repo 1, et le
+  téléchargement affiche **Open « titre »**. Les deux choix sont mémorisés dans le navigateur.
 
 **Download** (Télécharger) le lance en arrière-plan ; la page en montre l'avancement et le journal, et **Stop**
 l'arrête. **Recent downloads** (téléchargements récents) liste les 50 derniers avec leur journal, conservés après un
 redémarrage du serveur ; celui qu'un redémarrage a coupé apparaît comme *interrupted* (interrompu), et tout échec
-propose **Retry** (Réessayer). Une fois terminé, le chemin de la note s'affiche avec **Import as a record** (Importer comme fiche), qui
+propose **Retry** (Réessayer). Une fois terminé en note locale, le chemin de la note s'affiche avec **Import as a record** (Importer comme fiche), qui
 l'importe aussitôt (une note **R** a toujours besoin de son type de ressource — passez par **Import notes** pour le
 choisir). Le dossier des outils est le réglage `capture.dir` (par défaut `~/prj/nibras-pkm/capture`).
 
@@ -192,6 +195,10 @@ fonctionne ainsi :
    comme une [commande par lot](batch-commands.md) — par exemple `t ?done Final report.pdf`.
 2. Saisissez le **Drop folder** (Dossier de dépôt, mémorisé pour la prochaine fois) et choisissez le
    **Default module** (Module par défaut) pour les noms qui ne commencent pas par un code de module.
+   **Ignore** (Ignorer) liste les noms que l'analyse saute, séparés par des virgules (par défaut
+   `knotes, knotes-ai, vcn, gPodder` ; sans tenir compte de la casse) ; les éléments cachés (nom
+   commençant par un point) sont toujours sautés. La liste est enregistrée en quittant le champ ou à
+   l'analyse.
 3. Cliquez sur **Scan / preview** (Analyser / aperçu). Chaque élément indique ce qu'il va créer
    (**Create ‹module›: “titre”**), ce qu'il va lui arriver et le dossier où il ira — ou pourquoi il ne
    peut pas être importé. Ce dossier suit la disposition réelle du module dans le dépôt 1, par type et

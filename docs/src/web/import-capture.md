@@ -53,10 +53,13 @@ on the server, when the capture tools are set up there. Paste one or more YouTub
   the automatic ones, cleaned of their repeated lines; **Inside the video** also embeds them in the
   MP4.
 - An optional **note text**; empty uses the video's title.
+- **Local note** or **Resource**: where it ends up. **Resource** imports the finished note at once as
+  a Resource of the chosen **Resource type** (default `tlk`), the media in its Repo 1 folder, and the
+  download shows **Open “title”**. Both choices are remembered in the browser.
 
 **Download** starts it in the background; the page shows its progress and log, and **Stop** ends
 it. **Recent downloads** lists the last 50 with their logs, kept across server restarts; one a
-restart cut short shows as *interrupted*, and any failed one has **Retry**. When it is done, the note's path is shown with **Import as a record**, which imports it at once
+restart cut short shows as *interrupted*, and any failed one has **Retry**. When it is done as a local note, the note's path is shown with **Import as a record**, which imports it at once
 (an **R** note still needs its resource type — use **Import notes** to set one). The tools' folder
 is the setting `capture.dir` (default `~/prj/nibras-pkm/capture`).
 
@@ -172,7 +175,9 @@ name**, works like this:
 1. Put files or folders in a **drop folder** on the server and name each one as a
    [batch command](batch-commands.md) — for example `t ?done Final report.pdf`.
 2. Enter the **Drop folder** (remembered for next time) and choose the **Default module** for names
-   that don't start with a module code.
+   that don't start with a module code. **Ignore** lists names the scan skips, comma-separated
+   (default `knotes, knotes-ai, vcn, gPodder`; case doesn't matter); hidden entries (names starting
+   with a dot) are always skipped. It is saved when you leave the field or scan.
 3. Click **Scan / preview**. Each item shows what it will create (**Create ‹module›: “title”**),
    what will happen to it, and the folder it will go to — or why it can't be imported. The folder
    is the module's real layout in repository 1, by type and by hundreds of IDs as set in

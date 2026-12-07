@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { ReadMark } from '../components/ReadMark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Box,
@@ -102,6 +103,7 @@ export function RecordReadPage() {
 
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
         <Chip size="small" variant="outlined" label={`${config.label} · ID ${record.id}`} sx={{ fontFamily: 'monospace' }} />
+        <ReadMark record={record} />
         {record.status && <Chip size="small" label={record.status.name} sx={lookupStyle(record.status)} />}
         {record.type && <Chip size="small" label={record.type.name} sx={lookupStyle(record.type)} />}
         {record.context && <Chip size="small" label={record.context.name} sx={lookupStyle(record.context)} />}
