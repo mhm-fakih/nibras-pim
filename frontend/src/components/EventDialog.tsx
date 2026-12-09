@@ -163,12 +163,21 @@ export function EventDialog({ open, start, end, onClose, onCreated }: Props) {
               <MenuItem value="planners">Planner</MenuItem>
               <MenuItem value="journals">Journal</MenuItem>
             </TextField>
+            {/* Pre-set to the module's default type on every new form; still changeable here. */}
             <TextField
               select
               label="Type"
               size="small"
               value={typeId ?? ''}
               onChange={(e) => setTypeId(e.target.value === '' ? null : Number(e.target.value))}
+              helperText={(() => {
+                const defId = typeDefaults.data?.[`lookup.default.${TYPE_TABLE[module]}`];
+                const defName = defId
+                  ? (types.data?.types ?? []).find((t) => t.id === Number(defId))?.name ?? `#${defId}`
+                  : null;
+                const what = module === 'planners' ? 'planner' : 'journal';
+                return defName ? `Default type for ${what} is “${defName}”` : `No default type for ${what}s`;
+              })()}
             >
               <MenuItem value="">
                 <em>None</em>

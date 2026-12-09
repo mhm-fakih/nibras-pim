@@ -9,6 +9,7 @@ the record's attachments. So the integration is one shared folder — capture wr
 | Tool | Source | Note | Companion `.d/` |
 |---|---|---|---|
 | `./run.sh telegram` | the latest N messages of a group, channel or Saved Messages | `N` — one transcript per run, titled `Telegram <chat> export` | the messages' photos/videos/files |
+| `./run.sh voice` | voice notes in the Telegram group `تسجيلات` (or `--chat ID`), with Telegram's own transcription | none: each goes to that day's smm journal in Nibras via the whisper script (`--transcript`), as a recorded note would, then is deleted from the group (`--keep` leaves it; `--dry-run` only prints) | the audio, in the journal's Repo 1 folder |
 | `./run.sh firefox` | a Firefox profile's bookmarks (`places.sqlite`) | `R` — one list per run, titled `Firefox bookmarks export`, grouped by date added | — |
 | `./run.sh media [URL…]` | anything yt-dlp reads (YouTube, Aparat, …); bare YouTube ids too | `R` — one per run: a line you type (`-m TEXT`), then each video's title, duration/site/resolution, URL | per video: mp4 + 128k mp3 + `.srt` in the audio's language (`-a`: audio only, no mp4; `-V`: voice quality, mono 64k; `-p`: a whole playlist, unavailable entries skipped) |
 

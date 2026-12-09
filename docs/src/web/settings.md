@@ -28,6 +28,17 @@ itself and never runs out — which is what keeps a wall screen showing the
 [weekly checklists](dashboards.md#the-weekly-checklists) signed in. Only administrators can change
 the value; it applies from the next sign-in. Press **Enter** or leave the field to save.
 
+## Navigation { #navigation }
+
+**Open navigation-pane clicks in a new tab** (on by default): a module, tool, report or the search
+button in the navigation pane opens in a new browser tab, so the current tab and what is open in it
+stay as they are. Clicking the page you are already on refreshes it instead. Turn it off to open
+pages in the same tab.
+
+**Hide the app name in the browser tab title** (off by default): the tab shows just the page's name
+— "Calendar", "Resources" — instead of "Nibras · Calendar". A page with no name of its own still
+shows the app name.
+
 ## Pages and features
 
 **Pages** shows or hides tool pages in the sidebar: Calendar, Kanban, Dashboards, All bookmarks,

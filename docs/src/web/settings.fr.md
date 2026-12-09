@@ -30,6 +30,19 @@ d'elle-même sa connexion et n'expire jamais — c'est ce qui garde connecté un
 [listes de contrôle de la semaine](dashboards.md#the-weekly-checklists). Seuls les administrateurs peuvent modifier la
 valeur ; elle s'applique à partir de la connexion suivante. Appuyez sur **Enter** ou quittez le champ pour enregistrer.
 
+## Navigation { #navigation }
+
+**Open navigation-pane clicks in a new tab** (Ouvrir les clics du volet de navigation dans un nouvel
+onglet, activé par défaut) : un module, un outil, un rapport ou le bouton de recherche du volet de
+navigation s'ouvre dans un nouvel onglet, de sorte que l'onglet actuel et son contenu restent
+intacts. Cliquer sur la page déjà ouverte l'actualise. Désactivez-le pour ouvrir les pages dans le
+même onglet.
+
+**Hide the app name in the browser tab title** (Masquer le nom de l'application dans le titre de
+l'onglet, désactivé par défaut) : l'onglet n'affiche que le nom de la page — « Calendar »,
+« Resources » — au lieu de « Nibras · Calendar ». Une page sans nom propre affiche toujours le nom
+de l'application.
+
 ## Pages et fonctionnalités { #pages-and-features }
 
 **Pages** affiche ou masque les pages d'outils dans la barre latérale : Calendar, Kanban, Dashboards, All bookmarks,

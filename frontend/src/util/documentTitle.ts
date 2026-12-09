@@ -13,6 +13,9 @@
 const pageTitles: { title: string }[] = [];
 let routeTitle: string | undefined;
 let appName: string | undefined;
+// Settings → "Hide the app name in the tab title": the tab shows just "Resources", "Calendar"…
+// (the app name still shows on a page with no name of its own).
+let hideAppName = false;
 let marks = { journal: false, timer: false };
 const markListeners = new Set<() => void>();
 
@@ -43,7 +46,9 @@ export function composeTitle(app: string | undefined, route: string | undefined)
 }
 
 function apply() {
-  const title = pageTitles[pageTitles.length - 1]?.title ?? composeTitle(appName, routeTitle);
+  const title =
+    pageTitles[pageTitles.length - 1]?.title ??
+    composeTitle(hideAppName && routeTitle ? undefined : appName, routeTitle);
   if (title) document.title = marksPrefix(marks) + title;
 }
 
@@ -60,8 +65,9 @@ export function setRouteTitle(title: string | undefined) {
   apply();
 }
 
-export function setAppTitle(name: string) {
+export function setAppTitle(name: string, hide = false) {
   appName = name;
+  hideAppName = hide;
   apply();
 }
 

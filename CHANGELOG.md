@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- **Tab title without the app name:** Settings → Navigation → "Hide the app name in the browser tab
+  title" (off by default) leaves just "Calendar", "Resources"… in the tab.
+
+- **Navigation pane opens new tabs:** a click on a module, tool, report or search in the navigation
+  pane opens it in a new browser tab, keeping the current one intact (Settings → Navigation, on by
+  default; clicking the current page refreshes it).
+
+- **Calendar — overlapping entries:** entries leave a free strip on the left and right of the day
+  column, so a slot beside an existing entry can be clicked or drag-selected for a new one; a
+  drag-selection also passes over entries.
+
+- **List search runs on Enter:** the search box no longer searches as you type (each keystroke fired
+  a full search); press Enter, and empty the box to clear. **Resources:** title matches come first,
+  most recently updated first, then description/notes/full-text matches; the title matches show at
+  once while the full-text pass finishes.
+
+- **Calendar — new entry:** the Type is set to the module's default type on every new form and can
+  be changed; a caption under it names the default ("Default type for planner is …").
+
 - **Excerpt library — Make more:** half the batch now comes from the most recently added ebk
   books (newest first), the rest at random from the older ones; the log marks each (recent/random).
 

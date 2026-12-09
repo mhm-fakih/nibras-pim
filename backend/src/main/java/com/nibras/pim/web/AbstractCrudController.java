@@ -37,8 +37,10 @@ public abstract class AbstractCrudController<E extends com.nibras.pim.domain.Bas
     public PageResponse<D> list(FilterParams filters,
                                 @PageableDefault(size = 25, sort = "dateCreated",
                                         direction = org.springframework.data.domain.Sort.Direction.DESC)
-                                Pageable pageable) {
-        return PageResponse.of(service.list(filters, pageable));
+                                Pageable pageable,
+                                @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false")
+                                boolean titleOnly) {
+        return PageResponse.of(titleOnly ? service.listTitleMatches(filters, pageable) : service.list(filters, pageable));
     }
 
     /** Per-option counts for the list's filter menus, under the same filters as the list. */

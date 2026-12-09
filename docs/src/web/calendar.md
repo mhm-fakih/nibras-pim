@@ -55,9 +55,10 @@ to see its time and description; repeating plans are marked **⟳**.
 
 ### Adding an entry
 
-1. Click a slot — or press and drag down across several slots to choose a time range.
-2. In **New calendar entry**, choose the **Module** (**Planner** or **Journal**) and optionally a
-   **Type**. The module you used last is remembered.
+1. Click a slot — or press and drag down across several slots to choose a time range. To add one that overlaps an existing entry, click or drag in the free strip beside it (entries leave a margin on the left and right of the day column).
+2. In **New calendar entry**, choose the **Module** (**Planner** or **Journal**). The **Type** is
+   set to that module's default type on each new form; change it if you like — the caption under it
+   keeps naming the default, so you can switch back. The module you used last is remembered.
 3. Enter a **Summary** and optional **Description**; adjust **Start** and **End** if needed.
 4. Optionally **Link to goal** or **Link to task** (bookmarked ones are offered).
 5. Click **Create**.

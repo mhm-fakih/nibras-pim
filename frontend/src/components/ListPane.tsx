@@ -82,6 +82,9 @@ interface Props {
 
 const PAGE_SIZE = 25;
 
+/** Modules whose search shows title matches first, while the full-text pass runs. */
+const TITLE_FIRST_MODULES = new Set(['resources']);
+
 /** Page sizes offered in the filter bar. */
 const PAGE_SIZES = [10, 25, 50, 100, 200];
 
@@ -157,10 +160,10 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
       return p;
     });
 
-  useEffect(() => {
-    const t = setTimeout(() => setQ(qInput.trim()), 300);
-    return () => clearTimeout(t);
-  }, [qInput]);
+  // The search runs on Enter, not as you type: every keystroke used to fire a full search (list,
+  // count, facets, match context), and on resources' full text each one takes about a second.
+  // Emptying the box clears the search at once.
+  const runSearch = () => setQ(qInput.trim());
 
   useEffect(() => {
     setPage(0);
@@ -195,7 +198,7 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
     ...reportParams,
   };
 
-  const { data, isFetching, isError, error, refetch } = useQuery({
+  const { data: listData, isFetching, isPlaceholderData, isError, error, refetch } = useQuery({
     queryKey: [
       'list',
       config.key,
@@ -205,11 +208,25 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
     placeholderData: keepPreviousData,
   });
 
-  // How many records each menu option would show, under the same filters as the list.
+  // Resources: a search's full pass also scans descriptions and scanned full text, which takes a
+  // while; a title-only pass (last updated first) answers in a fraction of that and is shown until
+  // the full results arrive — which start with those same title hits, in the same order.
+  const quickPass = TITLE_FIRST_MODULES.has(config.key) && q.length > 0 && page === 0;
+  const { data: titleData } = useQuery({
+    queryKey: ['list-title', config.key, { ...filterParams, pageSize }],
+    queryFn: () => listEntities(config.key, { ...filterParams, page: 0, size: pageSize, titleOnly: true }),
+    enabled: quickPass,
+  });
+  const showingQuick = quickPass && isPlaceholderData && titleData != null;
+  const data = showingQuick ? titleData : listData;
+
+  // How many records each menu option would show, under the same filters as the list. While a
+  // search's results are still loading it waits, rather than adding four more full scans to it.
   const { data: facets } = useQuery({
     queryKey: ['facets', config.key, filterParams],
     queryFn: () => getFacets(config.key, filterParams),
     placeholderData: keepPreviousData,
+    enabled: !(q.length > 0 && isPlaceholderData),
   });
 
   const items = data?.content ?? [];
@@ -304,7 +321,20 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
           size="small"
           placeholder={`Search ${config.label.toLowerCase()}…`}
           value={qInput}
-          onChange={(e) => setQInput(e.target.value)}
+          onChange={(e) => {
+            setQInput(e.target.value);
+            if (!e.target.value.trim()) setQ('');
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') runSearch();
+          }}
+          helperText={
+            qInput.trim() && qInput.trim() !== q
+              ? 'Press Enter to search'
+              : showingQuick
+                ? 'Title matches — searching descriptions and full text…'
+                : undefined
+          }
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -632,7 +662,7 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
       >
         <Stack direction="row" alignItems="center" spacing={1}>
           <Typography variant="caption" color="text.secondary">
-            {data?.totalElements ?? 0} items
+            {showingQuick ? `${data?.totalElements ?? 0} in titles…` : `${data?.totalElements ?? 0} items`}
           </Typography>
           {/* Beside the count, small: on the filter rows it took a row of its own in most modules.
               Remembered for next time. */}

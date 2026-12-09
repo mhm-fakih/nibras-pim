@@ -30,7 +30,12 @@ class ResourceSearchTests extends AuthTestSupport {
 
     /** The ids the search box returns for {@code q}. */
     private java.util.List<Long> search(String q) throws Exception {
-        String resp = mvc.perform(get("/api/resources").param("q", q).header("Authorization", bearer()))
+        return search(q, false);
+    }
+
+    private java.util.List<Long> search(String q, boolean titleOnly) throws Exception {
+        String resp = mvc.perform(get("/api/resources").param("q", q).param("titleOnly", String.valueOf(titleOnly))
+                        .header("Authorization", bearer()))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         java.util.List<Long> ids = new java.util.ArrayList<>();
@@ -105,5 +110,19 @@ class ResourceSearchTests extends AuthTestSupport {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(objectMapper.readTree(resp).path("readOn").asText()).startsWith("2026-08-01T09:30");
+    }
+
+    @Test
+    void titleHitsComeFirstNewestUpdatedFirstThenTextHits() throws Exception {
+        long textHit = createResource("""
+                {"title":"gate2-rank-text","description":"about plimbrosk at length"}""");
+        long olderTitle = createResource("""
+                {"title":"plimbrosk older"}""");
+        Thread.sleep(1100);   // last_updated has second precision in MySQL
+        long newerTitle = createResource("""
+                {"title":"the plimbrosk newer"}""");
+
+        assertThat(search("plimbrosk")).containsExactly(newerTitle, olderTitle, textHit);
+        assertThat(search("plimbrosk", true)).containsExactly(newerTitle, olderTitle);
     }
 }

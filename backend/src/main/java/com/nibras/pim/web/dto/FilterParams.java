@@ -45,4 +45,11 @@ public record FilterParams(
         return new FilterParams(q, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
+
+    /** These filters with the free-text query replaced (null drops it). */
+    public FilterParams withQ(String newQ) {
+        return new FilterParams(newQ, createdOn, onDay, from, to, bookmarked, urgent, dashboard, statusId, typeId,
+                priority, tagId, goalId, writingId, noStatus, noType, noDepartment, noPriority, hasTags, overdue,
+                dueSoon, highPriority, recentCreated, recentUpdated, activeStatus, contextId);
+    }
 }

@@ -1,4 +1,5 @@
 import { useAuth } from '../hooks/useAuth';
+import { HIDE_APP_NAME_IN_TAB_SETTING, NAV_NEW_TAB_SETTING, useHideAppNameInTab, useNavNewTab } from '../hooks/useNavNewTab';
 import { HOUR12_SETTING, useHour12 } from '../hooks/useHour12';
 import {
   DEFAULT_HIGHLIGHT_COLOR,
@@ -114,6 +115,7 @@ export function SettingsPage() {
           <>
             <AppSettingsSection />
             <SessionSection />
+            <NavigationSection />
             <CalendarClockSection />
             <HighlightColorSection />
             <NotificationsSection />
@@ -578,6 +580,38 @@ function IndicatorAutoCollectSection() {
           Save
         </Button>
       </Stack>
+    </Box>
+  );
+}
+
+/** Whether clicks in the navigation pane open a new browser tab (on by default). */
+function NavigationSection() {
+  const qc = useQueryClient();
+  const newTab = useNavNewTab();
+  const save = useMutation({
+    mutationFn: (v: boolean) => setSetting(NAV_NEW_TAB_SETTING, v ? 'true' : 'false'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', NAV_NEW_TAB_SETTING] }),
+  });
+  const hideApp = useHideAppNameInTab();
+  const saveHide = useMutation({
+    mutationFn: (v: boolean) => setSetting(HIDE_APP_NAME_IN_TAB_SETTING, v ? 'true' : 'false'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', HIDE_APP_NAME_IN_TAB_SETTING] }),
+  });
+  return (
+    <Box sx={{ mt: 5 }}>
+      <Typography variant="subtitle1" sx={{ mb: 1 }}>
+        Navigation
+      </Typography>
+      <FormControlLabel
+        sx={{ display: 'flex' }}
+        control={<Switch checked={newTab} onChange={(e) => save.mutate(e.target.checked)} />}
+        label="Open navigation-pane clicks (modules, tools, reports, search) in a new tab, keeping this tab as it is"
+      />
+      <FormControlLabel
+        sx={{ display: 'flex' }}
+        control={<Switch checked={hideApp} onChange={(e) => saveHide.mutate(e.target.checked)} />}
+        label="Hide the app name in the browser tab title (just “Calendar”, “Resources”…)"
+      />
     </Box>
   );
 }

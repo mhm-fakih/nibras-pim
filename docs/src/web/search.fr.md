@@ -13,7 +13,7 @@ En haut de chaque liste de module :
 
 | Contrôle | Ce qu'il fait |
 |---|---|
-| Zone **Search …** (Rechercher) | Trouve les enregistrements dont le texte contient ce que vous tapez. Ceux dont le titre commence par ce texte viennent en premier, puis ceux dont le titre le contient, puis les autres. Pendant qu'une recherche est active, chaque ligne montre *où* elle a trouvé une correspondance (par ex. **Description:** …) avec le terme en gras. |
+| Zone **Search …** (Rechercher) | Tapez un terme et appuyez sur **Entrée** : trouve les enregistrements dont le texte le contient (vider la zone efface la recherche). Ceux dont le titre commence par ce texte viennent en premier, puis ceux dont le titre le contient, puis les autres. Dans **Resources**, les correspondances dans le titre viennent d'abord, les plus récemment modifiées en premier, puis les ressources qui ne contiennent le terme que dans leur description, leurs notes ou leur texte intégral ; les correspondances de titre s'affichent aussitôt (« … in titles… ») pendant que la recherche plein texte se termine. Pendant qu'une recherche est active, chaque ligne montre *où* elle a trouvé une correspondance (par ex. **Description:** …) avec le terme en gras. |
 | **Active only** (Actifs uniquement — Tasks, Goals) | Coché par défaut : n'affiche que les enregistrements dont le statut est marqué actif, et ceux sans statut. Le menu **Status** ne propose alors que les statuts actifs. Décochez-le pour voir aussi le travail terminé. |
 | **Status**, **Type** (Statut, Type) | Afficher un seul statut ou type (pour les modules qui en ont). **Any** (Tous) efface le filtre. |
 | **Context** (Contexte — Tasks) | Afficher les tâches d'un seul contexte. |

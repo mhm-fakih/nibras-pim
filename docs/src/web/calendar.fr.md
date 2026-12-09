@@ -59,9 +59,13 @@ récurrents sont marqués **⟳**.
 ### Ajouter une entrée { #adding-an-entry }
 
 1. Cliquez sur un créneau — ou appuyez et faites glisser vers le bas sur plusieurs créneaux pour
-   choisir une plage horaire.
+   choisir une plage horaire. Pour en ajouter une qui chevauche une entrée existante, cliquez ou
+   faites glisser dans la bande libre à côté (les entrées laissent une marge à gauche et à droite de
+   la colonne du jour).
 2. Dans **New calendar entry** (Nouvelle entrée de calendrier), choisissez le **Module** (**Planner**
-   ou **Journal**) et éventuellement un **Type**. Le dernier module utilisé est mémorisé.
+   ou **Journal**). Le **Type** est réglé sur le type par défaut de ce module à chaque nouveau
+   formulaire ; vous pouvez le changer — la légende dessous rappelle toujours le type par défaut,
+   pour y revenir. Le dernier module utilisé est mémorisé.
 3. Saisissez un **Summary** (Résumé) et une **Description** facultative ; ajustez **Start** (Début)
    et **End** (Fin) si nécessaire.
 4. Facultativement, utilisez **Link to goal** (Lier à un objectif) ou **Link to task** (Lier à une

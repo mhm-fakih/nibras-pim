@@ -36,6 +36,11 @@ public class BookService extends AbstractCrudService<Book, BookDto> {
         return b.getType() == null ? null : b.getType().getCode();
     }
 
+    @Override
+    protected boolean titleHitsByRecency() {
+        return true;   // a search lists the resources titled so, last updated first, then text-only hits
+    }
+
     /**
      * {@code notes} is in here because on a resource that is where your own words live — the
      * description is usually the publisher's blurb, scraped or pasted, while the note is what you

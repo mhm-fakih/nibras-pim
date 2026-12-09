@@ -254,6 +254,8 @@ export interface ListParams {
   goalId?: number;
   page?: number;
   size?: number;
+  /** Only records whose title holds q, last updated first — the quick first pass of a search. */
+  titleOnly?: boolean;
   /** Spring Pageable sort, e.g. "lastUpdated,desc" — overrides the endpoint's default (dateCreated
    * desc) when the "most recent" that actually matters is last-touched, not first-created. */
   sort?: string;

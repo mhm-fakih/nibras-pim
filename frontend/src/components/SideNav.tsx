@@ -6,7 +6,8 @@ import VideoLibrary from '@mui/icons-material/VideoLibrary';
 import { MouseEvent as ReactMouseEvent, ReactNode, useEffect, useMemo, useState } from 'react';
 import Payments from '@mui/icons-material/Payments';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { linkProps } from '../util/links';
+import { hrefOf, linkProps } from '../util/links';
+import { useHideAppNameInTab, useNavNewTab } from '../hooks/useNavNewTab';
 import {
   Box,
   Divider,
@@ -209,6 +210,18 @@ export function SideNav({
     if (pathname === path) qc.invalidateQueries();
     else navigate(path);
   };
+  // With the setting on (the default), a plain click here opens the page in a new tab, so the
+  // current tab and what's open in it stay as they are. The page you're already on just refreshes.
+  const navNewTab = useNavNewTab();
+  const navLink = (to: string, onPlain: () => void, always?: () => void) =>
+    linkProps(to, () => {
+      always?.();
+      if (navNewTab && `${pathname}${search}` !== to && pathname !== to) {
+        window.open(hrefOf(to), '_blank');
+      } else {
+        onPlain();
+      }
+    });
   const { enabled } = useModules();
   // One page of one row per module is enough to read its total.
   const countQueries = useQueries({
@@ -236,7 +249,8 @@ export function SideNav({
   // The tab title when the route has no name of its own: the configurable app name (Settings →
   // Application) instead of the static fallback baked into index.html. SideNav is mounted on every
   // authenticated page; the public ones can't read settings.
-  useEffect(() => setAppTitle(appName), [appName]);
+  const hideAppInTab = useHideAppNameInTab();
+  useEffect(() => setAppTitle(appName, hideAppInTab), [appName, hideAppInTab]);
   const { data: pageSettings } = useQuery({
     queryKey: ['page-settings'],
     queryFn: () => getSettingsMulti(PAGE_SETTING_KEYS),
@@ -424,7 +438,7 @@ export function SideNav({
               <ListItemButton
                 key={r.key}
                 sx={{ py: 0.25, borderRadius: 1, opacity: empty ? 0.5 : 1 }}
-                {...linkProps(reportPath(r.params), () => runReport(r.params))}
+                {...navLink(reportPath(r.params), () => runReport(r.params))}
               >
                 <ListItemText primary={r.label} primaryTypographyProps={{ fontSize: 13 }} />
                 {count != null && (
@@ -487,7 +501,7 @@ export function SideNav({
             <ListItemButton
               key={m.moduleKey}
               selected={pathname === `/${m.moduleKey}` && !search}
-              {...linkProps(`/${m.moduleKey}`, () => navigate(`/${m.moduleKey}`))}
+              {...navLink(`/${m.moduleKey}`, () => navigate(`/${m.moduleKey}`))}
               title={m.code ? `${m.label} (${m.code})` : m.label}
               sx={{ py: 0.1, px: 0.75, borderRadius: 1, minWidth: 0 }}
             >
@@ -520,7 +534,7 @@ export function SideNav({
         {pageEnabled(pageSettings, 'expenses') && (
           <ListItemButton
             selected={pathname === '/expenses'}
-            {...linkProps('/expenses', () => goTool('/expenses'))}
+            {...navLink('/expenses', () => goTool('/expenses'))}
             title="Payments (Q)"
             sx={{ py: 0.1, px: 0.75, borderRadius: 1, minWidth: 0 }}
           >
@@ -563,7 +577,7 @@ export function SideNav({
               key={g.key}
               selected={Boolean(current)}
               {...(single
-                ? linkProps(single.path, () => openTool(single))
+                ? navLink(single.path, () => openTool(single))
                 : { onClick: (e: React.MouseEvent<HTMLElement>) => setToolMenu({ group: g.key, anchor: e.currentTarget }) })}
               sx={{ py: 0.1, borderRadius: 1 }}
             >
@@ -597,10 +611,7 @@ export function SideNav({
               key={t.path}
               dense
               selected={pathname === t.path}
-              {...linkProps(t.path, () => {
-                setToolMenu(null);
-                openTool(t);
-              })}
+              {...navLink(t.path, () => openTool(t), () => setToolMenu(null))}
             >
               <ListItemIcon sx={{ color: 'primary.main' }}>
                 <Icon fontSize="small" />
@@ -646,7 +657,7 @@ export function SideNav({
                     color="primary"
                     aria-label={q.label}
                     sx={pathname === q.path ? { bgcolor: (t) => alpha(t.palette.primary.main, 0.12) } : undefined}
-                    {...linkProps(t.path, () => openTool(t))}
+                    {...navLink(t.path, () => openTool(t))}
                   >
                     <Icon fontSize="small" />
                   </IconButton>
@@ -681,7 +692,7 @@ export function SideNav({
               </Tooltip>
             )}
             <Tooltip title="Search everything ( / )">
-              <IconButton size="small" color={pathname === '/search' ? 'primary' : 'default'} {...linkProps('/search', () => navigate('/search'))}>
+              <IconButton size="small" color={pathname === '/search' ? 'primary' : 'default'} {...navLink('/search', () => navigate('/search'))}>
                 <SearchIcon fontSize="small" />
               </IconButton>
             </Tooltip>

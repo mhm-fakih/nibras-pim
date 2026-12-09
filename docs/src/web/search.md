@@ -13,7 +13,7 @@ At the top of every module list:
 
 | Control | What it does |
 |---|---|
-| **Search …** box | Finds records whose text contains what you type. Records whose title starts with it come first, then those whose title contains it, then the rest. While a search is active, each row shows *where* it matched (e.g. **Description:** …) with the term in bold. |
+| **Search …** box | Type a term and press **Enter**: finds records whose text contains it (emptying the box clears the search). Records whose title starts with it come first, then those whose title contains it, then the rest. In **Resources**, title matches come first, most recently updated first, then the resources that hold the term only in their description, notes or full text; the title matches appear at once ("… in titles…") while the full-text search finishes. While a search is active, each row shows *where* it matched (e.g. **Description:** …) with the term in bold. |
 | **Active only** (Tasks, Goals) | On by default: shows only records whose status is marked active, and those with no status. The **Status** menu then offers only the active statuses. Untick it to see finished work too. |
 | **Status**, **Type** | Show one status or type (modules that have them). **Any** clears it. |
 | **Context** (Tasks) | Show the tasks of one context. |

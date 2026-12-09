@@ -117,6 +117,10 @@ async function resolveId(ev: CalendarEvent): Promise<number | null> {
   return row.id;
 }
 
+/** Free strips left and right of the events in a day column, to select a new slot beside one. */
+const EVENT_MARGIN_L = '10px';
+const EVENT_MARGIN_R = 'max(28px, 15%)';
+
 /** An in-progress edge-drag on an existing event: which edge, and the live (snapped) preview. */
 interface ResizeState {
   ev: CalendarEvent;
@@ -570,6 +574,7 @@ export function CalendarPage() {
                         slotMinutes={prefs.slotMinutes}
                         lane={lanes.get(eventKey(ev))?.lane ?? 0}
                         lanes={lanes.get(eventKey(ev))?.lanes ?? 1}
+                        selecting={drag != null}
                         canResize={canWriteContent}
                         preview={isResizing}
                         onResizeStart={(edge, e) => startEventResize(edge, day, ev, e)}
@@ -737,7 +742,10 @@ function EventBlock({
   onSkip,
   lane = 0,
   lanes = 1,
+  selecting = false,
 }: {
+  /** A new range is being drag-selected in the grid. */
+  selecting?: boolean;
   ev: CalendarEvent;
   startHour: number;
   slotMinutes: number;
@@ -798,8 +806,12 @@ function EventBlock({
         sx={{
           position: 'absolute',
           top,
-          left: `calc(${(lane * 100) / lanes}% + 2px)`,
-          width: `calc(${100 / lanes}% - 4px)`,
+          // Events keep a free strip on both sides of the day column (EVENT_MARGIN_L / _R): the
+          // slots there stay clickable, so a new, overlapping event can be selected beside one.
+          left: `calc(${EVENT_MARGIN_L} + (100% - ${EVENT_MARGIN_L} - ${EVENT_MARGIN_R}) * ${lane / lanes} + 1px)`,
+          width: `calc((100% - ${EVENT_MARGIN_L} - ${EVENT_MARGIN_R}) / ${lanes} - 2px)`,
+          // While a new range is being dragged out, let it pass over events.
+          pointerEvents: selecting ? 'none' : undefined,
           height,
           ...eventStyle(ev),
           borderRadius: 1,

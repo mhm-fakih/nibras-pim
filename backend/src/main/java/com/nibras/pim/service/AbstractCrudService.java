@@ -116,12 +116,20 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
             if (Long.class != query.getResultType() && !query.isDistinct() && has(root, title)) {
                 var t = cb.lower(root.get(title).as(String.class));
                 String lq = q.toLowerCase();
-                var tier = cb.selectCase()
-                        .when(cb.like(t, lq + "%"), 0)
-                        .when(cb.like(t, "%" + lq + "%"), 1)
-                        .otherwise(2);
                 List<jakarta.persistence.criteria.Order> orders = new ArrayList<>();
-                orders.add(cb.asc(tier));
+                if (titleHitsByRecency() && has(root, "lastUpdated")) {
+                    // Every title hit first, most recently updated first; then the rest (found in
+                    // the description, notes or full text) in the requested order.
+                    var inTitle = cb.like(t, "%" + lq + "%");
+                    orders.add(cb.asc(cb.selectCase().when(inTitle, 0).otherwise(1)));
+                    orders.add(cb.desc(cb.selectCase().when(inTitle, root.get("lastUpdated")).otherwise(cb.nullLiteral(java.time.LocalDateTime.class))));
+                } else {
+                    var tier = cb.selectCase()
+                            .when(cb.like(t, lq + "%"), 0)
+                            .when(cb.like(t, "%" + lq + "%"), 1)
+                            .otherwise(2);
+                    orders.add(cb.asc(tier));
+                }
                 orders.addAll(org.springframework.data.jpa.repository.query.QueryUtils.toOrders(sort, root, cb));
                 query.orderBy(orders);
             }
@@ -129,6 +137,40 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
         });
         Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
         return repo.findAll(ranked, unsorted).map(this::toDto);
+    }
+
+    /**
+     * While searching, list title hits by last update (newest first) ahead of the text-only hits,
+     * instead of title-starts-with ahead of title-contains. Off by default; resources turn it on.
+     */
+    protected boolean titleHitsByRecency() {
+        return false;
+    }
+
+    /**
+     * The quick first pass of a search: only records whose title holds {@code q}, most recently
+     * updated first, under all the other filters. A title LIKE is a fraction of the cost of the
+     * full search, which also scans long text columns; the list shows these while that runs.
+     */
+    @Transactional(readOnly = true)
+    public Page<D> listTitleMatches(FilterParams f, Pageable pageable) {
+        String q = f.q() == null ? "" : f.q().trim();
+        if (q.isEmpty() || q.matches("\\d+") || searchFields().isEmpty()) {
+            return list(f, pageable);
+        }
+        String lq = "%" + q.toLowerCase() + "%";
+        Specification<E> titleSpec = spec(f.withQ(null)).and((root, query, cb) -> {
+            String title = titleField();
+            if (!has(root, title)) return cb.disjunction();
+            if (Long.class != query.getResultType() && !query.isDistinct()) {
+                query.orderBy(has(root, "lastUpdated")
+                        ? List.of(cb.desc(root.get("lastUpdated")), cb.desc(root.get("id")))
+                        : List.of(cb.desc(root.get("id"))));
+            }
+            return cb.like(cb.lower(root.get(title).as(String.class)), lq);
+        });
+        return repo.findAll(titleSpec, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()))
+                .map(this::toDto);
     }
 
     /**
