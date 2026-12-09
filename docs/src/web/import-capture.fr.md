@@ -31,6 +31,7 @@ notes ordinaires prêtes pour **Import notes** :
 | Outil | Ce qu'il écrit |
 |---|---|
 | **Telegram** | Une note **N** par exécution, *Telegram ‹chat› export*, avec les photos, vidéos et fichiers des messages dans son dossier compagnon. |
+| **Notes vocales Telegram** (`./run.sh voice`) | Pas de note : chaque note vocale du groupe Telegram *تسجيلات* va directement dans le journal du jour avec la transcription de Telegram (comme une note vocale enregistrée : nettoyée par Claude, l'audio dans le dossier Repo 1 du journal), puis est supprimée du groupe ; `--keep` la laisse, `--dry-run` ne fait qu'afficher. |
 | **Favoris Firefox** | Une note **R** par exécution, *Firefox bookmarks export*, les favoris regroupés par date d'ajout. |
 | **Média** (via yt-dlp) | Une note **R** par exécution : une ligne de votre main, puis pour chaque vidéo son titre, sa durée, son site et son adresse, avec la vidéo, un MP3 et les sous-titres dans le dossier compagnon. |
 

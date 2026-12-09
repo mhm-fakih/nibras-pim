@@ -182,6 +182,13 @@ nginx, and a Caddy-based HTTPS setup.
 - **Full-page calendar** (`/calendar`): week/day grid of Journal + Planner entries with ISO week
   numbers, configurable slot size (15/30/60 min) and start/end hours (saved per browser), a
   mini-calendar overview, and click-a-slot to add an entry. `GET /api/calendar/events?from=&to=&modules=`.
+  Entries leave a free strip on both sides of a day column, so an overlapping entry can be selected
+  beside one; the new-entry form pre-selects the module's default type (changeable).
+- **List search on Enter**: the search box runs when Enter is pressed, not per keystroke. Resources
+  rank title hits first (last updated first), shown at once from a quick `titleOnly=true` pass while
+  the full-text pass (description, notes, full text, highlights) runs.
+- **Navigation in new tabs** (Settings → Navigation, on by default) and an option to drop the app
+  name from the tab title.
   Events are coloured by their own **type** (the chip colour set on Parameters), with planners drawn
   dashed and journals solid so the two stay distinguishable when a type name is shared.
 - **Recurring planner events** — habits at a fixed time of day, with a start *and* end time. A
@@ -436,7 +443,8 @@ desktop/        GTK3 / Python                          (note editor + tag bank)
 terminal/       Python TUI                             (knotes_tui.py)
 audio-player/   Python                                 (desktop player; writes the .ai.txt transcripts)
 tools/          gather/load/canonical flashcards, API docs dump
-capture/        Python + bash                          (Telegram, Firefox bookmarks, yt-dlp → knotes for Import)
+capture/        Python + bash                          (Telegram, Firefox bookmarks, yt-dlp → knotes for Import;
+                                                        Telegram voice notes → the day's journal: ./run.sh voice)
 scr-annotator/  GTK3 / Python                          (Nibras Image Annotator: label and mark up screenshots)
 file-watch/     Python + systemd timer                 (which files in a folder were ever reviewed)
 folder-audit/   Python                                 (hash-based change audit of any folder, git + zip backups)

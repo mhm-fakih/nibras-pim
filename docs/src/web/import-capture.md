@@ -30,6 +30,7 @@ notes ready for **Import notes**:
 | Tool | What it writes |
 |---|---|
 | **Telegram** | One **N** note per run, *Telegram ‹chat› export*, with the messages' photos, videos and files in its companion folder. |
+| **Telegram voice notes** (`./run.sh voice`) | No note: each voice note in the Telegram group *تسجيلات* goes straight into that day's journal with Telegram's own transcription (as a recorded voice note would: cleaned up by Claude, the audio in the journal's Repo 1 folder), then is deleted from the group; `--keep` leaves it there, `--dry-run` only prints. |
 | **Firefox bookmarks** | One **R** note per run, *Firefox bookmarks export*, the bookmarks grouped by the date they were added. |
 | **Media** (via yt-dlp) | One **R** note per run: a line of your own, then each video's title, length, site and address, with the video, an MP3 and the subtitles in the companion folder. |
 
