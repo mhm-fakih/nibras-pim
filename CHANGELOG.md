@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 2026-12-09 — 1.3.6 "Serenity"
+
+- **Voice notes → journal in capture/:** the faster-whisper script is now part of the repo
+  (`capture/voice/auto-audio2text-fw.py`, `./run.sh rec`; config in `~/.config/nibras/`), with
+  `--transcript` for ready-made transcripts and a 3-minute retry while Nibras restarts;
+  `./run.sh voice` journals Telegram voice notes (group تسجيلات) with Telegram's own transcription.
 
 - **Tab title without the app name:** Settings → Navigation → "Hide the app name in the browser tab
   title" (off by default) leaves just "Calendar", "Resources"… in the tab.

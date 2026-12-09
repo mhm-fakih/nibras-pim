@@ -61,7 +61,7 @@ DEFAULT_OPENER = "start" if IS_WINDOWS else ("open" if IS_MACOS else "xdg-open")
 # file beside it. Display name and identity are allowed to differ; that's what this constant is for.
 APP_NAME = "Nibras Notes (dev)" if DEV_MODE else "Nibras Notes"
 
-VERSION = "1.3.5"
+VERSION = "1.3.6"
 
 
 def _data_dir() -> str:

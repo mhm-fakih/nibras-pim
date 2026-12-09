@@ -25,7 +25,7 @@ Notes already journaled are remembered (~/.local/state/nibras/telegram-voice-jou
 run that journaled a note but could not delete it won't journal it twice next time.
 
 Needs the login made by telegram_chat_download.py (session_name.session beside this script) and
-the whisper script (WHISPER_SCRIPT, default ~/dev/python-projects/auto-audio2text-fw.py).
+the whisper script (../voice/auto-audio2text-fw.py, run with A2T_PYTHON, default ~/.ai/bin/python).
 """
 
 import argparse
@@ -44,8 +44,10 @@ API_ID = os.environ.get("TG_API_ID", "")
 API_HASH = os.environ.get("TG_API_HASH", "")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_TITLE = "تسجيلات"
-WHISPER_SCRIPT = os.path.expanduser(
-    os.environ.get("WHISPER_SCRIPT", "~/dev/python-projects/auto-audio2text-fw.py"))
+# The whisper script beside this folder (capture/voice/), run with the Python that has its packages.
+WHISPER_SCRIPT = os.path.expanduser(os.environ.get(
+    "WHISPER_SCRIPT", os.path.join(os.path.dirname(SCRIPT_DIR), "voice", "auto-audio2text-fw.py")))
+WHISPER_PYTHON = os.path.expanduser(os.environ.get("A2T_PYTHON", "~/.ai/bin/python"))
 STATE_FILE = os.path.expanduser("~/.local/state/nibras/telegram-voice-journal.json")
 
 
@@ -96,9 +98,9 @@ def journal(audio: str, text: str, language: str, enhance: bool) -> bool:
         f.write(text)
         tpath = f.name
     try:
-        cmd = [WHISPER_SCRIPT, "--transcript", tpath, "-l", language, audio]
+        cmd = [WHISPER_PYTHON, WHISPER_SCRIPT, "--transcript", tpath, "-l", language, audio]
         if not enhance:
-            cmd.insert(1, "--no-enhance")
+            cmd.insert(2, "--no-enhance")
         return subprocess.run(cmd).returncode == 0
     finally:
         os.remove(tpath)
@@ -180,6 +182,6 @@ if __name__ == "__main__":
     a = parse_args()
     if not (API_ID.isdigit() and API_HASH):
         sys.exit("TG_API_ID / TG_API_HASH are not set (config.env); run via run.sh.")
-    if not os.access(WHISPER_SCRIPT, os.X_OK) and not a.dry_run:
-        sys.exit(f"Whisper script not found or not executable: {WHISPER_SCRIPT}")
+    if not os.path.isfile(WHISPER_SCRIPT) and not a.dry_run:
+        sys.exit(f"Whisper script not found: {WHISPER_SCRIPT}")
     sys.exit(asyncio.run(main(a)))

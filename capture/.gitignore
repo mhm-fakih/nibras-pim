@@ -4,3 +4,4 @@ config.env
 *.session-journal
 .venv/
 __pycache__/
+audio2text_fw_config.yaml
