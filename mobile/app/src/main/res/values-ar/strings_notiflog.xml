@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notiflog_title">سجلّ الإشعارات</string>
+    <string name="notiflog_refresh">تحديث</string>
+    <string name="notiflog_clear">مسح السجلّ</string>
+    <string name="notiflog_clear_confirm">حذف كل الإشعارات المسجّلة على هذا الهاتف؟ لا تُمسّ الإشعارات نفسها.</string>
+    <string name="notiflog_enabled">تسجيل الإشعارات</string>
+    <string name="notiflog_access_on">تم منح الوصول إلى الإشعارات.</string>
+    <string name="notiflog_access_off">الوصول إلى الإشعارات متوقف: لا يُسجَّل شيء حتى تمنحه.</string>
+    <string name="notiflog_access_grant">منح الوصول إلى الإشعارات</string>
+    <string name="notiflog_privacy">يُحفظ على هذا الهاتف فقط، لمدة %1$s: التطبيق والقناة والوقت والعنوان وكيف أُغلق كل إشعار. لا نصّ الرسالة أبدًا.</string>
+    <string name="notiflog_keep">الاحتفاظ</string>
+    <string name="notiflog_today">اليوم</string>
+    <string name="notiflog_suggestions">يستحق التهدئة</string>
+    <string name="notiflog_open_settings">إعدادات إشعارات هذا التطبيق أو هذه القناة</string>
+    <string name="notiflog_total">%1$d إشعارًا من %2$d تطبيقًا</string>
+    <string name="notiflog_empty">لم يُسجَّل شيء في هذه المدة بعد.</string>
+    <string name="notiflog_no_channel">(بلا قناة)</string>
+    <string name="notiflog_count">%1$d جديد</string>
+    <string name="notiflog_updates">%1$d تحديث</string>
+    <string name="notiflog_dismissed">%1$d٪ أُزيلت دون فتح</string>
+    <string name="notiflog_ongoing">دائم</string>
+    <string name="notiflog_sugg_silence">%1$s: %2$d، أُزيل دون فتح في %3$d٪ من المرات. اجعله صامتًا أو أوقفه.</string>
+    <string name="notiflog_sugg_ongoing">%1$s يبقى في لوحة الإشعارات. صغّره أو اجعله صامتًا.</string>
+    <string name="notiflog_sugg_burst">%1$s: حتى %2$d في ساعة واحدة. اطلب من التطبيق تجميعها.</string>
+    <string name="notiflog_sugg_top">%1$s يرسل %2$d٪ من كل الإشعارات.</string>
+    <plurals name="notiflog_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+</resources>

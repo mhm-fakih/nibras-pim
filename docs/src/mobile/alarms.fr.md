@@ -114,6 +114,6 @@ Le carillon est joué au volume des **notifications** de votre téléphone : il 
 
 ## La notification d'état { #the-status-notification }
 
-**Notification permanente** (Paramètres → **Alertes** → **État et carillon**, activée par défaut) maintient une notification discrète et continue qui affiche le nombre de notes du jour (**Aujourd’hui : N · Total : M**) et, lors de la synchronisation avec Nibras, si vous êtes en ligne et quand a eu lieu la dernière synchronisation.
+**Notification permanente** (Paramètres → **Alertes** → **État et carillon**, désactivée par défaut) maintient une notification discrète et continue qui affiche le nombre de notes du jour (**Aujourd’hui : N · Total : M**) et, lors de la synchronisation avec Nibras, si vous êtes en ligne et quand a eu lieu la dernière synchronisation.
 
 Elle maintient aussi l'application active en arrière-plan, ce qui aide les rappels et le carillon à se déclencher à l'heure. Si vous la désactivez et que les alarmes commencent à arriver en retard, réactivez-la.

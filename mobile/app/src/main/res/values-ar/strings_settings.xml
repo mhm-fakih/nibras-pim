@@ -250,4 +250,8 @@
     <string name="settings_widget_text_main">كل الأدوات %1$d sp</string>
     <string name="settings_widget_text_follows">الحجم الرئيسي</string>
     <string name="settings_widget_text_own">حجم خاص</string>
+    <string name="settings_prayer_home_title">فتح التطبيق على أوقات الصلاة</string>
+    <string name="settings_prayer_home_desc">يُفتح التطبيق على صفحة الصلاة ويعود إليها زر الرجوع. عند الإيقاف: الملاحظات.</string>
+    <string name="settings_hide_codename_title">إخفاء الاسم الرمزي</string>
+    <string name="settings_hide_codename_desc">في صفحة الملاحظات، يظهر رقم الإصدار وحده بجانب العنوان.</string>
 </resources>

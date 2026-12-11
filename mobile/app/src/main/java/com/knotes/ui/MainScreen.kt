@@ -459,7 +459,8 @@ fun MainScreen(
                                 Text(settings.appName.ifBlank { stringResource(R.string.app_name) })
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    "v${BuildConfig.VERSION_NAME}.b${BuildConfig.BUILD_NUMBER} \"${BuildConfig.CODENAME}\"",
+                                    "v${BuildConfig.VERSION_NAME}.b${BuildConfig.BUILD_NUMBER}" +
+                                        if (settings.hideCodename) "" else " \"${BuildConfig.CODENAME}\"",
                                     // Latin text: kept left-to-right in the Arabic UI, or its quotes jump ends.
                                     style = MaterialTheme.typography.labelSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

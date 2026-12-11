@@ -19,8 +19,7 @@ champ ; les sections dotées d'un bouton **Save** (Enregistrer) sont enregistré
 (par exemple *Nibras · Resources*). Il commence par un point rouge 🔴 tant qu'aucune entrée du journal
 ne couvre l'heure écoulée : une entrée qui se termine dans la dernière heure, ou sans heure de fin et
 commencée dans cette heure. Un plan sur l'heure écoulée l'efface aussi : le travail planifié est
-considéré comme fait, sans entrée du journal qui le répète. Il commence par ⭕ tant qu'aucun minuteur ne tourne et qu'aucun plan ne couvre l'heure
-en cours.
+considéré comme fait, sans entrée du journal qui le répète. S'y ajoute ⭕ quand, en plus, aucun minuteur ne tourne.
 
 ## Session { #session }
 
@@ -71,11 +70,15 @@ de la barre latérale.
 - **Journal reminder hour** (Heure du rappel de journal) — après cette heure (format 24 heures, 17 par défaut), vous
   recevez un rappel une fois par jour si vous n'avez pas écrit d'entrée de journal. Cliquez sur **Save**.
 
+- **Close notifications after (seconds)** (Fermer les notifications après, en secondes) — la durée d'affichage avant
+  fermeture automatique (20 par défaut ; 0 = jusqu'au clic). Le script de rappel du bureau l'utilise aussi, sans
+  jamais dépasser le rappel suivant.
+
 Lorsque les notifications sont activées, l'application vérifie toutes les quelques minutes s'il existe des tâches et
 des plans **en retard** ou **arrivant à échéance dans la semaine** (les tâches en retard seulement si elles sont **marquées d'un signet**), et vous relance lorsqu'aucun
 [minuteur](tasks-kanban-sprints.md#time-tracking) ne tourne — toutes les N minutes (**No-timer reminder every
-(minutes)**, 5 par défaut), et pas tant qu'un plan couvre l'heure en cours. Le script de rappel du bureau
-utilise le même réglage.
+(minutes)**, 5 par défaut). Un plan pour l'heure ou une entrée du journal sur l'heure écoulée suffit à l'éviter. Le script
+de rappel du bureau suit le même réglage et la même règle, mais un minuteur seul ne le fait pas taire.
 
 !!! note
     Les notifications ne fonctionnent que lorsque l'application web est ouverte dans un onglet du navigateur.

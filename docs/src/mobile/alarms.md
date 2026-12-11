@@ -114,6 +114,6 @@ The chime plays at your phone's **notification** volume, so it's as loud as your
 
 ## The status notification
 
-**Persistent notification** (Settings → **Alerts** → **Status & chime**, on by default) keeps a quiet, ongoing notification showing today's note count (**Today: N · Total: M**) and, when syncing with Nibras, whether you're online and when you last synced.
+**Persistent notification** (Settings → **Alerts** → **Status & chime**, off by default) keeps a quiet, ongoing notification showing today's note count (**Today: N · Total: M**) and, when syncing with Nibras, whether you're online and when you last synced.
 
 It also keeps the app running in the background, which helps reminders and the chime fire on time. If you switch it off and alarms start arriving late, switch it back on.

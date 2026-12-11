@@ -235,6 +235,8 @@
     <string name="prayer_panel_shamsi">الشمسي</string>
 
     <string name="prayer_recital_none">لا ملف صوتي في مجلد التلاوات</string>
+    <string name="prayer_recital_unplayable">لم يُشغَّل أيّ ملف تلاوة</string>
+    <string name="prayer_recital_skipped">تم تخطّي (لا يُشغَّل): %1$s</string>
     <string name="prayer_recital_notif">قرآن قبل أذان %1$s</string>
     <string name="prayer_recital_title">القرآن قبل الأذان</string>
     <string name="prayer_recital_note">تلاوة من مجلد على الهاتف، قبل أذان الصلوات المختارة أدناه.</string>
@@ -255,4 +257,7 @@
     <string name="prayer_log_fewer">أقل</string>
     <string name="prayer_log_all">الكل (%1$d)</string>
     <string name="prayer_log_clear">مسح السجلّ</string>
+    <string name="prayer_before_shurooq">قبل الشروق</string>
+    <string name="prayer_beep_volume">مستوى الصوت %1$d%%</string>
+    <string name="prayer_beep_volume_note">يضبط مستوى صوت المنبّه في الهاتف على هذه النسبة أثناء التنبيهات ثم يعيده كما كان.</string>
 </resources>

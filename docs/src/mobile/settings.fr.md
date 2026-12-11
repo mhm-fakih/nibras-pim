@@ -32,6 +32,7 @@ Des variantes claire et sombre sont tirées de la couleur choisie, et suivent le
 | Réglage | Par défaut | Signification |
 |---|---|---|
 | **Nom de l’application** | Nibras Mobile | Le titre en haut de la page Notes. Vide affiche le nom propre de l'application dans la langue en cours. |
+| **Masquer le nom de code** | Désactivé | Activé : la page Notes n'affiche que le numéro de version à côté du titre. |
 | **Code de type par défaut (nouvelles notes)** | premier type | La puce de type présélectionnée pour les nouvelles notes. Reste sélectionnée après chaque enregistrement. Vide signifie le premier type de la liste. |
 | **Code de catégorie / service par défaut (nouvelles notes)** | première catégorie | La catégorie présélectionnée pour les nouvelles notes. Vide signifie la première catégorie. |
 | **Priorité par défaut (nouvelles notes)** | 2 | La priorité présélectionnée pour les nouvelles notes. |
@@ -105,7 +106,9 @@ Voir [Synchronisation en arrière-plan](sync.md#background-sync).
 
 ## Heures de prière { #prayer-times }
 
-Un seul interrupteur, **Heures de prière** (activé par défaut) : la page de prière, l'adhan, la mise en silence et le widget. Désactivé, la page quitte le rail et rien n'est programmé. Le lieu, la méthode et les sons se règlent sur la page [Heures de prière](prayer.md) elle-même. C'est aussi par cet interrupteur que la page revient après avoir été désactivée depuis la page de prière.
+**Heures de prière** (activé par défaut) : la page de prière, l'adhan, la mise en silence et le widget. Désactivé, la page quitte le rail et rien n'est programmé. Le lieu, la méthode et les sons se règlent sur la page [Heures de prière](prayer.md) elle-même. C'est aussi par cet interrupteur que la page revient après avoir été désactivée depuis la page de prière.
+
+**Ouvrir l’appli sur les heures de prière** (désactivé par défaut) : l'application s'ouvre sur la page de prière et Retour y revient. Désactivé, cette page est celle des notes.
 
 ## Médias { #media }
 
@@ -155,7 +158,7 @@ Des rappels avant les événements Plans/Journal à venir provenant du serveur. 
 
 | Réglage | Par défaut | Signification |
 |---|---|---|
-| **Notification permanente** | Activé | Une notification continue avec le nombre de notes du jour. Elle maintient aussi l'application active pour que les alarmes sonnent à l'heure. Voir [La notification d'état](alarms.md#the-status-notification). |
+| **Notification permanente** | Désactivé | Une notification continue avec le nombre de notes du jour. Elle maintient aussi l'application active pour que les alarmes sonnent à l'heure. Voir [La notification d'état](alarms.md#the-status-notification). |
 | **Carillon** | Activé | Joue un son à l'intervalle choisi, dans la plage ci-dessous. |
 | **Carillon toutes les** | 15 min | **15 min**, **30 min**, **1 h** ou **2 h**, comptées depuis l'heure de début. |
 | **Choisir le fichier du carillon** | son de notification du téléphone | N'importe quel fichier audio. |

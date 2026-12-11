@@ -13,17 +13,16 @@ Le rail est divisé en deux bandes teintées :
 
 Une seule bande est ouverte à la fois, afin que celle que vous utilisez tienne à l'écran. Touchez l'en-tête de la bande fermée (elle porte une petite flèche en dessous) pour l'ouvrir. Touchez l'en-tête de la bande ouverte pour la replier, par exemple pour faire apparaître la bande serveur sur un petit téléphone. Lorsque vous ouvrez une page depuis un autre endroit, comme un widget ou une notification, le rail ouvre la bande à laquelle appartient cette page.
 
-Les **Paramètres** se trouvent tout en bas, en dehors des deux bandes, et sont toujours visibles.
+Les **Heures de prière** (la mosquée) se trouvent tout en haut, au-dessus des deux bandes, quelle que soit celle qui est ouverte. Les **Paramètres** se trouvent tout en bas, en dehors des deux bandes, et sont toujours visibles.
 
 Si le rail reste plus haut que l'écran, une petite flèche vers le bas (**Plus bas**) apparaît à son pied. Touchez-la pour faire défiler jusqu'au bout du rail.
 
 ## Sur ce téléphone { #on-this-phone }
 
-De haut en bas :
+Sous l'icône de la mosquée ([Heures de prière et adhan](prayer.md)), de haut en bas :
 
 | Icône | Page | Voir |
 |---|---|---|
-| Mosquée | **Heures de prière** | [Heures de prière et adhan](prayer.md) |
 | Réveil | **Alarmes** | [Alarmes, rappels et carillon](alarms.md) |
 | Note | **Notes** : vos notes, l'écran d'accueil | [Écrire et modifier des notes](notes.md) |
 | Étincelles | **Réponses IA** : un second dossier de notes en lecture seule | [Réponses IA](ai-answers.md) |

@@ -171,6 +171,9 @@
     <string name="player_next_caption_ai_queue">يعرض في صفحة المشغّل أحدث قراءات الذكاء الاصطناعي (ملفات صوتية بلا علامات في مجلدات ملاحظات مجلد إجابات الذكاء الاصطناعي)، ولكل منها مربع اختيار. الملف التالي هو أول ملف محدَّد؛ وإن لم يُحدَّد شيء فلا يبدأ شيء وحده.</string>
     <string name="player_ai_queue_title">التالي — قراءات الذكاء الاصطناعي (%1$d محدَّدة)</string>
     <string name="player_ai_queue_refresh">تحديث القائمة</string>
+    <string name="player_ai_playlist_name">قراءات الذكاء الاصطناعي</string>
+    <string name="player_ai_playlist_make">قائمة تشغيل بكل القراءات بلا علامات</string>
+    <string name="player_ai_playlist_made">قائمة «%1$s»: %2$d قراءة.</string>
     <string name="player_ai_queue_empty">لا توجد قراءات ذكاء اصطناعي بلا علامات.</string>
     <string name="player_notice_queue_empty">لم يُحدَّد شيء — حدِّد قراءة في القائمة لتُشغَّل تاليًا.</string>
     <string name="player_tab_playlist">قائمة التشغيل (%1$d)</string>
@@ -181,7 +184,7 @@
     <string name="player_next_caption_playlist_none">اختر قائمة تشغيل من تبويب القوائم في المشغّل.</string>
     <string name="player_notice_no_playlist">لم تُختر قائمة تشغيل — اختر واحدة من تبويب القوائم.</string>
     <string name="player_notice_playlist_end">نهاية قائمة التشغيل.</string>
-    <string name="player_playlists_ai">سرد الذكاء الاصطناعي</string>
+    <string name="player_playlists_ai">قراءات الذكاء الاصطناعي</string>
     <string name="player_playlist_new">قائمة جديدة</string>
     <string name="player_playlist_name">اسم القائمة</string>
     <string name="player_playlist_create">إنشاء</string>
@@ -199,4 +202,12 @@
     <string name="player_playlist_move_down">إلى الأسفل</string>
     <string name="player_playlist_remove">أزل من القائمة</string>
     <string name="player_playlist_count">%1$s (%2$d)</string>
+    <string name="player_resume_channel">المشغّل بعد إعادة التشغيل</string>
+    <string name="player_resume_text">اضغط لفتح المشغّل من حيث توقفت</string>
+    <string name="player_show_after_restart">إظهار المشغّل بعد إعادة تشغيل الهاتف</string>
+    <string name="player_show_after_restart_hint">عند إعادة تشغيل الهاتف يعرض إشعار صامت آخر ملف مع زر التشغيل.</string>
+    <string name="player_theme">ألوان المشغّل</string>
+    <string name="player_theme_system">مثل الهاتف</string>
+    <string name="player_theme_light">فاتح</string>
+    <string name="player_theme_dark">داكن</string>
 </resources>

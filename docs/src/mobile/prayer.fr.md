@@ -78,18 +78,25 @@ Une récitation tirée d'un dossier du téléphone, quelques minutes avant l'adh
 - Elle joue comme l'adhan de cette prière — même volume, même « plus bas de » et même montée, sur le
   flux d'alarme — avec une notification munie de **Arrêter**. L'adhan l'interrompt en commençant ; un
   rappel qui tombe pendant reste silencieux plutôt que de la couper.
+- Un fichier illisible (copie vide ou abîmée) est sauté au profit du suivant : un mauvais fichier ne
+  donne jamais une récitation muette ; le journal en bas de la page nomme les fichiers sautés.
 
 ### Rappels et compte à rebours { #reminders-and-countdown }
 
 - **Me rappeler avant chaque horaire** : une notification discrète peu avant chaque horaire que vous avez choisi d'afficher (**10 min avant** par défaut, réglable de 1 à 60 minutes). Activé par défaut.
-- **Compte à rebours du widget** : le [widget de prière](widgets.md#prayer-times) n'affiche son compte à rebours qu'une fois le prochain horaire aussi proche (1 heure par défaut, de 15 minutes jusqu'à **toujours affiché**).
-- **Minuteur « منذ » : N min** : une fois l'horaire arrivé, la page et le widget comptent à partir de lui (**منذ 4:12**) pendant cette durée, au lieu de sauter tout de suite à l'horaire suivant, des heures plus loin (30 minutes par défaut, jusqu'à 120 ; **Minuteur « منذ » : désactivé** à 0).
 
-### Bips avant le Chourouq { #beeps-before-shurooq }
+### Avant le Chourouq { #beeps-before-shurooq }
 
-Le lever du soleil met fin au temps du Fajr : il peut donc avoir son propre compte à rebours. Activez **Bips avant le Chourouq** et choisissez combien de temps avant le lever du soleil (10 min par défaut) et combien de bips (3 par défaut). Les bips retentissent sur le canal des alarmes, assez fort pour réveiller quelqu'un.
+Le lever du soleil met fin au temps du Fajr : il peut donc avoir son propre compte à rebours. Activez **Bips avant le Chourouq** et choisissez combien de temps avant le lever du soleil (10 min par défaut) et combien de bips (3 par défaut). Le **Volume** (80 % par défaut) leur est propre : le volume d'alarme du téléphone y est réglé pendant les bips, puis remis.
 
 **Son du bip** : la **Tonalité intégrée** (aucun fichier requis), l'une des **Sonneries** du téléphone, ou **Un fichier**. **Écouter N** les joue tout de suite.
+
+**Dernier rappel avant le Chourouq** (activé par défaut, 2 min avant) : une dernière notification discrète quand le temps du Fajr va finir.
+
+### Sur le widget { #on-the-widget }
+
+- **Compte à rebours du widget** : le [widget de prière](widgets.md#prayer-times) n'affiche son compte à rebours qu'une fois le prochain horaire aussi proche (1 heure par défaut, de 15 minutes jusqu'à **toujours affiché**).
+- **Minuteur « منذ » : N min** : une fois l'horaire arrivé, la page et le widget comptent à partir de lui (**منذ 4:12**) pendant cette durée, au lieu de sauter tout de suite à l'horaire suivant, des heures plus loin (30 minutes par défaut, jusqu'à 120 ; **Minuteur « منذ » : désactivé** à 0).
 
 ## Silence { #silence }
 

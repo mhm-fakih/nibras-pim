@@ -42,6 +42,10 @@ class BootReceiver : BroadcastReceiver() {
         AlarmScheduler.rearm(context)
         PrayerWidget.refresh(context)
         runCatching { DatesWidget.refresh(context) }
+        // The player, as a notification to resume from. Only after a restart, not an app update.
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            runCatching { com.knotes.player.PlayerResume.showAfterRestart(context) }
+        }
         // The daily collection alarm, which the reboot also cleared.
         CollectScheduler.sync(context)
     }

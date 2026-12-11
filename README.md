@@ -256,11 +256,11 @@ nginx, and a Caddy-based HTTPS setup.
 - **Version status-bar probe** (`/api/info`): the root-level `version-status.sh` prints
   `v1.3.4 "Serenity"` / `offline` — same config file and cached JWT as `timer-status.sh`.
 - **Journal nudge (true desktop notification, no browser tab needed)**: the root-level
-  `journal-nudge.sh`, run every 15 minutes by `systemd/journal-nudge.timer`
+  `journal-nudge.sh`, run every minute by `systemd/journal-nudge.timer`
   (`systemd/install-journal-nudge.sh` installs it as a `systemctl --user` timer), checks — during
-  configurable work hours/days (default 8am–8pm, Mon–Fri) — whether a journal entry overlaps the
-  last hour (`/api/calendar/events`) AND a task timer is currently running (`/api/timer`). Both are
-  required; either alone still fires a `notify-send` alert (with a message naming which is missing).
+  configurable work hours/days (default 8am–8pm, Mon–Fri) — whether the hour is accounted for
+  (`/api/calendar/events`): EITHER a plan for it OR a journal entry over the past hour is enough.
+  Otherwise it fires a `notify-send` alert, which closes itself after a configurable time.
   Separate from the web app's own once-a-day browser notification below (only fires while a tab is
   open); config in `~/.config/nibras/journal-nudge.conf`, JWT cached like `timer-status.sh`. Setup
   steps for a new machine: [Journal nudge — install on a new machine](#journal-nudge--install-on-a-new-machine).

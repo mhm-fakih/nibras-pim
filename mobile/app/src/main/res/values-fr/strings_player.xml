@@ -156,6 +156,9 @@
     <string name="player_next_caption_ai_queue">Affiche sur la page du lecteur les narrations IA récentes (audio sans signet dans les dossiers de notes du dossier des réponses IA), chacune avec une case. Le prochain fichier lu est le premier coché ; sans case cochée, rien ne démarre seul.</string>
     <string name="player_ai_queue_title">À suivre — narrations IA (%1$d cochées)</string>
     <string name="player_ai_queue_refresh">Actualiser la liste</string>
+    <string name="player_ai_playlist_name">Narrations IA</string>
+    <string name="player_ai_playlist_make">Créer une playlist de toutes les narrations sans signet</string>
+    <string name="player_ai_playlist_made">Playlist « %1$s » : %2$d narrations.</string>
     <string name="player_ai_queue_empty">Aucune narration IA sans signet trouvée.</string>
     <string name="player_notice_queue_empty">Rien de coché — cochez une narration dans la liste pour la lire ensuite.</string>
     <string name="player_tab_playlist">Liste de lecture (%1$d)</string>
@@ -184,4 +187,12 @@
     <string name="player_playlist_move_down">Descendre</string>
     <string name="player_playlist_remove">Retirer de la playlist</string>
     <string name="player_playlist_count">%1$s (%2$d)</string>
+    <string name="player_resume_channel">Lecteur après un redémarrage</string>
+    <string name="player_resume_text">Touchez pour rouvrir le lecteur où vous en étiez</string>
+    <string name="player_show_after_restart">Afficher le lecteur après un redémarrage</string>
+    <string name="player_show_after_restart_hint">Au redémarrage du téléphone, une notification silencieuse propose le dernier fichier, avec Lecture.</string>
+    <string name="player_theme">Couleurs du lecteur</string>
+    <string name="player_theme_system">Comme le téléphone</string>
+    <string name="player_theme_light">Clair</string>
+    <string name="player_theme_dark">Sombre</string>
 </resources>

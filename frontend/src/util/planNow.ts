@@ -1,17 +1,6 @@
-/**
- * Whether a plan covers the moment `now`: it has started and not yet ended. A plan with no end
- * counts for the hour after its start. Recurring occurrences (virtual events) count like any other.
- * Used to quiet the "No timer running" nudge — a planned hour is accounted for even with no timer.
- */
-export function planCoversNow(events: { start: string; end?: string | null }[], now: Date): boolean {
-  const t = now.getTime();
-  return events.some((e) => {
-    const s = new Date(e.start).getTime();
-    if (Number.isNaN(s) || s > t) return false;
-    const end = e.end ? new Date(e.end).getTime() : s + 60 * 60 * 1000;
-    return !Number.isNaN(end) && end > t;
-  });
-}
+import { journalCoversPastHour } from './journalHour';
+
+type Span = { start: string; end?: string | null };
 
 /**
  * Whether a plan overlaps the past hour (started by now, ends after an hour ago). A plan with no
@@ -27,4 +16,12 @@ export function planCoversPastHour(events: { start: string; end?: string | null 
     const end = e.end ? new Date(e.end).getTime() : s + 60 * 60 * 1000;
     return !Number.isNaN(end) && end > cutoff;
   });
+}
+
+/**
+ * The one rule behind every nudge and mark: the hour is accounted for when EITHER a plan covers it
+ * (now or the past hour) OR a journal entry covers the past hour. journal-nudge.sh does the same.
+ */
+export function hourAccountedFor(plans: Span[], journals: Span[], now: Date): boolean {
+  return planCoversPastHour(plans, now) || journalCoversPastHour(journals, now);
 }

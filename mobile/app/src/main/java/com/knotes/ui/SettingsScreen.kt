@@ -118,6 +118,8 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
     var calendarEnabled by remember { mutableStateOf(current.calendarEnabled) }
     var calendar24h by remember { mutableStateOf(current.calendar24h) }
     var prayerEnabled by remember { mutableStateOf(current.prayerEnabled) }
+    var prayerHome by remember { mutableStateOf(current.prayerHome) }
+    var hideCodename by remember { mutableStateOf(current.hideCodename) }
     var collectEnabled by remember { mutableStateOf(current.collectEnabled) }
     var mediaEnabled by remember { mutableStateOf(current.mediaEnabled) }
     var galleryEnabled by remember { mutableStateOf(current.galleryEnabled) }
@@ -278,6 +280,8 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                 calendarEnabled = calendarEnabled,
                 calendar24h = calendar24h,
                 prayerEnabled = prayerEnabled,
+                prayerHome = prayerHome,
+                hideCodename = hideCodename,
                 collectEnabled = collectEnabled,
                 mediaEnabled = mediaEnabled,
                 galleryEnabled = galleryEnabled,
@@ -413,6 +417,11 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                FeatureSwitch(
+                    stringResource(R.string.settings_hide_codename_title),
+                    stringResource(R.string.settings_hide_codename_desc),
+                    hideCodename,
+                ) { hideCodename = it }
 
                 OutlinedTextField(
                     value = defType,
@@ -746,6 +755,13 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                         stringResource(R.string.settings_feature_prayer_desc),
                         prayerEnabled,
                     ) { prayerEnabled = it }
+                    if (prayerEnabled) {
+                        FeatureSwitch(
+                            stringResource(R.string.settings_prayer_home_title),
+                            stringResource(R.string.settings_prayer_home_desc),
+                            prayerHome,
+                        ) { prayerHome = it }
+                    }
                 }
 
                 SettingsTab.MEDIA -> {

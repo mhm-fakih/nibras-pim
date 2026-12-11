@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notiflog_title">Notification log</string>
+    <string name="notiflog_refresh">Refresh</string>
+    <string name="notiflog_clear">Clear the log</string>
+    <string name="notiflog_clear_confirm">Delete every logged notification on this phone? The notifications themselves are not touched.</string>
+    <string name="notiflog_enabled">Log notifications</string>
+    <string name="notiflog_access_on">Notification access is granted.</string>
+    <string name="notiflog_access_off">Notification access is off: nothing is logged until you grant it.</string>
+    <string name="notiflog_access_grant">Grant notification access</string>
+    <string name="notiflog_privacy">Kept on this phone only, for %1$s: the app, channel, time, title and how each one was closed. Never the message text.</string>
+    <string name="notiflog_keep">Keep</string>
+    <string name="notiflog_today">Today</string>
+    <string name="notiflog_suggestions">Worth quietening</string>
+    <string name="notiflog_open_settings">Notification settings for this app or channel</string>
+    <string name="notiflog_total">%1$d notifications from %2$d apps</string>
+    <string name="notiflog_empty">Nothing logged in this period yet.</string>
+    <string name="notiflog_no_channel">(no channel)</string>
+    <string name="notiflog_count">%1$d new</string>
+    <string name="notiflog_updates">%1$d updates</string>
+    <string name="notiflog_dismissed">%1$d%% swiped away unopened</string>
+    <string name="notiflog_ongoing">persistent</string>
+    <string name="notiflog_sugg_silence">%1$s: %2$d, swiped away unopened %3$d%% of the time. Silence or turn it off.</string>
+    <string name="notiflog_sugg_ongoing">%1$s stays in the shade. Minimise or silence it.</string>
+    <string name="notiflog_sugg_burst">%1$s: up to %2$d in one hour. Ask the app to group or bundle them.</string>
+    <string name="notiflog_sugg_top">%1$s sends %2$d%% of all notifications.</string>
+    <plurals name="notiflog_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+</resources>

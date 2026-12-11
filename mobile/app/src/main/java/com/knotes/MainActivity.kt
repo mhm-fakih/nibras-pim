@@ -73,6 +73,7 @@ import com.knotes.prayer.PrayerSettingsStore
 import com.knotes.player.PlayerTheme
 import com.knotes.ui.AUDIOBOOKS_DEST
 import com.knotes.ui.PLAYER_DEST
+import com.knotes.ui.RECORDER_DEST
 import com.knotes.ui.RecordFolders
 import com.knotes.ui.WelcomeWizard
 import com.knotes.ui.BackendSearchScreen
@@ -316,7 +317,7 @@ private fun AppRoot(
     val prayerStore = remember { PrayerSettingsStore(context) }
     val flashStore = remember { FlashcardStore(context) }
     // Rail destination: "home" (local notes), a Nibras type code, or a tool page (collect/settings).
-    var dest by rememberSaveable { mutableStateOf(HOME_DEST) }
+    var dest by rememberSaveable { mutableStateOf(homeDest(settings)) }
     // Whether the full-screen player is open (playback continues regardless via [playerVm]).
     var showPlayer by rememberSaveable { mutableStateOf(false) }
     var hasPermission by remember { mutableStateOf(hasStoragePermission(context)) }
@@ -493,7 +494,7 @@ private fun AppRoot(
             flashStore = flashStore,
         )
         if (showPlayer && playerVm.currentFile != null) {
-            PlayerTheme {
+            PlayerTheme(playerVm.themeMode) {
                 // Opaque and click-absorbing in its own right: the shell is still there underneath,
                 // and a gap or a stray tap reaching it would be a real bug rather than a cosmetic one.
                 Surface(
@@ -553,9 +554,11 @@ private fun AppShell(
         }
     }
 
+    // The page the app opens on: the notes, or the prayer times when so set.
+    val home = homeDest(settings)
     // System back from any non-home page returns to Home rather than exiting the app. (Inner screens
     // that handle their own back — e.g. an open record — register closer BackHandlers that win first.)
-    BackHandler(enabled = dest != HOME_DEST) { onDest(HOME_DEST) }
+    BackHandler(enabled = dest != home) { onDest(home) }
 
     // Load Nibras counts once so the rail badges populate even while on the home screen — unless
     // the server feature is switched off, in which case nothing connects at all.
@@ -566,10 +569,10 @@ private fun AppShell(
     }
 
     // A page whose feature was just switched off is no longer in the rail; staying on it would
-    // leave you somewhere the rail can't show. Back to the notes.
+    // leave you somewhere the rail can't show. Back to the home page.
     LaunchedEffect(dest, settings.prayerEnabled, settings.collectEnabled, settings.mediaEnabled,
         settings.galleryEnabled, settings.serverEnabled, settings.checklistsEnabled) {
-        if (!destAvailable(dest, settings)) onDest(HOME_DEST)
+        if (!destAvailable(dest, settings)) onDest(home)
     }
 
     // When the mini player is shown it carries the navigation-bar inset, so the content above it
@@ -596,6 +599,7 @@ private fun AppShell(
                 onAiNotes = { onDest(AI_NOTES_DEST) },
                 onAlarms = { onDest(ALARMS_DEST) },
                 onAudiobooks = { onDest(AUDIOBOOKS_DEST) },
+                onRecorder = { onDest(RECORDER_DEST) },
                 onGallery = { onDest(GALLERY_DEST) },
                 onVideos = { onDest(VIDEOS_DEST) },
                 onCalendar = { onDest(CALENDAR_DEST) },
@@ -620,6 +624,7 @@ private fun AppShell(
                     com.knotes.nibras.ServerRefresh.bump()
                 },
                 onCollect = { onDest(COLLECT_DEST) },
+                onNotifLog = { onDest(com.knotes.ui.NOTIFLOG_DEST) },
                 onSettings = { onDest(SETTINGS_DEST) },
                 onSearch = { onDest(SEARCH_DEST) },
                 onType = { onDest(it) },
@@ -750,11 +755,11 @@ private fun AppShell(
                             noteType = settings.effectiveDefaultType,
                             notePriority = settings.effectiveDefaultPriority,
                             noteCategory = settings.effectiveDefaultCategory,
-                            onBack = { onDest(HOME_DEST) },
+                            onBack = { onDest(home) },
                         )
                         SETTINGS_DEST -> SettingsScreen(
                             store = vm.settingsStore,
-                            onBack = { onDest(HOME_DEST) },
+                            onBack = { onDest(home) },
                             onReplayTour = onReplayTour,
                         )
                         AUDIOBOOKS_DEST -> AudiobookScreen(
@@ -762,6 +767,7 @@ private fun AppShell(
                             lastPlayedPath = player.currentFile?.absolutePath,
                             onPlayMedia = onPlayMedia,
                         )
+                        RECORDER_DEST -> com.knotes.recorder.RecorderScreen(onPlay = onPlayMedia)
                         GALLERY_DEST -> GalleryScreen(dir = settings.galleryDir)
                         CHECKLISTS_DEST -> ChecklistsScreen()
                         VIDEOS_DEST -> VideosScreen(
@@ -779,6 +785,7 @@ private fun AppShell(
                             types = settings.types,
                         )
                         PRAYER_DEST -> PrayerScreen(store = prayerStore)
+                        com.knotes.ui.NOTIFLOG_DEST -> com.knotes.notiflog.NotifLogScreen()
                         FLASHCARDS_DEST -> FlashcardsScreen(store = flashStore, baseUrl = settings.nibrasBaseUrl)
                         HIGHLIGHTS_DEST -> HighlightsScreen(store = flashStore, baseUrl = settings.nibrasBaseUrl)
                         CONTACTS_DEST -> ContactsScreen(baseUrl = settings.nibrasBaseUrl)
@@ -814,9 +821,12 @@ private fun AppShell(
     }
 }
 
+/** The page the app opens on and Back returns to; the notes whenever the prayer page is off. */
+private fun homeDest(s: AppSettings): String = if (s.prayerHome && s.prayerEnabled) PRAYER_DEST else HOME_DEST
+
 /** Whether [dest]'s feature is switched on — the same rule the rail uses to show it. */
 private fun destAvailable(dest: String, s: AppSettings): Boolean = when (dest) {
-    HOME_DEST, AI_NOTES_DEST, ALARMS_DEST, CALENDAR_DEST, SETTINGS_DEST -> true
+    HOME_DEST, AI_NOTES_DEST, ALARMS_DEST, CALENDAR_DEST, SETTINGS_DEST, RECORDER_DEST, com.knotes.ui.NOTIFLOG_DEST -> true
     PRAYER_DEST -> s.prayerEnabled
     COLLECT_DEST -> s.collectEnabled
     AUDIOBOOKS_DEST, VIDEOS_DEST -> s.mediaEnabled

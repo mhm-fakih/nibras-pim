@@ -107,7 +107,7 @@ Calendar. 4×2.
 
 A wide strip with the Islamic date, a countdown to the next time, and one column per prayer you've chosen to show, with the next one highlighted. It's in Arabic and right-to-left, written large enough to read across a room.
 
-The countdown appears only once the next prayer is close. How close is the **Widget countdown** setting on the [Prayer times](prayer.md#reminders-and-countdown) page (1 hour by default). Once a time arrives, the strip counts up from it instead (**منذ 4:12**) for as long as the **Elapsed timer** on the Prayer times page says (30 minutes by default). Tap the date to redraw; tap elsewhere to open the Prayer times page.
+The countdown appears only once the next prayer is close. How close is the **Widget countdown** setting on the [Prayer times](prayer.md#on-the-widget) page (1 hour by default). Once a time arrives, the strip counts up from it instead (**منذ 4:12**) for as long as the **Elapsed timer** on the Prayer times page says (30 minutes by default). Tap the date to redraw; tap elsewhere to open the Prayer times page.
 
 ## Alarms countdown
 

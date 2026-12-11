@@ -78,18 +78,25 @@ A recital from a folder on the phone, some minutes before the athan of the praye
 - It plays like that prayer's athan — the same volume, "quieter by" and rise, on the alarm stream —
   with a notification that has **Stop**. The athan cuts it off when it begins; a reminder due during
   it stays quiet rather than interrupt it.
+- A file that won't play (a blank or broken copy) is skipped for the next one, so a bad file never
+  means a silent recital; the log under the page names the files skipped.
 
 ### Reminders and countdown
 
 - **Remind me before each time**: a quiet notification shortly before every time you've chosen to show (**10 min before** by default, adjustable from 1 to 60 minutes). On by default.
-- **Widget countdown**: the [prayer widget](widgets.md#prayer-times) shows its countdown only once the next time is this close (1 hour by default, from 15 minutes up to **always showing**).
-- **Elapsed timer: N min**: once a time arrives, the page and the widget count up from it (**منذ 4:12**) for this long, instead of jumping straight to the next time hours away (30 minutes by default, up to 120; **Elapsed timer: off** at 0).
 
-### Beeps before Shurooq
+### Before Shurooq { #beeps-before-shurooq }
 
-Sunrise ends the time for Fajr, so it can have a countdown of its own. Switch on **Beeps before Shurooq** and choose how long before sunrise (10 min by default) and how many beeps (3 by default). The beeps sound on the alarm channel, loud enough to wake someone.
+Sunrise ends the time for Fajr, so it can have a countdown of its own. Switch on **Beeps before Shurooq** and choose how long before sunrise (10 min by default) and how many beeps (3 by default). **Volume** (80% by default) is their own: the phone's alarm volume is set to it while they sound, then put back.
 
 **Beep sound**: the **Built-in tone** (needs no file), one of the phone's **Ringtones**, or **A file**. **Hear N** plays them now.
+
+**Last reminder before Shurooq** (on by default, 2 min before): one more quiet notification when the time for Fajr is about to end.
+
+### On the widget
+
+- **Widget countdown**: the [prayer widget](widgets.md#prayer-times) shows its countdown only once the next time is this close (1 hour by default, from 15 minutes up to **always showing**).
+- **Elapsed timer: N min**: once a time arrives, the page and the widget count up from it (**منذ 4:12**) for this long, instead of jumping straight to the next time hours away (30 minutes by default, up to 120; **Elapsed timer: off** at 0).
 
 ## Silence
 

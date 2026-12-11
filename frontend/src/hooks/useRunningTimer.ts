@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { notifyDesktop } from '../util/desktopNotify';
 import {
   createEntity,
   getSetting,
@@ -36,24 +37,6 @@ export const DEFAULT_MAX_SLOT_MINUTES = 60;
 
 /** Handle for the pending auto-stop, so starting or stopping cancels the previous one. */
 let autoStop: number | null = null;
-
-/**
- * Desktop notification, if the browser has been granted permission. Duplicated rather than imported
- * from NotificationWatcher because this is a store, not a component — importing a component module
- * here would drag React rendering into a plain module for three lines.
- */
-export function notifyDesktop(title: string, body: string, tag: string) {
-  try {
-    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-    const n = new Notification(title, { body, tag });
-    n.onclick = () => {
-      window.focus();
-      n.close();
-    };
-  } catch {
-    /* notifications are a courtesy; never let one break a save */
-  }
-}
 
 /** The configured maximum session length, in minutes. Never zero or negative. */
 export async function maxSlotMinutes(): Promise<number> {

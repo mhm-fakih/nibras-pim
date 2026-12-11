@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.DriveFolderUpload
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.FormatQuote
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Headset
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -77,6 +79,8 @@ const val VIDEOS_DEST = "videos"
 const val CHECKLISTS_DEST = "checklists"
 const val CALENDAR_DEST = "calendar"
 const val PRAYER_DEST = "prayer"
+const val RECORDER_DEST = "recorder"
+const val NOTIFLOG_DEST = "notiflog"
 /** Not a rail page: the full-screen player, on the loaded (else last-played) file — the Player launcher icon. */
 const val PLAYER_DEST = "player"
 const val FLASHCARDS_DEST = "flashcards"
@@ -91,23 +95,23 @@ const val WORK_INBOX_DEST = "work_inbox"
 const val DIARY_DEST = "diary"
 const val SETTINGS_DEST = "settings"
 
-/** Which band of the rail a destination belongs to. Settings belongs to neither — see [AppRail]. */
+/** Which band of the rail a destination belongs to. Prayer times and Settings belong to neither — see [AppRail]. */
 private enum class RailBand { LOCAL, SERVER }
 
-/** The band a destination lives in, or null for one that sits outside both (Settings). */
+/** The band a destination lives in, or null for one that sits outside both (prayer times, Settings). */
 private fun bandOf(dest: String): RailBand? = when (dest) {
     HOME_DEST, AI_NOTES_DEST, CALENDAR_DEST, ALARMS_DEST, AUDIOBOOKS_DEST, GALLERY_DEST, VIDEOS_DEST,
-    PRAYER_DEST, COLLECT_DEST, CHECKLISTS_DEST -> RailBand.LOCAL
-    SETTINGS_DEST -> null
+    COLLECT_DEST, CHECKLISTS_DEST, RECORDER_DEST, NOTIFLOG_DEST -> RailBand.LOCAL
+    PRAYER_DEST, SETTINGS_DEST -> null
     else -> RailBand.SERVER          // every record type, search, flash cards, highlights, contacts
 }
 
 /**
  * Persistent narrow navigation rail shown beside all browsing screens.
  *
- * Every destination but Settings lives in one of two bands: what works **on this phone** and what
+ * Every destination but the prayer times (always at the top) and Settings lives in one of two bands: what works **on this phone** and what
  * comes **from the server**. That is the distinction that decides whether a page is worth opening
- * when the network is not there — the media player, the image gallery, the prayer times and the
+ * when the network is not there — the media player, the image gallery and the
  * file collector are all fully usable offline, while the record browsers show whatever the last
  * sync left behind.
  *
@@ -138,6 +142,7 @@ fun AppRail(
     onAiNotes: () -> Unit,
     onAlarms: () -> Unit,
     onAudiobooks: () -> Unit,
+    onRecorder: () -> Unit = {},
     onGallery: () -> Unit,
     onVideos: () -> Unit,
     onCalendar: () -> Unit,
@@ -158,6 +163,7 @@ fun AppRail(
     /** Re-fetch every server-backed page — the band's own refresh. */
     onRefreshServer: () -> Unit,
     onCollect: () -> Unit,
+    onNotifLog: () -> Unit = {},
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onType: (String) -> Unit,
@@ -198,6 +204,19 @@ fun AppRail(
             .verticalScroll(scroll),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Above both bands, so it is there whichever one is open: the page opened at a fixed hour
+        // rather than browsed to.
+        if (prayerEnabled) {
+            RailCell(selected == PRAYER_DEST, onPrayer) {
+                Icon(
+                    Icons.Filled.Mosque,
+                    contentDescription = stringResource(R.string.notes_rail_prayer_times),
+                    tint = if (selected == PRAYER_DEST) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(RAIL_ICON_WIDE),
+                )
+            }
+        }
         RailSection(
             icon = Icons.Filled.PhoneAndroid,
             label = stringResource(R.string.notes_rail_on_this_phone),
@@ -207,23 +226,10 @@ fun AppRail(
             expanded = open == RailBand.LOCAL.name || !serverEnabled,
             onToggle = { toggle(RailBand.LOCAL) },
         ) {
-            // Order set deliberately: prayer times first, being the one opened at a fixed hour
-            // rather than browsed, then notes, then the two media browsers, with the collector —
-            // a job you run, not a place you read — last.
-            if (prayerEnabled) {
-                RailCell(selected == PRAYER_DEST, onPrayer) {
-                    Icon(
-                        Icons.Filled.Mosque,
-                        contentDescription = stringResource(R.string.notes_rail_prayer_times),
-                        tint = if (selected == PRAYER_DEST) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(RAIL_ICON_WIDE),
-                    )
-                }
-            }
-            // Beside the prayer times, because the two are the same kind of thing — the phone
-            // waking you at a moment — and because a prayer-relative alarm is defined in terms of
-            // what the page above it shows.
+            // Order set deliberately: alarms, then notes, then the two media browsers, with the
+            // collector — a job you run, not a place you read — last.
+            // First, so nearest the prayer times above: the two are the same kind of thing — the
+            // phone waking you at a moment — and a prayer-relative alarm is defined by that page.
             RailCell(selected == ALARMS_DEST, onAlarms) {
                 Icon(
                     Icons.Filled.Alarm,
@@ -283,6 +289,15 @@ fun AppRail(
                     )
                 }
             }
+            // Beside the player: the voice recorder, always there — recording needs no media folder.
+            RailCell(selected == RECORDER_DEST, onRecorder) {
+                Icon(
+                    Icons.Filled.Mic,
+                    contentDescription = stringResource(R.string.notes_rail_recorder),
+                    tint = if (selected == RECORDER_DEST) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (mediaEnabled) {
                 RailCell(selected == AUDIOBOOKS_DEST, onAudiobooks) {
                     Icon(
@@ -313,6 +328,15 @@ fun AppRail(
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            // Last: a page about the phone itself rather than anything kept on it.
+            RailCell(selected == NOTIFLOG_DEST, onNotifLog) {
+                Icon(
+                    Icons.Filled.NotificationsActive,
+                    contentDescription = stringResource(R.string.notiflog_title),
+                    tint = if (selected == NOTIFLOG_DEST) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 

@@ -55,8 +55,8 @@ current one first.
 !!! note "Forgotten timers"
     A session stops on its own after a maximum length (60 minutes unless changed in
     [Settings](settings.md#tasks-and-other-preferences)), and is saved as ending at that cut-off.
-    With [desktop notifications](settings.md#notifications) on, the app also reminds you every
-    15 minutes when no timer is running.
+    With [desktop notifications](settings.md#notifications) on, the app also reminds you
+    when no timer is running and the hour has neither a plan nor a journal entry.
 
 ## Work inbox
 

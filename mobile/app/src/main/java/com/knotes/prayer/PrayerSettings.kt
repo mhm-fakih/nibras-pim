@@ -134,6 +134,8 @@ data class PrayerSettings(
     val beepsEnabled: Boolean = false,
     val beepsLeadMin: Int = 10,
     val beepCount: Int = 3,
+    /** How loud, as a percentage of the alarm stream's range — whatever the phone's alarm volume is. */
+    val beepVolume: Int = DEFAULT_BEEP_VOLUME,
 
     /**
      * What a beep sounds like: a ringtone, a file on the phone, or — when blank — the built-in
@@ -180,6 +182,9 @@ data class PrayerSettings(
         const val MAX_SILENCE = 60
         const val MIN_BEEPS = 1
         const val MAX_BEEPS = 10
+        /** Not 0: the beeps have a switch of their own for that. */
+        const val MIN_BEEP_VOLUME = 5
+        const val DEFAULT_BEEP_VOLUME = 80
         const val MIN_VOLUME = 0
         const val MAX_VOLUME = 100
         const val DEFAULT_ATHAN_VOLUME = 80
@@ -292,6 +297,7 @@ class PrayerSettingsStore(context: Context) {
             beepsEnabled = prefs.getBoolean(K_BEEP_ON, d.beepsEnabled),
             beepsLeadMin = prefs.getInt(K_BEEP_LEAD, d.beepsLeadMin),
             beepCount = prefs.getInt(K_BEEP_COUNT, d.beepCount),
+            beepVolume = prefs.getInt(K_BEEP_VOLUME, d.beepVolume),
             beepSoundUri = prefs.getString(K_BEEP_SOUND, "") ?: "",
         )
     }
@@ -347,6 +353,7 @@ class PrayerSettingsStore(context: Context) {
             .putBoolean(K_BEEP_ON, s.beepsEnabled)
             .putInt(K_BEEP_LEAD, s.beepsLeadMin.coerceIn(PrayerSettings.MIN_LEAD, PrayerSettings.MAX_LEAD))
             .putInt(K_BEEP_COUNT, s.beepCount.coerceIn(PrayerSettings.MIN_BEEPS, PrayerSettings.MAX_BEEPS))
+            .putInt(K_BEEP_VOLUME, s.beepVolume.coerceIn(PrayerSettings.MIN_BEEP_VOLUME, PrayerSettings.MAX_VOLUME))
             .putString(K_BEEP_SOUND, s.beepSoundUri.trim())
             .apply()
         _state.value = load()
@@ -389,6 +396,7 @@ class PrayerSettingsStore(context: Context) {
         private const val K_BEEP_ON = "beeps_enabled"
         private const val K_BEEP_LEAD = "beeps_lead_min"
         private const val K_BEEP_COUNT = "beep_count"
+        private const val K_BEEP_VOLUME = "beep_volume"
         private const val K_BEEP_SOUND = "beep_sound_uri"
 
         /**

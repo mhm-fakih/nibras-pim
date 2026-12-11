@@ -40,20 +40,43 @@ class PlayerController(app: Application) : AndroidViewModel(app) {
     private val prefs =
         app.getSharedPreferences(PlaybackService.PLAYER_PREFS, Application.MODE_PRIVATE)
 
-    private var controller: MediaController? = null
+    private var controller by mutableStateOf<MediaController?>(null)
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var pendingOpen: File? = null
 
     /** The [MediaController] (which is a [Player]) once connected — drives the PlayerView/scrubber. */
     val player: Player? get() = controller
 
-    /** The file currently loaded, or null when nothing has been played yet. */
-    var currentFile by mutableStateOf<File?>(null)
+    /**
+     * The file currently loaded, or null when nothing has been played yet. Starts as the last-played
+     * one, so the mini player is there at once instead of seconds later, when the service connects.
+     */
+    var currentFile by mutableStateOf(PlayerResume.lastFile(app))
         private set
     var isPlaying by mutableStateOf(false)
         private set
     var duration by mutableStateOf(0L)
         private set
+
+    /** The player's colours: dark, light, or as the phone — see [PlayerTheme]. */
+    var themeMode by mutableStateOf(PlayerThemeMode.from(prefs.getString(K_THEME, null)))
+        private set
+
+    fun changeThemeMode(mode: PlayerThemeMode) {
+        themeMode = mode
+        prefs.edit().putString(K_THEME, mode.name).apply()
+    }
+
+    /** After the phone restarts, a notification offers the last file — see [PlayerResume]. */
+    var showAfterRestart by mutableStateOf(
+        prefs.getBoolean(PlayerResume.PREF_SHOW_AFTER_RESTART, PlayerResume.DEFAULT_SHOW_AFTER_RESTART)
+    )
+        private set
+
+    fun changeShowAfterRestart(enabled: Boolean) {
+        showAfterRestart = enabled
+        prefs.edit().putBoolean(PlayerResume.PREF_SHOW_AFTER_RESTART, enabled).apply()
+    }
 
     // Durable playback knobs — the three sliders in the player's options panel.
     //
@@ -306,7 +329,7 @@ class PlayerController(app: Application) : AndroidViewModel(app) {
         // Fresh launch (service had nothing loaded): restore the last-played file, paused at its saved
         // position, so the player is "open" on the last track ready to resume.
         if (currentFile == null && pendingOpen == null) {
-            prefs.getString(K_LAST_FILE, null)?.let(::File)?.takeIf { it.exists() }?.let { last ->
+            PlayerResume.lastFile(getApplication())?.let { last ->
                 openPaused(last, savedPosition(last))
             }
         }
@@ -356,14 +379,10 @@ class PlayerController(app: Application) : AndroidViewModel(app) {
     }
 
     private fun prepare(c: MediaController, file: File, positionMs: Long) {
-        val item = MediaItem.Builder()
-            .setUri(Uri.fromFile(file))
-            .setMediaId(file.absolutePath)
-            .build()
-        c.setMediaItem(item)
+        // The position goes in with the file: a seek sent after prepare() could be lost.
+        c.setMediaItem(PlayerResume.mediaItem(file), positionMs.coerceAtLeast(0L))
         c.prepare()
         c.setPlaybackSpeed(speed)
-        if (positionMs > 0) c.seekTo(positionMs)
         applyVideoTrackSelection(c)   // honour audio-only mode for the new item
         sendGain()
     }
@@ -381,7 +400,7 @@ class PlayerController(app: Application) : AndroidViewModel(app) {
             .build()
     }
 
-    private fun posKey(file: File) = "pos:" + file.absolutePath
+    private fun posKey(file: File) = PlayerResume.positionKey(file.absolutePath)
     private fun savedPosition(file: File): Long = prefs.getLong(posKey(file), 0L)
 
     /** Where [file] was left off, in ms (0 = never played, or finished) — the Videos page's progress bar. */
@@ -399,7 +418,8 @@ class PlayerController(app: Application) : AndroidViewModel(app) {
 
     fun togglePlay() {
         cancelAutoNext()
-        val c = controller ?: return
+        // Not connected yet: play as soon as it is.
+        val c = controller ?: run { pendingOpen = currentFile; return }
         if (c.isPlaying) c.pause() else c.play()
     }
 
@@ -561,6 +581,32 @@ class PlayerController(app: Application) : AndroidViewModel(app) {
             val list = withContext(Dispatchers.IO) { runCatching { AiNarrations.list(dir) }.getOrDefault(emptyList()) }
             aiNarrations = list
             aiNarrationsLoading = false
+        }
+    }
+
+    /**
+     * Every unbookmarked narration — not just the newest [AiNarrations.LIMIT] the list shows — as
+     * the playlist [name], newest first. An existing playlist of that name is refilled, so the
+     * button can be pressed again later to bring it up to date. Reports the count in [notice].
+     */
+    fun playlistFromNarrations(name: String) {
+        viewModelScope.launch {
+            val dir = File(SettingsStore(getApplication()).state.value.aiDir())
+            val paths = withContext(Dispatchers.IO) {
+                runCatching { AiNarrations.list(dir, limit = Int.MAX_VALUE) }.getOrDefault(emptyList())
+            }.map { it.file.absolutePath }
+            val app = getApplication<Application>()
+            if (paths.isEmpty()) {
+                notice = app.getString(R.string.player_ai_queue_empty)
+                return@launch
+            }
+            val clean = Playlists.cleanName(name)
+            val existing = playlists.firstOrNull { it.name.equals(clean, ignoreCase = true) }
+            savePlaylists(
+                if (existing != null) playlists.map { if (it === existing) it.copy(paths = paths) else it }
+                else playlists + Playlist(clean, paths)
+            )
+            notice = app.getString(R.string.player_ai_playlist_made, existing?.name ?: clean, paths.size)
         }
     }
 
@@ -840,5 +886,6 @@ class PlayerController(app: Application) : AndroidViewModel(app) {
         const val K_RECENT_FOLDERS = "recent_media_folders"
         const val K_STARRED = "starred_media"
         const val K_LAST_FILE = "last_media"
+        const val K_THEME = "player_theme"
     }
 }

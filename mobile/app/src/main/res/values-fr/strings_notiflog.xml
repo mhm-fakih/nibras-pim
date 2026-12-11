@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notiflog_title">Journal des notifications</string>
+    <string name="notiflog_refresh">Actualiser</string>
+    <string name="notiflog_clear">Vider le journal</string>
+    <string name="notiflog_clear_confirm">Supprimer toutes les notifications journalisées sur ce téléphone ? Les notifications elles-mêmes ne sont pas touchées.</string>
+    <string name="notiflog_enabled">Journaliser les notifications</string>
+    <string name="notiflog_access_on">L’accès aux notifications est accordé.</string>
+    <string name="notiflog_access_off">L’accès aux notifications est désactivé : rien n’est journalisé tant que vous ne l’accordez pas.</string>
+    <string name="notiflog_access_grant">Accorder l’accès aux notifications</string>
+    <string name="notiflog_privacy">Gardé sur ce téléphone seulement, %1$s : l’app, le canal, l’heure, le titre et la façon dont chacune a été fermée. Jamais le texte du message.</string>
+    <string name="notiflog_keep">Garder</string>
+    <string name="notiflog_today">Aujourd’hui</string>
+    <string name="notiflog_suggestions">À rendre plus discret</string>
+    <string name="notiflog_open_settings">Réglages des notifications de cette app ou de ce canal</string>
+    <string name="notiflog_total">%1$d notifications de %2$d apps</string>
+    <string name="notiflog_empty">Rien de journalisé sur cette période.</string>
+    <string name="notiflog_no_channel">(sans canal)</string>
+    <string name="notiflog_count">%1$d nouvelles</string>
+    <string name="notiflog_updates">%1$d mises à jour</string>
+    <string name="notiflog_dismissed">%1$d %% balayées sans être ouvertes</string>
+    <string name="notiflog_ongoing">persistante</string>
+    <string name="notiflog_sugg_silence">%1$s : %2$d, balayées sans être ouvertes %3$d %% du temps. Rendez-le silencieux ou désactivez-le.</string>
+    <string name="notiflog_sugg_ongoing">%1$s reste dans le volet. Réduisez-la ou rendez-la silencieuse.</string>
+    <string name="notiflog_sugg_burst">%1$s : jusqu’à %2$d en une heure. Demandez à l’app de les regrouper.</string>
+    <string name="notiflog_sugg_top">%1$s envoie %2$d %% de toutes les notifications.</string>
+    <plurals name="notiflog_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+</resources>

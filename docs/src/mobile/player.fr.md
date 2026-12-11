@@ -120,6 +120,8 @@ Chaque onglet est une icône, la plupart avec un compteur. L'application se souv
 
 Ouvrir un fichier depuis l'une de ces listes le lance et vous ramène à l'onglet **Lecteur**.
 
+**Toutes les narrations IA en une playlist :** sous **Playlist**, dans **Narrations IA**, le bouton ☰+ à côté de la flèche d'actualisation crée une playlist **Narrations IA** de toutes les narrations sans signet — toutes, pas seulement les 40 plus récentes de la liste — la plus récente en premier. Appuyez de nouveau plus tard pour la remplir avec celles qui restent sans signet.
+
 ## Réglages du lecteur { #player-settings }
 
 | Réglage | Plage | Effet |
@@ -136,6 +138,8 @@ Ouvrir un fichier depuis l'une de ces listes le lance et vous ramène à l'ongle
 | **Minuteur de nuit** | activé/désactivé (activé par défaut) | Une lecture lancée la nuit se met en pause d'elle-même. Voir ci-dessous. |
 | **Signet à la pause** | activé/désactivé | Chaque pause ajoute un signet. |
 | **Suivre le Bluetooth** | activé/désactivé (activé par défaut) | **Signet à la pause** s'active de lui-même tant qu'un audio Bluetooth (casque, voiture, enceinte) est connecté, et se désactive sinon. Tant que cette option est active, la case du dessus montre ce que la connexion a décidé et ne se coche pas à la main. |
+| **Afficher le lecteur après un redémarrage** | activé/désactivé (activé par défaut) | Au redémarrage du téléphone, une notification silencieuse indique le dernier fichier. **Lecture** le reprend où il s'était arrêté ; toucher la notification ouvre le lecteur. |
+| **Couleurs du lecteur** | **Comme le téléphone**, **Clair**, **Sombre** (par défaut) | Les couleurs du lecteur et de la barre en bas de l'application. |
 
 Chaque curseur dispose aussi de boutons − et + pour un réglage fin. Ces réglages sont conservés d'une session à l'autre.
 

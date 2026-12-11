@@ -227,6 +227,8 @@
     <string name="prayer_panel_shamsi">Shamsi</string>
 
     <string name="prayer_recital_none">No audio file in the recital folder</string>
+    <string name="prayer_recital_unplayable">No recital file would play</string>
+    <string name="prayer_recital_skipped">skipped (would not play): %1$s</string>
     <string name="prayer_recital_notif">Quran before the %1$s athan</string>
     <string name="prayer_recital_title">Quran before the athan</string>
     <string name="prayer_recital_note">A recital from a folder on the phone, before the athan of the prayers below.</string>
@@ -247,4 +249,7 @@
     <string name="prayer_log_fewer">Fewer</string>
     <string name="prayer_log_all">All %1$d</string>
     <string name="prayer_log_clear">Clear the log</string>
+    <string name="prayer_before_shurooq">Before Shurooq (sunrise)</string>
+    <string name="prayer_beep_volume">Volume %1$d%%</string>
+    <string name="prayer_beep_volume_note">Sets the phone\'s alarm volume to this level while the beeps sound, then puts it back.</string>
 </resources>

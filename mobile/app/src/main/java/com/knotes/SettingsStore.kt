@@ -122,6 +122,10 @@ data class AppSettings(
     val calendar24h: Boolean = false,
     /** Whether the prayer times exist at all — the page, the alarms and the widget's data. */
     val prayerEnabled: Boolean = true,
+    /** The app opens on, and Back returns to, the prayer page instead of the notes. */
+    val prayerHome: Boolean = false,
+    /** Leaves the release's code name out of the version beside the Notes page's title. */
+    val hideCodename: Boolean = false,
     /**
      * Whole features that can be switched off, each from the top of its Settings tab and its step
      * in the welcome tour. Off takes the pages out of the rail; for the server it also means
@@ -289,6 +293,8 @@ class SettingsStore(context: Context) {
         calendarEnabled = prefs.getBoolean(K_CAL_ENABLED, true),
         calendar24h = prefs.getBoolean(K_CAL_24H, false),
         prayerEnabled = prefs.getBoolean(K_PRAYER_ENABLED, true),
+        prayerHome = prefs.getBoolean(K_PRAYER_HOME, false),
+        hideCodename = prefs.getBoolean(K_HIDE_CODENAME, false),
         mediaEnabled = prefs.getBoolean(K_MEDIA_ENABLED, true),
         galleryEnabled = prefs.getBoolean(K_GALLERY_ENABLED, true),
         serverEnabled = prefs.getBoolean(K_SERVER_ENABLED, true),
@@ -309,7 +315,7 @@ class SettingsStore(context: Context) {
         reminderRequireDismiss = prefs.getBoolean(K_REM_DISMISS, false),
         reminderRepeatCount = prefs.getInt(K_REM_REPEAT, 4),
         reminderIgnoreSilent = prefs.getBoolean(K_REM_IGNORE_SILENT, false),
-        statusNotificationEnabled = prefs.getBoolean(K_STATUS_NOTIF, true),
+        statusNotificationEnabled = prefs.getBoolean(K_STATUS_NOTIF, false),
         syncEnabled = prefs.getBoolean(K_SYNC_ENABLED, true),
         syncCheckIntervalSec = prefs.getInt(K_SYNC_CHECK_SEC, 30),
         syncIntervalSec = prefs.getInt(K_SYNC_SEC, 300),
@@ -382,6 +388,8 @@ class SettingsStore(context: Context) {
             .putBoolean(K_CAL_ENABLED, settings.calendarEnabled)
             .putBoolean(K_CAL_24H, settings.calendar24h)
             .putBoolean(K_PRAYER_ENABLED, settings.prayerEnabled)
+            .putBoolean(K_PRAYER_HOME, settings.prayerHome)
+            .putBoolean(K_HIDE_CODENAME, settings.hideCodename)
             .putBoolean(K_MEDIA_ENABLED, settings.mediaEnabled)
             .putBoolean(K_GALLERY_ENABLED, settings.galleryEnabled)
             .putBoolean(K_SERVER_ENABLED, settings.serverEnabled)
@@ -462,6 +470,8 @@ class SettingsStore(context: Context) {
         private const val K_CAL_ENABLED = "calendar_enabled"
         private const val K_CAL_24H = "calendar_24h"
         private const val K_PRAYER_ENABLED = "prayer_enabled"
+        private const val K_PRAYER_HOME = "prayer_home"
+        private const val K_HIDE_CODENAME = "hide_codename"
         private const val K_MEDIA_ENABLED = "media_enabled"
         private const val K_GALLERY_ENABLED = "gallery_enabled"
         private const val K_SERVER_ENABLED = "server_enabled"
@@ -481,7 +491,9 @@ class SettingsStore(context: Context) {
         private const val K_REM_DISMISS = "reminder_require_dismiss"
         private const val K_REM_IGNORE_SILENT = "reminder_ignore_silent"
         private const val K_REM_REPEAT = "reminder_repeat_count"
-        private const val K_STATUS_NOTIF = "status_notification_enabled"
+        // "_v2": off by default since December 2026. Saving any setting wrote the old default (on) under the
+        // old key, so a stored "on" there says nothing about what was chosen.
+        private const val K_STATUS_NOTIF = "status_notification_enabled_v2"
         private const val K_SYNC_ENABLED = "sync_enabled"
         private const val K_SYNC_CHECK_SEC = "sync_check_interval_sec"
         private const val K_SYNC_SEC = "sync_interval_sec"
@@ -507,7 +519,8 @@ class SettingsStore(context: Context) {
         private val PLAYER_BACKUP_KEYS: Set<String> = with(com.knotes.player.PlayerController) {
             setOf(
                 K_AUTO_BOOKMARK, K_SKIP_SECS, K_SPEED, K_GAIN_DB, K_PLAY_NEXT, K_VIDEO_DISABLED,
-                K_VIDEO_AUTO_NEXT, K_BOOKMARK_REWIND, K_BOOKMARK_DOUBLE, K_RECENTS_MAX,
+                K_VIDEO_AUTO_NEXT, K_BOOKMARK_REWIND, K_BOOKMARK_DOUBLE, K_RECENTS_MAX, K_THEME,
+                com.knotes.player.PlayerResume.PREF_SHOW_AFTER_RESTART,
             )
         } + with(com.knotes.player.PlaybackService) {
             setOf(
@@ -526,7 +539,7 @@ class SettingsStore(context: Context) {
             K_TYPES, K_CATEGORIES, K_NIBRAS_URL, K_NIBRAS_USER, K_NIBRAS_FILES, K_COLLECT_SRC, K_WA_AUTO, K_WA_AUTO_KINDS,
             K_COLLECT_NEW, K_COLLECT_AUTO, K_COLLECT_AUTO_HOUR, K_COLLECT_AUTO_MIN,
             K_FULLTEXT_SCALE, K_AUDIO_ROOTS, K_GALLERY, K_VIDEOS, K_CAL_START, K_CAL_END,
-            K_CAL_ENABLED, K_CAL_24H, K_PRAYER_ENABLED, K_MEDIA_ENABLED, K_GALLERY_ENABLED, K_SERVER_ENABLED,
+            K_CAL_ENABLED, K_CAL_24H, K_PRAYER_ENABLED, K_PRAYER_HOME, K_HIDE_CODENAME, K_MEDIA_ENABLED, K_GALLERY_ENABLED, K_SERVER_ENABLED,
             K_CHECKLISTS_ENABLED, K_CHECKLISTS_DIR, K_COLLECT_ENABLED, K_FEED_DAYS, K_FEED_WORDS,
             K_FEED_TEXT_SP, K_BOARD_TEXT_SP, K_WIDGET_TEXT_SP, K_WIDGET_TEXT_OVR, K_BOARD_COLUMNS, K_REM_OFFSETS, K_REM_SOUND,
             K_REM_DISMISS, K_REM_REPEAT, K_REM_IGNORE_SILENT, K_STATUS_NOTIF, K_SYNC_ENABLED, K_SYNC_CHECK_SEC,

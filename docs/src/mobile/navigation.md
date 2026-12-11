@@ -13,17 +13,16 @@ The rail is split into two tinted bands:
 
 Only one band is open at a time, so the one you are using fits on screen. Tap the heading of the closed band (it has a small arrow under it) to open it. Tap the heading of the open band to fold it away, for example to bring the server band into view on a short phone. When you open a page from elsewhere, such as a widget or a notification, the rail opens the band that page belongs to.
 
-**Settings** sits at the bottom, outside both bands, and is always visible.
+**Prayer times** (the mosque) sits at the top, above both bands, so it is there whichever one is open. **Settings** sits at the bottom, outside both bands, and is always visible.
 
 If the rail is still taller than the screen, a small down arrow (**More below**) sits at its foot. Tap it to scroll to the end of the rail.
 
 ## On this phone
 
-From top to bottom:
+Under the mosque icon ([Prayer times and athan](prayer.md)), from top to bottom:
 
 | Icon | Page | See |
 |---|---|---|
-| Mosque | **Prayer times** | [Prayer times and athan](prayer.md) |
 | Alarm clock | **Alarms** | [Alarms, reminders and the chime](alarms.md) |
 | Note | **Notes**: your notes, the home screen | [Writing and editing notes](notes.md) |
 | Sparkles | **AI answers**: a read-only second notes folder | [AI answers](ai-answers.md) |

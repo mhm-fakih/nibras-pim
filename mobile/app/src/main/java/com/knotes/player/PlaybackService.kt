@@ -1,10 +1,14 @@
 package com.knotes.player
 
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.core.app.ServiceCompat
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -80,11 +84,65 @@ class PlaybackService : MediaSessionService() {
                     bookmarkCurrentPosition()
                 }
             }
+
+            // The app saves the position too, but only while it is open; played from the restart
+            // notification or a headset, this is the only thing that remembers the place.
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                positionJob?.cancel()
+                if (!isPlaying) { savePosition(); return }
+                positionJob = scope.launch(Dispatchers.Main) {
+                    while (true) { delay(POSITION_SAVE_MS); savePosition() }
+                }
+            }
         })
         session = MediaSession.Builder(this, player)
             .setCallback(callback)
             .build()
         bluetoothWatch = BluetoothAudio.watch(this) { bluetoothConnected = it }
+    }
+
+    private var positionJob: Job? = null
+
+    private fun savePosition() {
+        val path = player.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() } ?: return
+        // Finished: from the start next time.
+        val pos = if (player.playbackState == Player.STATE_ENDED) 0L else player.currentPosition.takeIf { it > 0 } ?: return
+        prefs.edit().putLong(PlayerResume.positionKey(path), pos).apply()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == PlayerResume.ACTION_RESUME) resumeLast()
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    /** Play on the restart notification: the last file, from where it stopped, without the app. */
+    private fun resumeLast() {
+        val file = PlayerResume.lastFile(this)
+        // First, whatever follows: a service started this way that doesn't go foreground within a
+        // few seconds takes the whole app down. Media3's notification has the same id and takes over.
+        ServiceCompat.startForeground(
+            this, PlayerResume.NOTIFICATION_ID, PlayerResume.notification(this, file),
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0,
+        )
+        if (player.mediaItemCount == 0) {
+            if (file == null) {
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return
+            }
+            player.setMediaItem(PlayerResume.mediaItem(file), prefs.getLong(PlayerResume.positionKey(file.absolutePath), 0L))
+            // What the app would otherwise set when it connects.
+            player.setPlaybackSpeed(prefs.getFloat(PlayerController.K_SPEED, 1f))
+            volume.apply(prefs.getFloat(PlayerController.K_GAIN_DB, 0f))
+            autoBookmarkOnPause = prefs.getBoolean(PlayerController.K_AUTO_BOOKMARK, false)
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, prefs.getBoolean(PlayerController.K_VIDEO_DISABLED, false))
+                .build()
+        }
+        // No app has connected, so nothing has registered the session for its notification yet.
+        session?.let { if (!isSessionAdded(it)) addSession(it) }
+        player.prepare()
+        player.play()
     }
 
     private val prefs by lazy { getSharedPreferences(PLAYER_PREFS, MODE_PRIVATE) }
@@ -125,6 +183,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        savePosition()
         sleepJob?.cancel()
         bluetoothWatch?.close()
         scope.cancel()
@@ -244,6 +303,7 @@ class PlaybackService : MediaSessionService() {
         const val KEY_SLEEP_MS = "sleep_ms"
         const val KEY_ENABLED = "enabled"
         const val AUTO_BOOKMARK_LABEL = "auto"
+        private const val POSITION_SAVE_MS = 10_000L
 
         /** Session extras: the sleep timer's [SystemClock.elapsedRealtime] deadline, absent = none. */
         const val EXTRA_SLEEP_DEADLINE = "sleep_deadline"

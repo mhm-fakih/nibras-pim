@@ -54,7 +54,7 @@ The app needs **All files access**. Open Android's settings → Apps → Nibras 
 
 - If the Alarms page says **Exact alarms are not permitted for this app**, allow **Alarms & reminders** for Nibras Mobile in Android's settings.
 - Allow notifications for Nibras Mobile. Without them Android hides reminders, the chime and the athan notification.
-- Keep **Persistent notification** on (**Settings → Alerts**). It keeps the app running so alarms fire on time.
+- Turn **Persistent notification** on (**Settings → Alerts**). It keeps the app running so alarms fire on time.
 - Some phones stop background apps to save battery. If alarms still come late, exclude Nibras Mobile from battery optimisation in Android's settings.
 - After the phone restarts or the app is updated, alarms are set again automatically.
 

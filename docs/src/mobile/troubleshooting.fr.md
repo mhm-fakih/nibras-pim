@@ -54,7 +54,7 @@ L'application a besoin de l'**Accès à tous les fichiers**. Ouvrez les paramèt
 
 - Si la page Alarmes indique **Les alarmes exactes ne sont pas autorisées pour cette appli**, autorisez **Alarmes et rappels** pour Nibras Mobile dans les paramètres Android.
 - Autorisez les notifications pour Nibras Mobile. Sans elles, Android masque les rappels, le carillon et la notification de l'adhan.
-- Laissez **Notification permanente** activée (**Paramètres → Alertes**). Elle maintient l'application active pour que les alarmes se déclenchent à l'heure.
+- Activez **Notification permanente** (**Paramètres → Alertes**). Elle maintient l'application active pour que les alarmes se déclenchent à l'heure.
 - Certains téléphones arrêtent les applications en arrière-plan pour économiser la batterie. Si les alarmes arrivent toujours en retard, excluez Nibras Mobile de l'optimisation de la batterie dans les paramètres Android.
 - Après un redémarrage du téléphone ou une mise à jour de l'application, les alarmes sont reprogrammées automatiquement.
 

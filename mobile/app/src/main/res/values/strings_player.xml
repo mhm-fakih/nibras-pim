@@ -151,6 +151,9 @@
     <string name="player_next_caption_ai_queue">Lists the recent AI narrations (unbookmarked audio in the AI answers folder\'s note folders) on the player page, each with a tick box. The next file played is the first ticked one; with nothing ticked, nothing starts by itself.</string>
     <string name="player_ai_queue_title">Play next — AI narrations (%1$d ticked)</string>
     <string name="player_ai_queue_refresh">Refresh the list</string>
+    <string name="player_ai_playlist_name">AI narrations</string>
+    <string name="player_ai_playlist_make">Make a playlist of every unbookmarked narration</string>
+    <string name="player_ai_playlist_made">Playlist “%1$s”: %2$d narrations.</string>
     <string name="player_ai_queue_empty">No unbookmarked AI narrations found.</string>
     <string name="player_notice_queue_empty">Nothing ticked — tick a narration in the list to play it next.</string>
     <string name="player_tab_playlist">Playlist (%1$d)</string>
@@ -179,4 +182,12 @@
     <string name="player_playlist_move_down">Move down</string>
     <string name="player_playlist_remove">Remove from playlist</string>
     <string name="player_playlist_count">%1$s (%2$d)</string>
+    <string name="player_resume_channel">Player after a restart</string>
+    <string name="player_resume_text">Tap to open the player where you left off</string>
+    <string name="player_show_after_restart">Show the player after a restart</string>
+    <string name="player_show_after_restart_hint">When the phone restarts, a silent notification offers the last file, with Play.</string>
+    <string name="player_theme">Player colours</string>
+    <string name="player_theme_system">As the phone</string>
+    <string name="player_theme_light">Light</string>
+    <string name="player_theme_dark">Dark</string>
 </resources>

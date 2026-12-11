@@ -30,7 +30,7 @@ export function subscribeTitleMarks(fn: () => void): () => void {
 
 /** Put before every title while no journal entry covers the past hour (TitleMarks). */
 export const JOURNAL_MARK = '🔴';
-/** Put before every title while no timer runs and no plan covers the current hour (TitleMarks). */
+/** Put before every title while, on top of that, no timer runs (TitleMarks). */
 export const TIMER_MARK = '⭕';
 
 /** The marks in front of a title, with a space after them when there are any. */

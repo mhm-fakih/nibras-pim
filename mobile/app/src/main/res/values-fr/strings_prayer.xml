@@ -229,6 +229,8 @@
     <string name="prayer_panel_shamsi">Solaire (Shamsi)</string>
 
     <string name="prayer_recital_none">Aucun fichier audio dans le dossier de récitations</string>
+    <string name="prayer_recital_unplayable">Aucun fichier de récitation n’a pu être lu</string>
+    <string name="prayer_recital_skipped">ignorés (illisibles) : %1$s</string>
     <string name="prayer_recital_notif">Coran avant l’adhan de %1$s</string>
     <string name="prayer_recital_title">Coran avant l’adhan</string>
     <string name="prayer_recital_note">Une récitation tirée d’un dossier du téléphone, avant l’adhan des prières ci-dessous.</string>
@@ -249,4 +251,7 @@
     <string name="prayer_log_fewer">Moins</string>
     <string name="prayer_log_all">Tout (%1$d)</string>
     <string name="prayer_log_clear">Vider le journal</string>
+    <string name="prayer_before_shurooq">Avant le Chourouq (lever du soleil)</string>
+    <string name="prayer_beep_volume">Volume %1$d %%</string>
+    <string name="prayer_beep_volume_note">Règle le volume d\'alarme du téléphone à ce niveau pendant les bips, puis le remet.</string>
 </resources>

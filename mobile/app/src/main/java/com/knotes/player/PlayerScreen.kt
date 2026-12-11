@@ -84,6 +84,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -150,18 +152,40 @@ private enum class UnderTab { BOOKMARKS, PLAYLIST }
 
 private enum class PlayerTab { PLAYER, STARRED, FOLDER, RECENT_FOLDERS, RECENTS, SETTINGS }
 
-/** Dark theme shared by the player, whether shown full-screen or as part of the app shell. */
+/**
+ * The player's theme, whether shown full-screen or as the bar in the app shell: black, light, or
+ * following the phone, as chosen on its settings tab.
+ */
 @Composable
-fun PlayerTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            background = Color.Black,
-            surface = Color.Black,
-            surfaceVariant = Color(0xFF1A1A1A),
-            primary = Color(0xFF8AB4F8),
-        ),
-        content = content,
-    )
+fun PlayerTheme(mode: PlayerThemeMode, content: @Composable () -> Unit) {
+    val dark = when (mode) {
+        PlayerThemeMode.DARK -> true
+        PlayerThemeMode.LIGHT -> false
+        PlayerThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    val colors = if (dark) DarkPlayerColors else LightPlayerColors
+    CompositionLocalProvider(LocalPlayerColors provides colors) {
+        MaterialTheme(
+            colorScheme = if (dark) darkColorScheme(
+                background = colors.bg,
+                surface = colors.bg,
+                surfaceVariant = colors.raised,
+                primary = colors.accent,
+            ) else lightColorScheme(
+                background = colors.bg,
+                surface = colors.bg,
+                surfaceVariant = Color(0xFFE3E6EA),
+                primary = colors.accent,
+                // Material's own light defaults for these are violet.
+                secondaryContainer = colors.banner,
+                onSecondaryContainer = colors.fg,
+                surfaceContainer = colors.raised,
+                surfaceContainerHigh = colors.raised,
+                surfaceContainerHighest = Color(0xFFE3E6EA),
+            ),
+            content = content,
+        )
+    }
 }
 
 /**
@@ -436,7 +460,7 @@ fun PlayerScreen(controller: PlayerController, onBack: () -> Unit) {
     }
 
     Scaffold(
-        containerColor = Color.Black,
+        containerColor = playerColors.bg,
         topBar = {
             TopAppBar(
                 title = {
@@ -467,19 +491,19 @@ fun PlayerScreen(controller: PlayerController, onBack: () -> Unit) {
                 },
                 // The star, where it is always in sight whatever the file's name does to the card.
                 actions = {
-                    PlaylistMenuButton(controller, currentFile, tint = Color.White)
+                    PlaylistMenuButton(controller, currentFile, tint = playerColors.fg)
                     val starredNow = controller.isStarred(currentFile)
                     IconButton(onClick = { controller.toggleStar(currentFile) }) {
                         Icon(
                             if (starredNow) Icons.Filled.Star else Icons.Filled.StarBorder,
                             stringResource(if (starredNow) R.string.player_unstar else R.string.player_star),
-                            tint = if (starredNow) Color(0xFFFFC107) else Color.White,
+                            tint = if (starredNow) playerColors.mark else playerColors.fg,
                         )
                     }
                 },
                 // No delete here any more: it sits under the file's name, beside the thing it
                 // deletes. One delete control, not two.
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Black),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = playerColors.bg),
             )
         },
     ) { padding ->
@@ -491,7 +515,7 @@ fun PlayerScreen(controller: PlayerController, onBack: () -> Unit) {
             // reader announces "Bookmarks, 4" rather than "4".
             TabRow(
                 selectedTabIndex = tab.ordinal,
-                containerColor = Color.Black,
+                containerColor = playerColors.bg,
             ) {
                 PlayerTabButton(tab == PlayerTab.PLAYER, Icons.Filled.PlayCircle,
                     stringResource(R.string.player_tab_player), null) { tab = PlayerTab.PLAYER }
@@ -616,7 +640,7 @@ fun PlayerScreen(controller: PlayerController, onBack: () -> Unit) {
                                 PlaylistsPanel(controller, currentFile, shownPlaylist) { shownPlaylist = it }
                             UnderTab.BOOKMARKS -> {
                                 if (bookmarks.isEmpty()) {
-                                    Text("—", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF888888))
+                                    Text("—", style = MaterialTheme.typography.bodyMedium, color = playerColors.muted)
                                 }
                                 bookmarks.sortedByDescending { it.positionMs }.forEach { b ->
                                     Row(
@@ -673,7 +697,7 @@ fun PlayerScreen(controller: PlayerController, onBack: () -> Unit) {
                                 Text(
                                     stringResource(R.string.player_starred_empty),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF888888),
+                                    color = playerColors.muted,
                                 )
                             }
                             items(starredFiles) { f ->
@@ -683,7 +707,7 @@ fun PlayerScreen(controller: PlayerController, onBack: () -> Unit) {
                                     trailing = {
                                         PlaylistMenuButton(controller, f)
                                         IconButton(onClick = { controller.toggleStar(f) }) {
-                                            Icon(Icons.Filled.Star, stringResource(R.string.player_unstar), tint = Color(0xFFFFC107))
+                                            Icon(Icons.Filled.Star, stringResource(R.string.player_unstar), tint = playerColors.mark)
                                         }
                                     },
                                 ) { controller.open(f); tab = PlayerTab.PLAYER }
@@ -748,7 +772,7 @@ fun PlayerScreen(controller: PlayerController, onBack: () -> Unit) {
                                 Text(
                                     stringResource(R.string.player_video_auto_next_hint),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFFAAAAAA),
+                                    color = playerColors.muted,
                                 )
                             }
                         }
@@ -775,6 +799,13 @@ fun PlayerScreen(controller: PlayerController, onBack: () -> Unit) {
                             ),
                             indent = true,
                         ) { controller.changeBookmarkFollowsBluetooth(it) }
+                        OptionCheckRow(
+                            checked = controller.showAfterRestart,
+                            title = stringResource(R.string.player_show_after_restart),
+                            hint = stringResource(R.string.player_show_after_restart_hint),
+                        ) { controller.changeShowAfterRestart(it) }
+                        Spacer(Modifier.height(16.dp))
+                        ThemeRow(controller)
                         Spacer(Modifier.height(24.dp))
                     }
                 }
@@ -860,7 +891,7 @@ private fun BigVideoLayout(
     val skipPrimary = controller.skipPrimary
     // No Scaffold here to keep clear of the system bars, so this does it: without it the play row
     // was drawn under the navigation bar's Back/Home buttons.
-    Column(modifier = Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
+    Column(modifier = Modifier.fillMaxSize().background(playerColors.bg).systemBarsPadding()) {
         VideoSurface(
             player = controller.player,
             big = true,
@@ -925,7 +956,7 @@ private fun NowPlayingCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 6.dp)
-            .border(1.dp, Color(0xFF666666), RoundedCornerShape(12.dp))
+            .border(1.dp, playerColors.line, RoundedCornerShape(12.dp))
             .padding(10.dp),
     ) {
         // Time runs left to right on a media player in every language, RTL included.
@@ -974,7 +1005,7 @@ private fun NowPlayingCard(
                     Text(
                         folder.absolutePath.removePrefix("/storage/emulated/0"),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFAAAAAA),
+                        color = playerColors.muted,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth(),
@@ -995,7 +1026,7 @@ private fun NowPlayingCard(
                         Icon(
                             Icons.Filled.Delete,
                             contentDescription = stringResource(R.string.player_delete_this_file),
-                            tint = Color(0xFFE57373),
+                            tint = playerColors.danger,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -1012,7 +1043,7 @@ private fun NowPlayingCard(
                     SmallAction(
                         if (starredNow) Icons.Filled.Star else Icons.Filled.StarBorder,
                         stringResource(if (starredNow) R.string.player_starred else R.string.player_star),
-                        tint = if (starredNow) Color(0xFFFFC107) else Color(0xFF8AB4F8),
+                        tint = if (starredNow) playerColors.mark else playerColors.accent,
                     ) { controller.toggleStar(currentFile) }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -1020,7 +1051,7 @@ private fun NowPlayingCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, Color(0xFF555555), RoundedCornerShape(8.dp))
+                        .border(1.dp, playerColors.line, RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
@@ -1028,15 +1059,15 @@ private fun NowPlayingCard(
                         value = label,
                         onValueChange = onLabel,
                         singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                        cursorBrush = SolidColor(Color.White),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = playerColors.fg),
+                        cursorBrush = SolidColor(playerColors.fg),
                         modifier = Modifier.fillMaxWidth(),
                         decorationBox = { inner ->
                             if (label.isEmpty()) {
                                 Text(
                                     stringResource(R.string.player_bookmark_note_hint),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF888888),
+                                    color = playerColors.muted,
                                 )
                             }
                             inner()
@@ -1049,12 +1080,12 @@ private fun NowPlayingCard(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(96.dp)
-                    .background(Color.Black, RoundedCornerShape(8.dp))
-                    .border(2.dp, Color.White, RoundedCornerShape(8.dp))
+                    .background(playerColors.bg, RoundedCornerShape(8.dp))
+                    .border(2.dp, playerColors.fg, RoundedCornerShape(8.dp))
                     .clickable(onClick = onBookmark),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Bookmark, stringResource(R.string.player_add_bookmark), tint = Color.White, modifier = Modifier.size(44.dp))
+                Icon(Icons.Filled.Bookmark, stringResource(R.string.player_add_bookmark), tint = playerColors.fg, modifier = Modifier.size(44.dp))
             }
         }
 
@@ -1107,7 +1138,7 @@ private fun NowPlayingCard(
 private fun SmallAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    tint: Color = Color(0xFF8AB4F8),
+    tint: Color = playerColors.accent,
     /** False: the icon alone, with [label] kept for TalkBack. */
     showLabel: Boolean = true,
     onClick: () -> Unit,
@@ -1131,16 +1162,16 @@ private fun NextCountdownBanner(secs: Int, onStop: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF1E3A5F))
+            .background(playerColors.banner)
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         Text(
             stringResource(R.string.player_next_countdown, secs),
-            color = Color.White,
+            color = playerColors.fg,
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onStop) { Text(stringResource(R.string.player_next_stop), color = Color(0xFFFFC107), fontWeight = FontWeight.Bold) }
+        TextButton(onClick = onStop) { Text(stringResource(R.string.player_next_stop), color = playerColors.mark, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -1181,7 +1212,7 @@ private fun TabList(
         }
         if (empty) {
             item {
-                Text("—", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF888888))
+                Text("—", style = MaterialTheme.typography.bodyMedium, color = playerColors.muted)
             }
         }
         content()
@@ -1213,21 +1244,21 @@ private fun TranscriptPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, Color(0xFF444444), RoundedCornerShape(10.dp))
+            .border(1.dp, playerColors.line, RoundedCornerShape(10.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Icon(
                 Icons.AutoMirrored.Filled.Article,
                 contentDescription = null,
-                tint = Color(0xFF8AB4F8),
+                tint = playerColors.accent,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 stringResource(R.string.player_transcript),
                 style = MaterialTheme.typography.labelLarge,
-                color = Color(0xFF8AB4F8),
+                color = playerColors.accent,
             )
             Spacer(Modifier.weight(1f))
             /*
@@ -1290,7 +1321,7 @@ private fun TranscriptPanel(
                         text = text.ifBlank { stringResource(R.string.player_transcript_empty) },
                         // Per line: a transcript mixing languages puts each line on its own side.
                         style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
-                        color = if (text.isBlank()) Color(0xFF888888) else Color(0xFFDDDDDD),
+                        color = if (text.isBlank()) playerColors.muted else playerColors.fg,
                         textAlign = TextAlign.Start,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -1307,11 +1338,11 @@ private fun TranscriptPanel(
 @Composable
 fun MiniPlayerBar(controller: PlayerController, onExpand: () -> Unit) {
     val file = controller.currentFile ?: return
-    PlayerTheme {
+    PlayerTheme(controller.themeMode) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF1A1A1A))
+                .background(playerColors.raised)
                 .clickable(onClick = onExpand)
                 // Sit above the gesture/navigation bar rather than under it.
                 .navigationBarsPadding()
@@ -1323,7 +1354,7 @@ fun MiniPlayerBar(controller: PlayerController, onExpand: () -> Unit) {
                 contentDescription = stringResource(
                     if (controller.isPlaying) R.string.player_pause else R.string.player_play,
                 ),
-                tint = Color(0xFF8AB4F8),
+                tint = playerColors.accent,
                 modifier = Modifier.size(28.dp).clickable { controller.togglePlay() },
             )
             Spacer(Modifier.width(10.dp))
@@ -1332,7 +1363,7 @@ fun MiniPlayerBar(controller: PlayerController, onExpand: () -> Unit) {
             val countdown = controller.nextCountdown
             Text(
                 if (countdown != null) stringResource(R.string.player_next_countdown, countdown) else file.name,
-                color = if (countdown != null) Color(0xFFFFC107) else Color.White,
+                color = if (countdown != null) playerColors.mark else playerColors.fg,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1340,11 +1371,11 @@ fun MiniPlayerBar(controller: PlayerController, onExpand: () -> Unit) {
             )
             if (countdown != null) {
                 TextButton(onClick = { controller.cancelAutoNext() }) {
-                    Text(stringResource(R.string.player_next_stop), color = Color(0xFFFFC107), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.player_next_stop), color = playerColors.mark, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.player_open_player), tint = Color(0xFF8AB4F8), modifier = Modifier.size(24.dp))
+            Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.player_open_player), tint = playerColors.accent, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -1358,6 +1389,7 @@ private fun SeekBar(
     onScrubFinished: (Float) -> Unit,
 ) {
     val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    val tick = playerColors.mark
     Column {
         // Bookmark ticks above the slider — tall and bright so they're easy to spot.
         Canvas(modifier = Modifier.fillMaxWidth().height(14.dp)) {
@@ -1365,7 +1397,7 @@ private fun SeekBar(
                 bookmarks.forEach { b ->
                     val x = (b.positionMs.toFloat() / duration).coerceIn(0f, 1f) * size.width
                     drawLine(
-                        Color(0xFFFFC107),
+                        tick,
                         androidx.compose.ui.geometry.Offset(x, 0f),
                         androidx.compose.ui.geometry.Offset(x, size.height),
                         strokeWidth = 6f,
@@ -1437,13 +1469,13 @@ private fun MediaRow(
         value = withContext(Dispatchers.IO) { loadMediaMeta(file) }
     }
     val accent = MaterialTheme.colorScheme.primary
-    val muted = Color(0xFF9AA0A6)
+    val muted = playerColors.muted
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
             .clip(RoundedCornerShape(6.dp))
-            .border(1.dp, Color(0xFF3A3A3A), RoundedCornerShape(6.dp))
+            .border(1.dp, playerColors.line, RoundedCornerShape(6.dp))
             // Special background + bold for the last-played (current) file.
             .background(
                 if (current) accent.copy(alpha = 0.18f) else Color.Transparent,
@@ -1457,7 +1489,7 @@ private fun MediaRow(
         else Icon(
             if (isVideoFile(file.name)) Icons.Filled.Movie else Icons.Filled.MusicNote,
             contentDescription = null,
-            tint = if (current) accent else Color(0xFFAAAAAA),
+            tint = if (current) accent else playerColors.muted,
             modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.width(10.dp))
@@ -1465,7 +1497,7 @@ private fun MediaRow(
             Text(
                 title ?: file.nameWithoutExtension,
                 style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
-                color = if (current) accent else Color.White,
+                color = if (current) accent else playerColors.fg,
                 fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1491,7 +1523,7 @@ private fun MediaRow(
                 val bm = meta?.bookmarkCount ?: 0
                 if (bm > 0) {
                     Text(" · ", style = MaterialTheme.typography.labelSmall, color = muted)
-                    Icon(Icons.Filled.Bookmark, null, modifier = Modifier.size(11.dp), tint = Color(0xFFFFC107))
+                    Icon(Icons.Filled.Bookmark, null, modifier = Modifier.size(11.dp), tint = playerColors.mark)
                     Text("$bm", style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
                 }
             }
@@ -1508,7 +1540,7 @@ private fun MediaRow(
  * adds or removes it), and "New playlist" to start one with this file on it.
  */
 @Composable
-private fun PlaylistMenuButton(controller: PlayerController, file: File, tint: Color = Color(0xFFAAAAAA)) {
+private fun PlaylistMenuButton(controller: PlayerController, file: File, tint: Color = playerColors.muted) {
     var open by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     val inAny = controller.playlists.any { file.absolutePath in it.paths }
@@ -1645,7 +1677,7 @@ private fun PlaylistsPanel(controller: PlayerController, currentFile: File, show
 @Composable
 private fun ModeNotice(text: String, onUse: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.bodySmall, color = Color(0xFF888888), modifier = Modifier.weight(1f))
+        Text(text, style = MaterialTheme.typography.bodySmall, color = playerColors.muted, modifier = Modifier.weight(1f))
         TextButton(onClick = onUse) { Text(stringResource(R.string.player_playlist_use)) }
     }
 }
@@ -1677,7 +1709,7 @@ private fun UserPlaylist(controller: PlayerController, list: Playlist, currentFi
     }
     val files = list.paths.map(::File).filter { it.exists() }
     if (files.isEmpty()) {
-        Text(stringResource(R.string.player_playlist_empty), style = MaterialTheme.typography.bodySmall, color = Color(0xFF888888))
+        Text(stringResource(R.string.player_playlist_empty), style = MaterialTheme.typography.bodySmall, color = playerColors.muted)
     }
     files.forEachIndexed { i, f ->
         MediaRow(
@@ -1687,7 +1719,7 @@ private fun UserPlaylist(controller: PlayerController, list: Playlist, currentFi
                 Text(
                     "${i + 1}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFFAAAAAA),
+                    color = playerColors.muted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.width(20.dp),
                 )
@@ -1743,7 +1775,7 @@ private fun FolderRow(folder: File, current: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(vertical = 3.dp)
             .clip(RoundedCornerShape(6.dp))
-            .border(1.dp, Color(0xFF3A3A3A), RoundedCornerShape(6.dp))
+            .border(1.dp, playerColors.line, RoundedCornerShape(6.dp))
             .background(
                 if (current) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent,
                 RoundedCornerShape(6.dp),
@@ -1755,7 +1787,7 @@ private fun FolderRow(folder: File, current: Boolean, onClick: () -> Unit) {
         Icon(
             Icons.Filled.FolderOpen,
             contentDescription = null,
-            tint = if (current) MaterialTheme.colorScheme.primary else Color(0xFFAAAAAA),
+            tint = if (current) MaterialTheme.colorScheme.primary else playerColors.muted,
             modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.width(10.dp))
@@ -1763,7 +1795,7 @@ private fun FolderRow(folder: File, current: Boolean, onClick: () -> Unit) {
             Text(
                 folder.name,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (current) MaterialTheme.colorScheme.primary else Color.White,
+                color = if (current) MaterialTheme.colorScheme.primary else playerColors.fg,
                 fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1771,7 +1803,7 @@ private fun FolderRow(folder: File, current: Boolean, onClick: () -> Unit) {
             Text(
                 folder.absolutePath.removePrefix("/storage/emulated/0/"),
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF9AA0A6),
+                color = playerColors.muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1796,10 +1828,10 @@ private fun SquareButton(
             // Emphasized buttons (play/pause, −skip) get the bold white border like the bookmark button.
             .border(
                 if (emphasized) 2.dp else 1.dp,
-                if (emphasized) Color.White else Color(0xFF555555),
+                if (emphasized) playerColors.fg else playerColors.line,
                 RoundedCornerShape(8.dp),
             )
-            .background(Color(0xFF101010), RoundedCornerShape(8.dp))
+            .background(playerColors.raised, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -1816,7 +1848,7 @@ private fun SquareButton(
             Icon(
                 badge,
                 null,
-                tint = Color(0xFFFFC107),
+                tint = playerColors.mark,
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp),
             )
         }
@@ -1875,7 +1907,7 @@ private fun PlayNextRow(controller: PlayerController) {
         Text(
             caption,
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFFAAAAAA),
+            color = playerColors.muted,
             modifier = Modifier.padding(top = 4.dp),
         )
     }
@@ -1902,13 +1934,17 @@ private fun AiQueuePanel(controller: PlayerController, currentFile: File) {
         if (controller.aiNarrationsLoading) {
             Text(stringResource(R.string.player_finding_one), style = MaterialTheme.typography.labelSmall)
         } else {
+            val playlistName = stringResource(R.string.player_ai_playlist_name)
+            IconButton(onClick = { controller.playlistFromNarrations(playlistName) }) {
+                Icon(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.player_ai_playlist_make), modifier = Modifier.size(20.dp))
+            }
             IconButton(onClick = { controller.refreshAiNarrations() }) {
                 Icon(Icons.Filled.Refresh, stringResource(R.string.player_ai_queue_refresh), modifier = Modifier.size(20.dp))
             }
         }
     }
     if (!controller.aiNarrationsLoading && controller.aiNarrations.isEmpty()) {
-        Text(stringResource(R.string.player_ai_queue_empty), style = MaterialTheme.typography.bodySmall, color = Color(0xFF888888))
+        Text(stringResource(R.string.player_ai_queue_empty), style = MaterialTheme.typography.bodySmall, color = playerColors.muted)
     }
     controller.aiNarrations.forEach { n ->
         val path = n.file.absolutePath
@@ -2034,6 +2070,28 @@ private fun NightTimerRows(controller: PlayerController) {
 
 private fun hourLabel(hour: Int) = "%02d:00".format(java.util.Locale.US, hour)
 
+/** Colours: as the phone, light or dark. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThemeRow(controller: PlayerController) {
+    Text(stringResource(R.string.player_theme), style = MaterialTheme.typography.labelMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlayerThemeMode.entries.forEach { mode ->
+            FilterChip(
+                selected = controller.themeMode == mode,
+                onClick = { controller.changeThemeMode(mode) },
+                label = {
+                    Text(stringResource(when (mode) {
+                        PlayerThemeMode.SYSTEM -> R.string.player_theme_system
+                        PlayerThemeMode.LIGHT -> R.string.player_theme_light
+                        PlayerThemeMode.DARK -> R.string.player_theme_dark
+                    }))
+                },
+            )
+        }
+    }
+}
+
 /** A checkbox with a title and a grey hint under it; the whole row toggles it. */
 @Composable
 private fun OptionCheckRow(
@@ -2056,9 +2114,9 @@ private fun OptionCheckRow(
             Text(
                 title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) Color.Unspecified else Color(0xFF888888),
+                color = if (enabled) Color.Unspecified else playerColors.muted,
             )
-            Text(hint, style = MaterialTheme.typography.labelSmall, color = Color(0xFFAAAAAA))
+            Text(hint, style = MaterialTheme.typography.labelSmall, color = playerColors.muted)
         }
     }
 }

@@ -131,9 +131,29 @@ class PrayerReceiver : BroadcastReceiver() {
      * "quieter by" and rise as that prayer's athan, and the athan, when it comes, cuts it off.
      */
     private fun recital(context: Context, settings: PrayerSettings, event: PrayerEvent, received: Long) {
-        val file = nextRecital(context, settings.recitalFolderUri, advance = true)
-        if (file == null) {
+        // A file that will not play (a blank or broken copy) is passed over for the next one, so a
+        // bad file costs a skip rather than a silent recital. Each one tried moves the place on, so
+        // the same bad file is not tried first again next time. Bounded by the folder's size and by
+        // time: the alarm's receiver has seconds, and a long run of blank files must not exhaust them.
+        val count = recitalFiles(context, settings.recitalFolderUri).size
+        if (count == 0) {
             log(context, event, received, false, context.getString(R.string.prayer_recital_none))
+            return
+        }
+        val skipped = mutableListOf<String>()
+        var file: Pair<Uri, String>? = null
+        val giveUpAt = android.os.SystemClock.elapsedRealtime() + RECITAL_SEARCH_MS
+        for (attempt in 0 until count) {
+            if (attempt > 0 && android.os.SystemClock.elapsedRealtime() > giveUpAt) break
+            val candidate = nextRecital(context, settings.recitalFolderUri, advance = true) ?: break
+            if (soundRecital(context, settings, event.prayer, candidate.first)) { file = candidate; break }
+            Log.w(TAG, "recital not playable, skipped: ${candidate.second}")
+            skipped += candidate.second
+        }
+        val skippedNote = if (skipped.isEmpty()) "" else
+            " · " + context.getString(R.string.prayer_recital_skipped, skipped.joinToString(", "))
+        if (file == null) {
+            log(context, event, received, false, context.getString(R.string.prayer_recital_unplayable) + skippedNote)
             return
         }
         ensureChannels(context)
@@ -155,8 +175,7 @@ class PrayerReceiver : BroadcastReceiver() {
             .addAction(0, context.getString(R.string.prayer_stop), stop)
         // The athan's own notification id, so the athan replaces this one when it comes.
         runCatching { NotificationManagerCompat.from(context).notify(NOTIF_ATHAN, builder.rtlIfArabic(context).build()) }
-        val played = soundRecital(context, settings, event.prayer, file.first)
-        log(context, event, received, played, file.second)
+        log(context, event, received, true, file.second + skippedNote)
     }
 
     private fun athan(context: Context, settings: PrayerSettings, prayer: Prayer, at: Long): Boolean {
@@ -343,6 +362,8 @@ class PrayerReceiver : BroadcastReceiver() {
         private val AUDIO_EXT = setOf("mp3", "m4a", "aac", "ogg", "opus", "oga", "wav", "flac", "amr", "3gp", "mka", "webm")
         private const val RECITAL_PREFS = "knotes_prayer_recital"
         private const val K_RECITAL_LAST = "last_played"
+        /** How long a recital keeps looking past unplayable files; a receiver has about ten seconds. */
+        private const val RECITAL_SEARCH_MS = 7_000L
 
         /** True while a recital is the sound playing — a reminder then stays quiet rather than stop it. */
         @Volatile
@@ -354,7 +375,7 @@ class PrayerReceiver : BroadcastReceiver() {
          * on every prayer event and every re-sync (app start, boot, settings change).
          */
         fun restorePendingAlarmLevel(context: Context) {
-            if (player == null) restoreAlarmLevel(context.applicationContext)
+            if (player == null && !beeping) restoreAlarmLevel(context.applicationContext)
         }
 
         private const val TAG = "PrayerReceiver"
@@ -374,8 +395,10 @@ class PrayerReceiver : BroadcastReceiver() {
          * player plays quieter by the difference — the same starting loudness, but the alarm
          * slider can then bring it down step by step from there. Setting the step itself left the
          * slider only the few steps below it, and the lowest of those still loud.
+         *
+         * [inPlayer] false sets the step itself: for the tone generator, which has no such gain.
          */
-        private fun applyAlarmLevel(context: Context, percent: Int): Float {
+        private fun applyAlarmLevel(context: Context, percent: Int, inPlayer: Boolean = true): Float {
             val am = context.getSystemService(AudioManager::class.java) ?: return 1f
             val stream = AudioManager.STREAM_ALARM
             val max = am.getStreamMaxVolume(stream)
@@ -386,7 +409,7 @@ class PrayerReceiver : BroadcastReceiver() {
             }
             restoreContext = context
             val step = PrayerSettings.alarmStepFor(percent, min, max)
-            val gain = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching {
+            val gain = if (inPlayer && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching {
                 val speaker = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
                 PrayerSettings.athanGain(
                     am.getStreamVolumeDb(stream, step, speaker),
@@ -394,7 +417,7 @@ class PrayerReceiver : BroadcastReceiver() {
                     am.getStreamVolumeDb(stream, maxOf(min, 1), speaker),
                 )
             }.getOrNull() else null
-            Log.i(TAG, "athan at $percent%: step $step of $min..$max, gain ${gain ?: "none (step set)"}")
+            Log.i(TAG, "alarm level for $percent%: step $step of $min..$max, gain ${gain ?: "none (step set)"}")
             runCatching { am.setStreamVolume(stream, if (gain != null) max else step, 0) }
             return gain ?: 1f
         }
@@ -417,7 +440,8 @@ class PrayerReceiver : BroadcastReceiver() {
          * was picked, played [PrayerSettings.beepCount] times over.
          *
          * Either way it goes out on the alarm stream: the point is to be heard by someone asleep,
-         * and a notification-stream tone on a silenced phone would be no signal at all.
+         * and a notification-stream tone on a silenced phone would be no signal at all. At
+         * [PrayerSettings.beepVolume], not the level the alarm volume was left at; put back after.
          *
          * [onDone] fires once a generated sequence has finished sounding. A file-backed one calls it
          * straight away — MediaPlayer keeps itself alive across the plays, so there is nothing to
@@ -425,22 +449,25 @@ class PrayerReceiver : BroadcastReceiver() {
          */
         fun soundBeeps(context: Context, settings: PrayerSettings, onDone: () -> Unit = {}) {
             val count = settings.beepCount.coerceIn(PrayerSettings.MIN_BEEPS, PrayerSettings.MAX_BEEPS)
+            val volume = settings.beepVolume.coerceIn(PrayerSettings.MIN_BEEP_VOLUME, PrayerSettings.MAX_VOLUME)
             val uri = settings.beepSoundUri.trim()
             if (uri.isNotBlank()) {
-                playRepeating(context, uri, count)
+                playRepeating(context, uri, count, volume)
                 onDone()
                 return
             }
-            generatedBeeps(count, onDone)
+            generatedBeeps(context.applicationContext, count, volume, onDone)
         }
 
         /** Cut a preview short — and any athan, which is the same player. */
         fun stopSound() = stopAthan()
 
         /** The built-in tone, [count] times, on its own thread because the spacing is sleeps. */
-        private fun generatedBeeps(count: Int, onDone: () -> Unit) {
+        private fun generatedBeeps(context: Context, count: Int, volume: Int, onDone: () -> Unit) {
             stopAthan()
             val run = toneRun
+            beeping = true
+            applyAlarmLevel(context, volume, inPlayer = false)
             Thread {
                 var gen: ToneGenerator? = null
                 runCatching {
@@ -458,6 +485,9 @@ class PrayerReceiver : BroadcastReceiver() {
                 if (run == toneRun) {
                     runCatching { gen?.release() }
                     tone = null
+                    beeping = false
+                    runCatching { restoreAlarmLevel(context) }
+                    restoreContext = null
                 }
                 onDone()
             }.start()
@@ -470,7 +500,8 @@ class PrayerReceiver : BroadcastReceiver() {
 
         private const val BEEP_MS = 180
         private const val BEEP_GAP_MS = 320
-        private const val BEEP_VOLUME = 80
+        /** The generator at full: the loudness is the alarm level set for the beeps. */
+        private const val BEEP_VOLUME = ToneGenerator.MAX_VOLUME
 
         private var player: MediaPlayer? = null
 
@@ -534,6 +565,10 @@ class PrayerReceiver : BroadcastReceiver() {
         @Volatile
         private var toneRun = 0
 
+        /** Generated beeps are sounding, at an alarm level of their own that must not be put back yet. */
+        @Volatile
+        private var beeping = false
+
         private fun stopAthan() {
             runCatching { player?.stop() }
             runCatching { player?.release() }
@@ -546,6 +581,7 @@ class PrayerReceiver : BroadcastReceiver() {
             restoreContext?.let { ctx -> runCatching { restoreAlarmLevel(ctx) } }
             restoreContext = null
             beepsRemaining = 0
+            beeping = false
             toneRun++
             runCatching { tone?.stopTone() }
             runCatching { tone?.release() }
@@ -560,10 +596,11 @@ class PrayerReceiver : BroadcastReceiver() {
          * repeat count. No [goAsync]: nothing here needs the receiver still alive, and holding a
          * broadcast open for the length of an audio file is how a receiver gets killed.
          */
-        private fun playRepeating(context: Context, soundUri: String, times: Int) {
+        private fun playRepeating(context: Context, soundUri: String, times: Int, volume: Int) {
             stopAthan()
             val uri: Uri = runCatching { Uri.parse(soundUri) }.getOrNull() ?: return
             beepsRemaining = times.coerceAtLeast(1)
+            val gain = applyAlarmLevel(context.applicationContext, volume)
             runCatching {
                 player = MediaPlayer().apply {
                     setAudioAttributes(
@@ -574,6 +611,9 @@ class PrayerReceiver : BroadcastReceiver() {
                     )
                     setDataSource(context, uri)
                     isLooping = false
+                    setVolume(gain, gain)
+                    // Also what puts the alarm volume back when the file cannot be played.
+                    setOnErrorListener { _, _, _ -> stopAthan(); true }
                     setOnPreparedListener { start() }
                     setOnCompletionListener {
                         beepsRemaining--
@@ -584,7 +624,7 @@ class PrayerReceiver : BroadcastReceiver() {
                     prepareAsync()
                 }
                 claimVolumeKeys(context)
-            }
+            }.onFailure { stopAthan() }
         }
 
         /**
@@ -646,8 +686,9 @@ class PrayerReceiver : BroadcastReceiver() {
             val gain = (if (alarmLevel) applyAlarmLevel(context.applicationContext, volumePercent) else 1f) *
                 com.knotes.alarm.SoundGain.toGain(gainDb)
             Log.i(TAG, "player gain $gain ($gainDb dB), rise ${riseSeconds}s from $riseFromDb dB")
+            var made: MediaPlayer? = null
             runCatching {
-                player = MediaPlayer().apply {
+                player = MediaPlayer().also { made = it }.apply {
                     setAudioAttributes(
                         AudioAttributes.Builder()
                             .setUsage(usage)
@@ -670,6 +711,12 @@ class PrayerReceiver : BroadcastReceiver() {
                     }
                 }
                 claimVolumeKeys(context)
+            }.onFailure {
+                // A file that cannot be prepared: let the player go (it was never stored), and put
+                // the alarm volume back — the caller may try another file, which sets it again.
+                Log.w(TAG, "sound not playable: $uri", it)
+                if (player == null) runCatching { made?.release() }
+                stopAthan()
             }
         }
     }

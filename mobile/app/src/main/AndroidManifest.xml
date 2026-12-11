@@ -9,6 +9,9 @@
     <!-- Keep audio playing in the background with a media-style notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- The voice recorder: the mic, from a foreground service so it records with the screen off. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Persistent status notification (today's note count) that keeps the process alive. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -38,6 +41,14 @@
          the phone and nothing is looked up online. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- App names on the notification log page: launchable apps are visible to look up. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:name=".KnotesApp"
@@ -159,6 +170,12 @@
             </intent-filter>
         </service>
 
+        <!-- The voice recorder's session: microphone-type, so the notification can record with the screen off. -->
+        <service
+            android:name=".recorder.RecorderService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <!-- The ringing alarm's window: time, label, Stop; shown over the lock screen. -->
         <activity
             android:name=".alarm.AlarmActivity"
@@ -175,6 +192,18 @@
             android:name=".alarm.AlarmSoundService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Notification log: notes which app/channel posts what, for the review page. Runs only
+             once the user grants notification access; keeps titles, never the text. -->
+        <service
+            android:name=".notiflog.NotificationLogService"
+            android:exported="true"
+            android:label="@string/notiflog_title"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <!-- Persistent status notification (today's note count); keeps the process alive for alarms. -->
         <service

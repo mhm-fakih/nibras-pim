@@ -1,4 +1,10 @@
 import { useAuth } from '../hooks/useAuth';
+import {
+  DEFAULT_NOTIFY_TIMEOUT_SECONDS,
+  MAX_NOTIFY_TIMEOUT_SECONDS,
+  NOTIFY_TIMEOUT_SETTING,
+  notifyTimeoutSeconds,
+} from '../util/desktopNotify';
 import { HIDE_APP_NAME_IN_TAB_SETTING, NAV_NEW_TAB_SETTING, useHideAppNameInTab, useNavNewTab } from '../hooks/useNavNewTab';
 import { HOUR12_SETTING, useHour12 } from '../hooks/useHour12';
 import {
@@ -462,6 +468,23 @@ function NotificationsSection() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', 'timer.nudge-minutes'] }),
   });
 
+  const stay = useQuery({
+    queryKey: ['setting', NOTIFY_TIMEOUT_SETTING],
+    queryFn: () => getSetting(NOTIFY_TIMEOUT_SETTING, String(DEFAULT_NOTIFY_TIMEOUT_SECONDS)),
+  });
+  const [seconds, setSeconds] = useState('');
+  useEffect(() => {
+    if (stay.data != null) setSeconds(stay.data);
+  }, [stay.data]);
+  const saveSeconds = useMutation({
+    mutationFn: () => {
+      const v = String(notifyTimeoutSeconds(seconds));
+      setSeconds(v);
+      return setSetting(NOTIFY_TIMEOUT_SETTING, v);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', NOTIFY_TIMEOUT_SETTING] }),
+  });
+
   const { prefs, update } = useNotificationPrefs();
   const supported = typeof Notification !== 'undefined';
   const [permission, setPermission] = useState(supported ? Notification.permission : 'denied');
@@ -531,6 +554,22 @@ function NotificationsSection() {
             sx={{ width: 220 }}
           />
           <Button variant="contained" size="small" disabled={saveMinutes.isPending} onClick={() => saveMinutes.mutate()}>
+            Save
+          </Button>
+        </Stack>
+        <Stack direction="row" spacing={2} alignItems="center">
+          <TextField
+            size="small"
+            type="number"
+            label="Close notifications after (seconds)"
+            value={seconds}
+            onChange={(e) => setSeconds(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && !saveSeconds.isPending && saveSeconds.mutate()}
+            helperText="0 = stay until clicked. Also used by the desktop nudge."
+            inputProps={{ min: 0, max: MAX_NOTIFY_TIMEOUT_SECONDS }}
+            sx={{ width: 220 }}
+          />
+          <Button variant="contained" size="small" disabled={saveSeconds.isPending} onClick={() => saveSeconds.mutate()}>
             Save
           </Button>
         </Stack>

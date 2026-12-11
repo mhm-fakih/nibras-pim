@@ -117,7 +117,9 @@ nav:
       - mobile/ai-answers.md
       - mobile/capture.md
       - mobile/collect.md
+      - mobile/notifications-log.md
       - mobile/player.md
+      - mobile/recorder.md
       - mobile/gallery.md
       - mobile/prayer.md
       - mobile/alarms.md

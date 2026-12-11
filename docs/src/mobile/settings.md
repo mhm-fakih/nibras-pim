@@ -32,6 +32,7 @@ Light and dark versions are made from the colour you pick, and follow the phone'
 | Setting | Default | Meaning |
 |---|---|---|
 | **App name** | Nibras Mobile | The title at the top of the Notes page. Blank shows the app's own name in the current language. |
+| **Hide the code name** | Off | On: the Notes page shows only the version number beside the title. |
 | **Default type code (new notes)** | first type | The type chip preselected for new notes. Stays selected after each save. Blank means the first type in the list. |
 | **Default category / dept code (new notes)** | first category | The category preselected for new notes. Blank means the first category. |
 | **Default priority (new notes)** | 2 | The priority preselected for new notes. |
@@ -105,7 +106,9 @@ See [Background sync](sync.md#background-sync).
 
 ## Prayer times
 
-A single switch, **Prayer times** (on by default): the prayer page, the athan, silencing and the widget. Off, the page leaves the rail and nothing is scheduled. Location, method and sounds are set on the [Prayer times](prayer.md) page itself. This switch is the way back after the page was switched off from the prayer page.
+**Prayer times** (on by default): the prayer page, the athan, silencing and the widget. Off, the page leaves the rail and nothing is scheduled. Location, method and sounds are set on the [Prayer times](prayer.md) page itself. This switch is the way back after the page was switched off from the prayer page.
+
+**Open the app on prayer times** (off by default): the app opens on the prayer page, and Back returns to it. Off, that page is the notes.
 
 ## Media
 
@@ -155,7 +158,7 @@ Reminders before upcoming Plans/Journal events from the server. See [Plan remind
 
 | Setting | Default | Meaning |
 |---|---|---|
-| **Persistent notification** | On | Ongoing notification with today's note count. It also keeps the app running so alarms ring on time. See [The status notification](alarms.md#the-status-notification). |
+| **Persistent notification** | Off | Ongoing notification with today's note count. It also keeps the app running so alarms ring on time. See [The status notification](alarms.md#the-status-notification). |
 | **Chime** | On | Plays a sound at the interval you pick, within the window below. |
 | **Chime every** | 15 min | **15 min**, **30 min**, **1 h** or **2 h**, counted from the start hour. |
 | **Choose chime file** | phone's notification sound | Any audio file. |

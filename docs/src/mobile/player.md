@@ -112,6 +112,7 @@ Besides the AI narrations, you can keep as many playlists of your own as you lik
 - **Add a file:** tap the playlist button (☰+) on any file card, or in the top bar for the file that's playing. A menu lists your playlists, ticked where the file already is; tap one to add or remove the file, or **New playlist** to start one with it.
 - **See and manage them:** on the **Player** tab, open **Playlist** under the controls. A chip per playlist sits next to **AI narrations**, plus **New playlist**. The chosen playlist lists its files in order, with buttons to move each up or down or take it off, and **Add this file** for what's playing. The pencil renames the playlist; the bin deletes the list (never its files).
 - **Play one:** tap **Use it** (or any file on the list). **Play next** is then set to that playlist, and the player walks it in order from the file playing. Files stay on a playlist after they play, so it can be played again. At the end the player stops on the last file.
+- **All the AI narrations as one playlist:** on **AI narrations**, the ☰+ button beside the refresh arrow makes a playlist called **AI narrations** of every narration without a bookmark — all of them, not only the 40 newest the list shows — newest first. Press it again later to refill it with what's unbookmarked then.
 
 ## File cards
 
@@ -148,6 +149,8 @@ Opening a file from any of these lists plays it and takes you back to the **Play
 | **Night sleep timer** | on/off (default on) | Playback started at night pauses on its own. See below. |
 | **Bookmark on pause** | on/off | Every pause adds a bookmark. |
 | **Follow Bluetooth** | on/off (default on) | **Bookmark on pause** turns itself on while Bluetooth audio (headphones, a car, a speaker) is connected, and off when it isn't. While this is on, the box above shows what the connection decided and can't be ticked by hand. |
+| **Show the player after a restart** | on/off (default on) | When the phone restarts, a silent notification names the last file. **Play** resumes it where it stopped; tapping the notification opens the player. |
+| **Player colours** | **As the phone**, **Light**, **Dark** (default) | The colours of the player and of the bar at the bottom of the app. |
 
 Every slider also has − and + buttons for fine steps. These settings are kept between sessions.
 

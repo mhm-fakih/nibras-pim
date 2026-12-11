@@ -106,7 +106,7 @@ hégirienne est celle de la page des prières, avec son ajustement. Touchez-le p
 
 Une large bande avec la date hégirienne, un compte à rebours jusqu'au prochain horaire et une colonne par prière que vous avez choisi d'afficher, la prochaine étant mise en évidence. Elle est en arabe et de droite à gauche, écrite assez grand pour être lue à l'autre bout d'une pièce.
 
-Le compte à rebours n'apparaît qu'à l'approche de la prochaine prière. Le seuil correspond au réglage **Compte à rebours du widget** de la page [Heures de prière](prayer.md#reminders-and-countdown) (1 heure par défaut). Une fois l'heure arrivée, la bande compte plutôt le temps écoulé depuis (**منذ 4:12**), pendant la durée du **Minuteur « منذ »** de la page Heures de prière (30 minutes par défaut). Touchez la date pour redessiner ; touchez ailleurs pour ouvrir la page Heures de prière.
+Le compte à rebours n'apparaît qu'à l'approche de la prochaine prière. Le seuil correspond au réglage **Compte à rebours du widget** de la page [Heures de prière](prayer.md#on-the-widget) (1 heure par défaut). Une fois l'heure arrivée, la bande compte plutôt le temps écoulé depuis (**منذ 4:12**), pendant la durée du **Minuteur « منذ »** de la page Heures de prière (30 minutes par défaut). Touchez la date pour redessiner ; touchez ailleurs pour ouvrir la page Heures de prière.
 
 ## Compte à rebours des alarmes { #alarms-countdown }
 

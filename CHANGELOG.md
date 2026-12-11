@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+- **Phone — notification log** (rail, bell icon in "On this phone"): with notification access granted, it
+  logs every notification's app, channel, time, title and how it was closed (never the text), kept
+  locally 7/30/90 days; ranks apps and channels, shows the share swiped away unopened, and suggests
+  what to silence, with a button to each one's Android notification settings.
+- **Notifications close by themselves:** Settings → Notifications → "Close notifications after
+  (seconds)", default 20, 0 = stay until clicked; for the web app's and `journal-nudge.sh`'s.
+- **Nudge rule:** a plan for the hour OR a journal entry over the past hour is enough — in the web
+  app's notification, its ⭕ mark and `journal-nudge.sh` (which wanted both a plan/timer and a journal).
+- **Phone — home page:** Settings → Prayer times → "Open the app on prayer times" (off: the notes).
+- **Phone — prayer page, Athan panel:** the Shurooq options are together under "Before Shurooq", beeps then
+  last reminder; the widget's countdown options moved to the end.
+- **Phone — Shurooq beeps** have their own volume (80% by default), whatever the phone's alarm volume.
+- **Phone — persistent notification** now off by default, and switched off once on existing installs
+  (Settings → Alerts).
+- **Phone — voice recorder** (microphone in the rail, under the player): sessions that put every
+  recording in one local note (audio in its companion folder), pause/resume, notification buttons
+  that work with the screen off, constant sessions to keep or clear to the Android trash; format
+  (M4A, Opus, AMR-WB), voice quality presets, microphone mode and file-name pattern.
+- **Phone — recitals skip a file that won't play** (a blank or broken copy) and play the next one;
+  the prayer log names what was skipped.
+- **Phone — player:** on **AI narrations**, ☰+ makes (or refills) an **AI narrations** playlist of
+  every unbookmarked narration, not just the 40 newest.
+- **Phone — "Hide the code name"** beside the Notes page's title (Settings → General, off by default).
+- **Phone — player** reopens the last file at its saved position.
+- **Phone — player after a restart:** a silent notification offers the last file with Play (player
+  settings, on by default); the mini player shows the last file as soon as the app opens, and the
+  position is kept when playing without the app open.
+- **Phone — player colours:** As the phone, Light or Dark (default), in the player's settings.
+- **Phone — rail:** Prayer times moved above the "On this phone" band, always visible.
+
 ## 2026-12-09 — 1.3.6 "Serenity"
 
 - **Voice notes → journal in capture/:** the faster-whisper script is now part of the repo

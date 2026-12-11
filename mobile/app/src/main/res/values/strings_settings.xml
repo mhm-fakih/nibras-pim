@@ -230,4 +230,8 @@
     <string name="settings_widget_text_main">All widgets %1$d sp</string>
     <string name="settings_widget_text_follows">Main size</string>
     <string name="settings_widget_text_own">Own size</string>
+    <string name="settings_prayer_home_title">Open the app on prayer times</string>
+    <string name="settings_prayer_home_desc">The app opens on the prayer page, and Back returns to it. Off: the notes.</string>
+    <string name="settings_hide_codename_title">Hide the code name</string>
+    <string name="settings_hide_codename_desc">On the Notes page, show only the version number beside the title.</string>
 </resources>

@@ -792,10 +792,121 @@ private fun SoundPanel(settings: PrayerSettings, update: ((PrayerSettings) -> Pr
         Spacer(Modifier.height(16.dp))
         HorizontalDivider()
         Spacer(Modifier.height(10.dp))
-        // The widget's countdown, not an alarm — so it sits above the reminder rather than inside it.
+        ToggleRow(
+            stringResource(R.string.prayer_remind_before),
+            stringResource(R.string.prayer_remind_before_note),
+            settings.reminderEnabled,
+        ) { on -> update { it.copy(reminderEnabled = on) } }
+        if (settings.reminderEnabled) {
+            StepSlider(
+                stringResource(R.string.prayer_min_before, settings.reminderLeadMin),
+                settings.reminderLeadMin.toFloat(),
+                PrayerSettings.MIN_LEAD.toFloat(),
+                PrayerSettings.MAX_LEAD.toFloat(),
+                1f,
+            ) { v -> update { it.copy(reminderLeadMin = v.toInt()) } }
+        }
         Spacer(Modifier.height(16.dp))
         HorizontalDivider()
         Spacer(Modifier.height(10.dp))
+        // Everything about Shurooq together, in the order it happens: the beeps, then the last call.
+        Text(
+            stringResource(R.string.prayer_before_shurooq),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        ToggleRow(
+            stringResource(R.string.prayer_beeps_before),
+            stringResource(R.string.prayer_beeps_note),
+            settings.beepsEnabled,
+        ) { on -> update { it.copy(beepsEnabled = on) } }
+        if (settings.beepsEnabled) {
+            StepSlider(
+                stringResource(R.string.prayer_min_before, settings.beepsLeadMin),
+                settings.beepsLeadMin.toFloat(),
+                PrayerSettings.MIN_LEAD.toFloat(),
+                PrayerSettings.MAX_LEAD.toFloat(),
+                1f,
+            ) { v -> update { it.copy(beepsLeadMin = v.toInt()) } }
+            StepSlider(
+                pluralStringResource(R.plurals.prayer_beeps_count, settings.beepCount, settings.beepCount),
+                settings.beepCount.toFloat(),
+                PrayerSettings.MIN_BEEPS.toFloat(),
+                PrayerSettings.MAX_BEEPS.toFloat(),
+                1f,
+            ) { v -> update { it.copy(beepCount = v.toInt()) } }
+            StepSlider(
+                stringResource(R.string.prayer_beep_volume, settings.beepVolume),
+                settings.beepVolume.toFloat(),
+                PrayerSettings.MIN_BEEP_VOLUME.toFloat(),
+                PrayerSettings.MAX_VOLUME.toFloat(),
+                5f,
+            ) { v -> update { it.copy(beepVolume = v.toInt()) } }
+            Note(stringResource(R.string.prayer_beep_volume_note))
+
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.prayer_beep_sound), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                if (settings.beepSoundUri.isBlank()) stringResource(R.string.prayer_builtin_tone_no_file)
+                else soundLabel(context, settings.beepSoundUri),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = {
+                    val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, beepSoundTitle)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                        if (settings.beepSoundUri.isNotBlank()) {
+                            putExtra(
+                                RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                                Uri.parse(settings.beepSoundUri),
+                            )
+                        }
+                    }
+                    beepRingtonePicker.launch(intent)
+                }) { Text(stringResource(R.string.prayer_ringtones)) }
+                Button(onClick = { beepFilePicker.launch(arrayOf("audio/*")) }) { Text(stringResource(R.string.prayer_a_file)) }
+                if (settings.beepSoundUri.isNotBlank()) {
+                    TextButton(onClick = { update { it.copy(beepSoundUri = "") } }) {
+                        Text(stringResource(R.string.prayer_builtin_tone))
+                    }
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // The whole sequence, not one play: a ringtone picker's own preview plays the file
+                // once at media volume, where the alarm plays it beepCount times on the alarm
+                // stream. The count and the stream are exactly the parts that can surprise you.
+                Button(onClick = { PrayerReceiver.soundBeeps(context, settings) }) {
+                    Text(stringResource(R.string.prayer_hear_count, settings.beepCount))
+                }
+                TextButton(onClick = { PrayerReceiver.stopSound() }) { Text(stringResource(R.string.prayer_stop)) }
+            }
+            Note(stringResource(R.string.prayer_beep_tone_note))
+        }
+        Spacer(Modifier.height(10.dp))
+        ToggleRow(
+            stringResource(R.string.prayer_sunrise_reminder),
+            stringResource(R.string.prayer_sunrise_reminder_note),
+            settings.sunriseReminderEnabled,
+        ) { on -> update { it.copy(sunriseReminderEnabled = on) } }
+        if (settings.sunriseReminderEnabled) {
+            StepSlider(
+                stringResource(R.string.prayer_min_before, settings.sunriseReminderLeadMin),
+                settings.sunriseReminderLeadMin.toFloat(),
+                PrayerSettings.MIN_LEAD.toFloat(),
+                PrayerSettings.MAX_LEAD.toFloat(),
+                1f,
+            ) { v -> update { it.copy(sunriseReminderLeadMin = v.toInt()) } }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(10.dp))
+        // Last: what the widget shows, not something that sounds.
         Text(
             stringResource(R.string.prayer_widget_countdown),
             style = MaterialTheme.typography.titleSmall,
@@ -821,106 +932,6 @@ private fun SoundPanel(settings: PrayerSettings, update: ((PrayerSettings) -> Pr
             5f,
             labelWidth = 138.dp,
         ) { v -> update { it.copy(elapsedForMin = v.toInt()) } }
-
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(10.dp))
-        ToggleRow(
-            stringResource(R.string.prayer_remind_before),
-            stringResource(R.string.prayer_remind_before_note),
-            settings.reminderEnabled,
-        ) { on -> update { it.copy(reminderEnabled = on) } }
-        if (settings.reminderEnabled) {
-            StepSlider(
-                stringResource(R.string.prayer_min_before, settings.reminderLeadMin),
-                settings.reminderLeadMin.toFloat(),
-                PrayerSettings.MIN_LEAD.toFloat(),
-                PrayerSettings.MAX_LEAD.toFloat(),
-                1f,
-            ) { v -> update { it.copy(reminderLeadMin = v.toInt()) } }
-        }
-        ToggleRow(
-            stringResource(R.string.prayer_sunrise_reminder),
-            stringResource(R.string.prayer_sunrise_reminder_note),
-            settings.sunriseReminderEnabled,
-        ) { on -> update { it.copy(sunriseReminderEnabled = on) } }
-        if (settings.sunriseReminderEnabled) {
-            StepSlider(
-                stringResource(R.string.prayer_min_before, settings.sunriseReminderLeadMin),
-                settings.sunriseReminderLeadMin.toFloat(),
-                PrayerSettings.MIN_LEAD.toFloat(),
-                PrayerSettings.MAX_LEAD.toFloat(),
-                1f,
-            ) { v -> update { it.copy(sunriseReminderLeadMin = v.toInt()) } }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(10.dp))
-        ToggleRow(
-            stringResource(R.string.prayer_beeps_before),
-            stringResource(R.string.prayer_beeps_note),
-            settings.beepsEnabled,
-        ) { on -> update { it.copy(beepsEnabled = on) } }
-        if (settings.beepsEnabled) {
-            StepSlider(
-                stringResource(R.string.prayer_min_before, settings.beepsLeadMin),
-                settings.beepsLeadMin.toFloat(),
-                PrayerSettings.MIN_LEAD.toFloat(),
-                PrayerSettings.MAX_LEAD.toFloat(),
-                1f,
-            ) { v -> update { it.copy(beepsLeadMin = v.toInt()) } }
-            StepSlider(
-                pluralStringResource(R.plurals.prayer_beeps_count, settings.beepCount, settings.beepCount),
-                settings.beepCount.toFloat(),
-                PrayerSettings.MIN_BEEPS.toFloat(),
-                PrayerSettings.MAX_BEEPS.toFloat(),
-                1f,
-            ) { v -> update { it.copy(beepCount = v.toInt()) } }
-
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.prayer_beep_sound), style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = {
-                    val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, beepSoundTitle)
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                        if (settings.beepSoundUri.isNotBlank()) {
-                            putExtra(
-                                RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-                                Uri.parse(settings.beepSoundUri),
-                            )
-                        }
-                    }
-                    beepRingtonePicker.launch(intent)
-                }) { Text(stringResource(R.string.prayer_ringtones)) }
-                Button(onClick = { beepFilePicker.launch(arrayOf("audio/*")) }) { Text(stringResource(R.string.prayer_a_file)) }
-                if (settings.beepSoundUri.isNotBlank()) {
-                    TextButton(onClick = { update { it.copy(beepSoundUri = "") } }) {
-                        Text(stringResource(R.string.prayer_builtin_tone))
-                    }
-                }
-            }
-            Text(
-                if (settings.beepSoundUri.isBlank()) stringResource(R.string.prayer_builtin_tone_no_file)
-                else soundLabel(context, settings.beepSoundUri),
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                // The whole sequence, not one play: a ringtone picker's own preview plays the file
-                // once at media volume, where the alarm plays it beepCount times on the alarm
-                // stream. The count and the stream are exactly the parts that can surprise you.
-                Button(onClick = { PrayerReceiver.soundBeeps(context, settings) }) {
-                    Text(stringResource(R.string.prayer_hear_count, settings.beepCount))
-                }
-                TextButton(onClick = { PrayerReceiver.stopSound() }) { Text(stringResource(R.string.prayer_stop)) }
-            }
-            Note(stringResource(R.string.prayer_beep_tone_note))
-        }
     }
 }
 

@@ -17,8 +17,8 @@ when you click it.
 *Nibras*). In the main app the tab reads *app name · page* (for example *Nibras · Resources*).
 It starts with a red dot 🔴 while no journal entry covers the past hour: one that ends within the
 last hour, or with no end time and started within it. A plan over the past hour also clears it: planned
-work is taken as done, so it needs no journal entry repeating it. It starts with ⭕ while no timer runs and no plan
-covers the current hour.
+work is taken as done, so it needs no journal entry repeating it. It also gets ⭕ when, on top
+of that, no timer runs.
 
 ## Session
 
@@ -67,10 +67,15 @@ Hiding a page only removes it from the sidebar.
 - **Journal reminder hour** — after this hour (24-hour clock, default 17), you are reminded once a
   day if you haven't written a journal entry. Click **Save**.
 
+- **Close notifications after (seconds)** — how long a notification stays before it closes by itself
+  (default 20; 0 = until you click it). The desktop nudge script uses it too, but never keeps one
+  past the next reminder.
+
 With notifications on, the app checks every few minutes for **overdue** or **due-within-a-week**
 tasks and plans (overdue tasks only when **bookmarked**), and nudges you when no [timer](tasks-kanban-sprints.md#time-tracking) is running —
-every N minutes (**No-timer reminder every (minutes)**, default 5), and not while a plan covers the
-current hour. The desktop nudge script uses the same setting.
+every N minutes (**No-timer reminder every (minutes)**, default 5). Either a plan for the hour or a
+journal entry over the past hour keeps it quiet. The desktop nudge script uses the same setting and rule, except that a
+running timer alone does not silence it.
 
 !!! note
     Notifications only work while the web app is open in a browser tab. The on/off switch is stored
