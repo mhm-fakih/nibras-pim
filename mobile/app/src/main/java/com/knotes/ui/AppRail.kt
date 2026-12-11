@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Screenshot
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -81,6 +82,7 @@ const val CALENDAR_DEST = "calendar"
 const val PRAYER_DEST = "prayer"
 const val RECORDER_DEST = "recorder"
 const val NOTIFLOG_DEST = "notiflog"
+const val SHOTS_DEST = "shots"
 /** Not a rail page: the full-screen player, on the loaded (else last-played) file — the Player launcher icon. */
 const val PLAYER_DEST = "player"
 const val FLASHCARDS_DEST = "flashcards"
@@ -101,7 +103,7 @@ private enum class RailBand { LOCAL, SERVER }
 /** The band a destination lives in, or null for one that sits outside both (prayer times, Settings). */
 private fun bandOf(dest: String): RailBand? = when (dest) {
     HOME_DEST, AI_NOTES_DEST, CALENDAR_DEST, ALARMS_DEST, AUDIOBOOKS_DEST, GALLERY_DEST, VIDEOS_DEST,
-    COLLECT_DEST, CHECKLISTS_DEST, RECORDER_DEST, NOTIFLOG_DEST -> RailBand.LOCAL
+    COLLECT_DEST, CHECKLISTS_DEST, RECORDER_DEST, SHOTS_DEST, NOTIFLOG_DEST -> RailBand.LOCAL
     PRAYER_DEST, SETTINGS_DEST -> null
     else -> RailBand.SERVER          // every record type, search, flash cards, highlights, contacts
 }
@@ -143,6 +145,7 @@ fun AppRail(
     onAlarms: () -> Unit,
     onAudiobooks: () -> Unit,
     onRecorder: () -> Unit = {},
+    onShots: () -> Unit = {},
     onGallery: () -> Unit,
     onVideos: () -> Unit,
     onCalendar: () -> Unit,
@@ -295,6 +298,15 @@ fun AppRail(
                     Icons.Filled.Mic,
                     contentDescription = stringResource(R.string.notes_rail_recorder),
                     tint = if (selected == RECORDER_DEST) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // Its sibling: screenshot sessions, the same idea with pictures.
+            RailCell(selected == SHOTS_DEST, onShots) {
+                Icon(
+                    Icons.Filled.Screenshot,
+                    contentDescription = stringResource(R.string.shots_title),
+                    tint = if (selected == SHOTS_DEST) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

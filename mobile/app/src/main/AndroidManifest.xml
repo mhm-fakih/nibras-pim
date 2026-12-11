@@ -205,6 +205,35 @@
             </intent-filter>
         </service>
 
+        <!-- Screenshots (Android 11+): the accessibility screenshot, the floating button, the accessibility button. -->
+        <service
+            android:name=".shots.ShotService"
+            android:exported="true"
+            android:label="@string/shots_a11y_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/shot_accessibility" />
+        </service>
+
+        <service
+            android:name=".shots.ShotTileService"
+            android:exported="true"
+            android:icon="@android:drawable/ic_menu_camera"
+            android:label="@string/shots_tile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".shots.ShotActionReceiver"
+            android:exported="false" />
+
         <!-- Persistent status notification (today's note count); keeps the process alive for alarms. -->
         <service
             android:name=".status.StatusService"

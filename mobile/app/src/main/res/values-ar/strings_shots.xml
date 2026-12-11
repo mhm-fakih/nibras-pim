@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shots_title">لقطات الشاشة</string>
+    <string name="shots_channel">جلسة لقطات الشاشة</string>
+    <string name="shots_note_title">لقطات الشاشة</string>
+    <string name="shots_note_ended">انتهت %1$s — %2$s.</string>
+    <string name="shots_notif_title">جلسة لقطات: %1$s</string>
+    <string name="shots_take">لقطة</string>
+    <string name="shots_end_session">إنهاء الجلسة</string>
+    <string name="shots_start_session">بدء جلسة</string>
+    <string name="shots_session_name">اسم الجلسة (اختياري)</string>
+    <string name="shots_label_whatsapp">واتساب</string>
+    <string name="shots_label_web">الويب</string>
+    <string name="shots_label_reading">قراءة</string>
+    <string name="shots_session_line">%1$s — منذ %2$s</string>
+    <string name="shots_no_session_help">التقط الشاشة بالزر العائم أو زر إمكانية الوصول أو مربع الإعدادات السريعة أو إشعار الجلسة. ودون جلسة مفتوحة، تفتح أول لقطة جلسةً جديدة.</string>
+    <string name="shots_button_hidden">الزر العائم مخفي: اضغط زر إمكانية الوصول لإظهاره.</string>
+    <string name="shots_last">آخر لقطة</string>
+    <string name="shots_needs_android11">تحتاج لقطات الشاشة إلى أندرويد 11 أو أحدث.</string>
+    <string name="shots_access_off">خدمة اللقطات متوقفة: فعّل «لقطات نبراس» في إعدادات إمكانية الوصول في أندرويد.</string>
+    <string name="shots_access_grant">فتح إعدادات إمكانية الوصول</string>
+    <string name="shots_access_help">تُستخدم فقط لالتقاط ما تطلبه من لقطات ولعرض الزر العائم؛ ولا تقرأ شيئًا على الشاشة.</string>
+    <string name="shots_settings">إعدادات لقطات الشاشة</string>
+    <string name="shots_button">الزر العائم</string>
+    <string name="shots_shape_square">مربّع</string>
+    <string name="shots_shape_round">دائري</string>
+    <string name="shots_size_dp">%1$d dp</string>
+    <string name="shots_button_always">إظهاره دون جلسة مفتوحة</string>
+    <string name="shots_button_help">لمسة: لقطة (يختفي الزر أثناءها). سحب: تحريكه. ضغطة مطوّلة: فتح هذه الصفحة.</string>
+    <string name="shots_a11y_button">زر إمكانية الوصول (أيقونة الشخص في شريط التنقل)</string>
+    <string name="shots_a11y_toggle">إخفاء / إظهار الزر العائم</string>
+    <string name="shots_a11y_shoot">التقاط الشاشة</string>
+    <string name="shots_open_annotator">فتح كل لقطة في أداة التعليق</string>
+    <string name="shots_open_annotator_help">علّم عليها أو اقتصّها أو أعطها وسمًا (يُضاف إلى اسم ملفها، وتتبعه الملاحظة). زر الرجوع يعيدك إلى التطبيق الذي كنت فيه.</string>
+    <string name="shots_format">الصيغة</string>
+    <string name="shots_format_help" formatted="false">‏PNG يُبقي النص حادًّا (نحو 1 ميغابايت للقطة). ‏JPEG أو WebP بجودة 90% بثلث الحجم ولا فرق ظاهر في الصور؛ و‏WebP هو الأصغر.</string>
+    <string name="shots_name_format">اسم الملف</string>
+    <string name="shots_name_preview">مثال: %1$s</string>
+    <string name="shots_name_help">{stamp} 2026_12_11-074103 · {date} · {time} · {n} الرقم في الجلسة · {session} اسمها</string>
+    <string name="shots_note_type">نوع ملاحظة الجلسة</string>
+    <string name="shots_vibrate">اهتزاز عند كل لقطة</string>
+    <string name="shots_toast_saved">حُفظت اللقطة</string>
+    <string name="shots_toast_not_saved">تعذّر حفظ اللقطة</string>
+    <string name="shots_toast_failed">فشلت اللقطة</string>
+    <string name="shots_toast_too_soon">بعد السابقة بوقت قصير جدًا: أعد المحاولة</string>
+    <string name="shots_a11y_description">تلتقط ما تطلبه من لقطات — بالزر العائم أو زر إمكانية الوصول أو مربع الإعدادات السريعة — في ملاحظة الجلسة. لا تقرأ شيئًا على الشاشة ولا ترسل شيئًا إلى أي مكان.</string>
+    <string name="shots_tile">لقطة شاشة</string>
+    <plurals name="shots_n">
+        <item quantity="zero">لا لقطات</item>
+        <item quantity="one">لقطة واحدة</item>
+        <item quantity="two">لقطتان</item>
+        <item quantity="few">%d لقطات</item>
+        <item quantity="many">%d لقطة</item>
+        <item quantity="other">%d لقطة</item>
+    </plurals>
+    <string name="shots_a11y_label">لقطات نبراس</string>
+</resources>

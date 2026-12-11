@@ -250,6 +250,8 @@ fun GalleryScreen(
             runCatching {
                 val renamed = Renamer.rename(file, file.name.substringBeforeLast('.'), pendingLabel)
                 AnnotationBurner.followRename(file, renamed)
+                // A file in a note's companion folder: the note's link follows the new name.
+                com.knotes.shots.CompanionLinks.followRename(file, renamed)
                 true
             }.getOrDefault(false)
         }

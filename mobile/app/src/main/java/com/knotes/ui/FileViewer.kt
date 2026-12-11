@@ -111,6 +111,9 @@ fun isViewableInApp(name: String): Boolean =
 object InAppViewer {
     var file by mutableStateOf<File?>(null)
 
+    /** Closing [file] sends the app to the back — it was opened over another app (a screenshot). */
+    var returnOnClose = false
+
     /** The page (0-based) a PDF opens at; taken once by the viewer, then reset. */
     var startPage by mutableIntStateOf(0)
 
@@ -144,7 +147,14 @@ fun openFileInApp(context: Context, file: File, onPlayMedia: (File) -> Unit) {
 @Composable
 fun FileViewerHost() {
     val file = InAppViewer.file ?: return
-    val close = { InAppViewer.file = null }
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    val close = {
+        InAppViewer.file = null
+        if (InAppViewer.returnOnClose) {
+            InAppViewer.returnOnClose = false
+            activity?.moveTaskToBack(true)
+        }
+    }
     val ext = FileNames.ext(file.name)
     val isPdf = ext == "pdf"
     val isText = ext in com.knotes.util.Review.TEXT

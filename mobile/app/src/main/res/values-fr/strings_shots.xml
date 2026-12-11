@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shots_title">Captures d’écran</string>
+    <string name="shots_channel">Session de captures</string>
+    <string name="shots_note_title">Captures d’écran</string>
+    <string name="shots_note_ended">Terminée à %1$s — %2$s.</string>
+    <string name="shots_notif_title">Session de captures : %1$s</string>
+    <string name="shots_take">Capture</string>
+    <string name="shots_end_session">Terminer la session</string>
+    <string name="shots_start_session">Démarrer une session</string>
+    <string name="shots_session_name">Nom de la session (facultatif)</string>
+    <string name="shots_label_whatsapp">WhatsApp</string>
+    <string name="shots_label_web">Web</string>
+    <string name="shots_label_reading">Lecture</string>
+    <string name="shots_session_line">%1$s — depuis %2$s</string>
+    <string name="shots_no_session_help">Prenez les captures avec le bouton flottant, le bouton d’accessibilité, la tuile des réglages rapides ou la notification de la session. Sans session ouverte, la première capture en ouvre une.</string>
+    <string name="shots_button_hidden">Le bouton flottant est masqué : appuyez sur le bouton d’accessibilité pour le faire revenir.</string>
+    <string name="shots_last">Dernière capture</string>
+    <string name="shots_needs_android11">Les captures demandent Android 11 ou plus récent.</string>
+    <string name="shots_access_off">Le service de captures est désactivé : activez « Nibras captures » dans les réglages d’accessibilité d’Android.</string>
+    <string name="shots_access_grant">Ouvrir les réglages d’accessibilité</string>
+    <string name="shots_access_help">Il sert uniquement à prendre les captures demandées et à afficher le bouton flottant ; il ne lit rien à l’écran.</string>
+    <string name="shots_settings">Réglages des captures</string>
+    <string name="shots_button">Bouton flottant</string>
+    <string name="shots_shape_square">Carré</string>
+    <string name="shots_shape_round">Rond</string>
+    <string name="shots_size_dp">%1$d dp</string>
+    <string name="shots_button_always">L’afficher sans session ouverte</string>
+    <string name="shots_button_help">Toucher : capture (le bouton se masque pour elle). Glisser : le déplacer. Appui long : ouvrir cette page.</string>
+    <string name="shots_a11y_button">Bouton d’accessibilité (l’icône de personne dans la barre de navigation)</string>
+    <string name="shots_a11y_toggle">Masquer / afficher le bouton flottant</string>
+    <string name="shots_a11y_shoot">Prendre une capture</string>
+    <string name="shots_open_annotator">Ouvrir chaque capture dans l’annotateur</string>
+    <string name="shots_open_annotator_help">Annotez-la, recadrez-la ou donnez-lui une étiquette (ajoutée à son nom de fichier ; la note suit). Retour ramène à l’app d’origine.</string>
+    <string name="shots_format">Format</string>
+    <string name="shots_format_help" formatted="false">PNG garde le texte net (environ 1 Mo par capture). JPEG ou WebP à 90 % en font le tiers et sont identiques sur des photos ; WebP est le plus petit.</string>
+    <string name="shots_name_format">Nom de fichier</string>
+    <string name="shots_name_preview">Exemple : %1$s</string>
+    <string name="shots_name_help">{stamp} 2026_12_11-074103 · {date} · {time} · {n} numéro dans la session · {session} son nom</string>
+    <string name="shots_note_type">Type de note de la session</string>
+    <string name="shots_vibrate">Vibrer à chaque capture</string>
+    <string name="shots_toast_saved">Capture enregistrée</string>
+    <string name="shots_toast_not_saved">La capture n’a pas pu être enregistrée</string>
+    <string name="shots_toast_failed">La capture a échoué</string>
+    <string name="shots_toast_too_soon">Trop tôt après la précédente : réessayez</string>
+    <string name="shots_a11y_description">Prend les captures que vous demandez — bouton flottant, bouton d’accessibilité ou tuile des réglages rapides — dans une note de la session. Il ne lit rien à l’écran et n’envoie rien nulle part.</string>
+    <string name="shots_tile">Capture</string>
+    <plurals name="shots_n">
+        <item quantity="one">%d capture</item>
+        <item quantity="other">%d captures</item>
+    </plurals>
+    <string name="shots_a11y_label">Nibras captures</string>
+</resources>

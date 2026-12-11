@@ -137,6 +137,7 @@ class MainActivity : ComponentActivity() {
         requestedDest.value = intent?.getStringExtra(EXTRA_DEST)
         requestedMedia.value = extractMediaFile(this, intent)
         extractDocFile(this, intent)?.let { InAppViewer.file = it }
+        viewFileExtra(intent)
         setContent {
             KnotesTheme {
                 Box(Modifier.fillMaxSize()) {
@@ -156,6 +157,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Leaving the app (Back from a screenshot, or Home): the floating button comes back.
+        com.knotes.shots.Shots.setAnnotating(false)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -163,11 +170,28 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(EXTRA_DEST)?.let { requestedDest.value = it }
         extractMediaFile(this, intent)?.let { requestedMedia.value = it }
         extractDocFile(this, intent)?.let { InAppViewer.startPage = 0; InAppViewer.file = it }
+        viewFileExtra(intent)
+    }
+
+    private fun viewFileExtra(intent: Intent?) {
+        val path = intent?.getStringExtra(EXTRA_VIEW_FILE) ?: return
+        val f = java.io.File(path).takeIf { it.isFile } ?: return
+        InAppViewer.startPage = 0
+        InAppViewer.returnOnClose = intent.getBooleanExtra(EXTRA_RETURN_ON_CLOSE, false)
+        InAppViewer.file = f
+        // Taken once: a recreated activity must not open it again.
+        intent.removeExtra(EXTRA_VIEW_FILE)
     }
 
     companion object {
         /** Intent extra carrying a rail destination code a widget wants opened. */
         const val EXTRA_DEST = "knotes.open_dest"
+
+        /** A file path to open in the in-app viewer (a fresh screenshot, into the annotator). */
+        const val EXTRA_VIEW_FILE = "knotes.view_file"
+
+        /** With [EXTRA_VIEW_FILE]: closing the viewer sends the app back, to the app it was opened over. */
+        const val EXTRA_RETURN_ON_CLOSE = "knotes.return_on_close"
 
         private const val PDF_MIME = "application/pdf"
         private val DOC_MIMES = setOf(PDF_MIME, "text/markdown", "text/x-markdown", "text/plain")
@@ -600,6 +624,7 @@ private fun AppShell(
                 onAlarms = { onDest(ALARMS_DEST) },
                 onAudiobooks = { onDest(AUDIOBOOKS_DEST) },
                 onRecorder = { onDest(RECORDER_DEST) },
+                onShots = { onDest(com.knotes.ui.SHOTS_DEST) },
                 onGallery = { onDest(GALLERY_DEST) },
                 onVideos = { onDest(VIDEOS_DEST) },
                 onCalendar = { onDest(CALENDAR_DEST) },
@@ -768,6 +793,7 @@ private fun AppShell(
                             onPlayMedia = onPlayMedia,
                         )
                         RECORDER_DEST -> com.knotes.recorder.RecorderScreen(onPlay = onPlayMedia)
+                        com.knotes.ui.SHOTS_DEST -> com.knotes.shots.ShotsScreen()
                         GALLERY_DEST -> GalleryScreen(dir = settings.galleryDir)
                         CHECKLISTS_DEST -> ChecklistsScreen()
                         VIDEOS_DEST -> VideosScreen(
@@ -826,7 +852,7 @@ private fun homeDest(s: AppSettings): String = if (s.prayerHome && s.prayerEnabl
 
 /** Whether [dest]'s feature is switched on — the same rule the rail uses to show it. */
 private fun destAvailable(dest: String, s: AppSettings): Boolean = when (dest) {
-    HOME_DEST, AI_NOTES_DEST, ALARMS_DEST, CALENDAR_DEST, SETTINGS_DEST, RECORDER_DEST, com.knotes.ui.NOTIFLOG_DEST -> true
+    HOME_DEST, AI_NOTES_DEST, ALARMS_DEST, CALENDAR_DEST, SETTINGS_DEST, RECORDER_DEST, com.knotes.ui.SHOTS_DEST, com.knotes.ui.NOTIFLOG_DEST -> true
     PRAYER_DEST -> s.prayerEnabled
     COLLECT_DEST -> s.collectEnabled
     AUDIOBOOKS_DEST, VIDEOS_DEST -> s.mediaEnabled

@@ -27,7 +27,7 @@ Below the buttons:
 - **Quality**: four voice-oriented levels, with the bit rate and about how many MB an hour.
 - **Microphone**: Standard, **Voice, noise reduced** (the default: it evens out the level, and suits a car), Dictation, Unprocessed.
 - **File name**: a pattern with `{stamp}` (2026_12_10-143105), `{date}`, `{time}`, `{n}` (number in the session), `{session}` (its name); a preview shows the result.
-- **Session note type**, the length of a constant session's files, and the vibration.
+- **Session note type** (N by default), the length of a constant session's files, and the vibration.
 
 ### Which to choose
 

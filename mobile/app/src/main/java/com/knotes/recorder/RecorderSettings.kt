@@ -22,8 +22,8 @@ data class RecorderSettings(
     val quality: RecQuality = RecQuality.STANDARD,
     val source: RecSource = RecSource.VOICE_COMMUNICATION,
     val nameTemplate: String = RecorderFormats.DEFAULT_TEMPLATE,
-    /** The session note's type code; blank = the app's default type. */
-    val noteType: String = "",
+    /** The session note's type code (N, a plain note, unless changed); blank = the app's default type. */
+    val noteType: String = "N",
     /** The session note's category code; blank = the app's default category. */
     val noteCategory: String = "",
     /** A constant session is cut into files this long, so one bad file never loses everything; 0 = one file. */
@@ -47,7 +47,7 @@ data class RecorderSettings(
                 quality = enumOr(p.getString("quality", null), d.quality),
                 source = enumOr(p.getString("source", null), d.source),
                 nameTemplate = p.getString("name_template", null) ?: d.nameTemplate,
-                noteType = p.getString("note_type", "") ?: "",
+                noteType = p.getString("note_type", null) ?: d.noteType,
                 noteCategory = p.getString("note_category", "") ?: "",
                 chunkMinutes = p.getInt("chunk_minutes", d.chunkMinutes).coerceIn(0, MAX_CHUNK),
                 vibrate = p.getBoolean("vibrate", d.vibrate),

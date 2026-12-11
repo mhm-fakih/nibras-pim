@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Phone — screenshots** (rail, screenshot icon next to the microphone; Android 11+): screenshot
+  sessions like the voice recorder's (WhatsApp, web, reading): every shot goes into one local note (J by
+  default), the images in its companion folder. A floating button (square or round, 36–72 dp) hides
+  itself for the shot; the accessibility button hides/shows it (or shoots); a Quick Settings tile and
+  the session notification shoot too. Each shot opens in the image annotator, whose label becomes a
+  file-name suffix that the note's link follows; Back returns to the app. PNG/JPEG/WebP, the
+  recorder's file-name tokens. Uses an accessibility service that only takes screenshots.
+- **Phone — voice recorder:** session notes are N by default.
 - **Phone — notification log** (rail, bell icon in "On this phone"): with notification access granted, it
   logs every notification's app, channel, time, title and how it was closed (never the text), kept
   locally 7/30/90 days; ranks apps and channels, shows the share swiped away unopened, and suggests

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shots_title">Screenshots</string>
+    <string name="shots_channel">Screenshot session</string>
+    <string name="shots_note_title">Screenshots</string>
+    <string name="shots_note_ended">Ended %1$s — %2$s.</string>
+    <string name="shots_notif_title">Screenshot session: %1$s</string>
+    <string name="shots_take">Screenshot</string>
+    <string name="shots_end_session">End session</string>
+    <string name="shots_start_session">Start a session</string>
+    <string name="shots_session_name">Session name (optional)</string>
+    <string name="shots_label_whatsapp">WhatsApp</string>
+    <string name="shots_label_web">Web</string>
+    <string name="shots_label_reading">Reading</string>
+    <string name="shots_session_line">%1$s — since %2$s</string>
+    <string name="shots_no_session_help">Take screenshots with the floating button, the accessibility button, the Quick Settings tile or the session notification. With no session open, the first screenshot opens one.</string>
+    <string name="shots_button_hidden">The floating button is hidden: press the accessibility button to bring it back.</string>
+    <string name="shots_last">Last screenshot</string>
+    <string name="shots_needs_android11">Screenshots need Android 11 or later.</string>
+    <string name="shots_access_off">The screenshot service is off: switch on “Nibras screenshots” in Android’s accessibility settings.</string>
+    <string name="shots_access_grant">Open accessibility settings</string>
+    <string name="shots_access_help">It is used only to take the screenshots you ask for and to draw the floating button; it reads nothing on the screen.</string>
+    <string name="shots_settings">Screenshot settings</string>
+    <string name="shots_button">Floating button</string>
+    <string name="shots_shape_square">Square</string>
+    <string name="shots_shape_round">Round</string>
+    <string name="shots_size_dp">%1$d dp</string>
+    <string name="shots_button_always">Show it with no session open</string>
+    <string name="shots_button_help">Tap: screenshot (the button hides itself for it). Drag: move it. Long press: open this page.</string>
+    <string name="shots_a11y_button">Accessibility button (the person icon in the navigation bar)</string>
+    <string name="shots_a11y_toggle">Hide / show the floating button</string>
+    <string name="shots_a11y_shoot">Take a screenshot</string>
+    <string name="shots_open_annotator">Open each screenshot in the annotator</string>
+    <string name="shots_open_annotator_help">Mark it, crop it, or give it a label (added to its file name, and the note follows). Back returns to the app you were in.</string>
+    <string name="shots_format">Format</string>
+    <string name="shots_format_help" formatted="false">PNG keeps text sharp (about 1 MB a shot). JPEG or WebP at 90 % is a third of that and looks the same on photos; WebP is smallest.</string>
+    <string name="shots_name_format">File name</string>
+    <string name="shots_name_preview">Example: %1$s</string>
+    <string name="shots_name_help">{stamp} 2026_12_11-074103 · {date} · {time} · {n} number in the session · {session} its name</string>
+    <string name="shots_note_type">Session note type</string>
+    <string name="shots_vibrate">Vibrate when a screenshot is taken</string>
+    <string name="shots_toast_saved">Screenshot saved</string>
+    <string name="shots_toast_not_saved">The screenshot could not be saved</string>
+    <string name="shots_toast_failed">The screenshot failed</string>
+    <string name="shots_toast_too_soon">Too soon after the last one: try again</string>
+    <string name="shots_a11y_description">Takes the screenshots you ask for — with the floating button, the accessibility button or the Quick Settings tile — into a note of the session. It reads nothing on the screen and sends nothing anywhere.</string>
+    <string name="shots_tile">Screenshot</string>
+    <plurals name="shots_n">
+        <item quantity="one">%d screenshot</item>
+        <item quantity="other">%d screenshots</item>
+    </plurals>
+    <string name="shots_a11y_label">Nibras screenshots</string>
+</resources>

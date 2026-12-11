@@ -25,7 +25,7 @@ La notification porte les mêmes boutons, aussi sur l'écran verrouillé, et une
 - **Qualité** : quatre niveaux pensés pour la voix, avec le débit et la taille par heure.
 - **Micro** : Standard, **Voix, bruit réduit** (par défaut : il égalise le niveau, et convient en voiture), Dictée, Brut.
 - **Nom du fichier** : un modèle avec `{stamp}`, `{date}`, `{time}`, `{n}` (numéro dans la session), `{session}` (son nom), avec un aperçu.
-- **Type de la note de session**, la longueur des fichiers d'une session continue, et la vibration.
+- **Type de la note de session** (N par défaut), la longueur des fichiers d'une session continue, et la vibration.
 
 ### Que choisir
 
