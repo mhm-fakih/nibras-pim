@@ -172,3 +172,17 @@ Under the text field, a one-line strip lists every hashtag in the folder with it
 
 The board updates by itself when files change on disk — for example when a sync tool brings in
 notes from another machine. **Ctrl+R** (or the refresh button) re-reads the folder on demand.
+
+## Reviewing the backlog
+
+The **review** button on the toolbar (a clock on a page) works through the *unreviewed backlog* the
+[Window Dashboard](https://github.com/mhm-fakih/nibras-pim/tree/main/window-tracker) counts: every
+file in `~/new/knotes` — notes and the files in their folders — not changed since it arrived,
+oldest first. A small window names the file and its age:
+
+- **Open** shows it: a note on the board in the editor pane, any other file in its default app.
+- **Reviewed — next** marks it reviewed — its modification time becomes now, nothing in it
+  changes — so it leaves the dashboard's count, and shows the next one.
+- **Skip** moves on and leaves it in the backlog.
+
+The **dashboard** button next to it opens the Window Dashboard in a terminal.

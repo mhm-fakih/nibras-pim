@@ -40,6 +40,14 @@ named — whichever folder it happened to be showing.
 Non-images are ignored. **Newest file first**, because a screenshot is usually
 reviewed seconds after it is taken.
 
+**Default image viewer.** On start it makes itself the default app for every
+image type it opens — PNG, JPEG, WebP, GIF, BMP — so a double-click in Nemo or
+an image opened from Nibras Note lands here. Each type is claimed once and
+remembered in `~/.local/share/scr-annotator/registered-types`; hand a type back
+to another viewer and it stays there. `./scr_annotator.py --register` claims
+them now and exits. Needs the launcher installed:
+`cp scr-annotator.desktop ~/.local/share/applications/`.
+
 ### From the Print key
 
 `shell/screenshot.sh` in the nibras-pkm repo is bound to Print in Cinnamon. It

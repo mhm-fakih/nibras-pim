@@ -72,7 +72,7 @@ Hiding a page only removes it from the sidebar.
   past the next reminder.
 
 With notifications on, the app checks every few minutes for **overdue** or **due-within-a-week**
-tasks and plans (overdue tasks only when **bookmarked**), and nudges you when no [timer](tasks-kanban-sprints.md#time-tracking) is running —
+tasks and plans (overdue tasks: **bookmarked**, active status, past due), and nudges you when no [timer](tasks-kanban-sprints.md#time-tracking) is running —
 every N minutes (**No-timer reminder every (minutes)**, default 5). Either a plan for the hour or a
 journal entry over the past hour keeps it quiet. The desktop nudge script uses the same setting and rule, except that a
 running timer alone does not silence it.

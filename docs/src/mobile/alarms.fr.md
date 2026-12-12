@@ -99,7 +99,7 @@ La notification de rappel affiche le plan et son heure de début (**dans 5 min �
 - **Ignorer** efface ce rappel. Les rappels suivants pour le même événement arrivent quand même.
 - **Arrêter les rappels** annule les rappels restants pour cette occurrence, pour le cas où vous y êtes déjà. Les rappels de la semaine suivante d'un plan récurrent ne sont pas concernés.
 
-Si des tâches du serveur ont dépassé leur échéance, Nibras Mobile publie aussi une notification unique **N tâches en retard**.
+Si des tâches du serveur marquées d'un signet et au statut actif (ou sans statut) ont dépassé leur échéance, Nibras Mobile publie aussi une notification unique **N tâches en retard** — la même définition que le rapport Overdue du web.
 
 ## Le carillon { #the-chime }
 

@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- **Media download:** a download YouTube refuses with "HTTP Error 403" is tried once more with fresh
+  links before it counts as failed (seen once on 2026-12-12; the same video went through on retry).
+- **Nibras Image Annotator:** registers itself as the default app for every image type it opens
+  (PNG, JPEG, WebP, GIF, BMP — each once, so a type handed back to Pix stays there), so images opened
+  from Nibras Note's cards and review window, and from Nemo, land in it.
+- **Window Dashboard:** fits the terminal it runs in (up to the designed 212 columns, re-read on every
+  redraw) instead of forcing 212 — a narrower terminal wrapped every line and garbled the boxes;
+  a frame taller than the terminal is cut at the bottom. Nibras Note's dashboard button opens it
+  in the default Terminal (gnome-terminal), maximized, instead of tilix.
+- **Nibras Note (desktop):** Maximize works again on a 1440-pixel monitor, and un-maximize too: the
+  window's minimum width drops from 1505 to about 1250 px — the add form's tag chips wrap, a card's
+  dates and counts shorten with "…" (full text in the tooltip), and the kanban, week and columns
+  boards scroll sideways rather than holding the window wide (columns re-flow after the resize).
+- **Nibras Note (desktop):** a **review** button works through the Window Dashboard's unreviewed
+  backlog, oldest first (Open · Reviewed — next · Skip; "reviewed" sets the file's modification time,
+  nothing else), and a **dashboard** button opens the Window Dashboard in a terminal (or brings it
+  forward).
+- **Window Dashboard:** titled "Window Dashboard v<version>" from `window-tracker/VERSION`.
+- **Window dashboard:** Active tasks lists every bookmarked, active task from the server (all of them,
+  soonest due first), falling back to the local p4 notes when offline; redraws every 5 s instead of 4×/s.
+- **Overdue tasks — one definition everywhere:** bookmarked, an active status (none, or one marked
+  active) and past due. Used by the Overdue report and list checkbox, the dashboard count, the desktop
+  notification, the work board's red date (other passed dates read "past due") and the phone's
+  notification (the task export now carries `activeStatus`).
+- **Web — work inbox:** moving with ↑/↓ or j/k keeps the selected capture in the middle of the list.
+- **Web — shortcuts in any keyboard layout:** with the Arabic layout, ح does what p does (the key's
+  position counts); typing in fields is unchanged.
+- **Web — quick add everywhere:** pages without a detail pane show the Quick note (Note | Board) bar in
+  the bottom-right corner.
 - **Phone — server:** a **Second address** in Settings (e.g. Tailscale) for the same server and account.
   The first address is tried first (2.5 s to connect); when it cannot be reached the same request goes
   to the second, used for three minutes before the first is tried again. Only failed connections

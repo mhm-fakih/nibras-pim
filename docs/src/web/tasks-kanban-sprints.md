@@ -14,7 +14,7 @@ Besides the common fields, a task has:
 | **Goal** | The bookmarked goal it serves. |
 | **% complete** | Progress. |
 | **Planned duration (min)** | Your estimate in minutes; sprints add these up. |
-| **Start**, **End** | Dates. A task past its end date shows in the **Overdue** report. |
+| **Start**, **End** | Dates. A task is **overdue** — bookmarked, with an active status (none, or one marked active such as Needs Action, In progress, Pending) and past its end date. That one definition is used by the **Overdue** report and list checkbox, the dashboard count, the desktop notification, the work board's red date and the phone's notification. |
 | **Urgent** | A flag separate from priority. |
 | **Order #** | Position among a goal's tasks. |
 | **Repeats** | See [Repeating tasks](records.md#repeating-tasks-and-plans). |
@@ -97,14 +97,14 @@ per **department**. It is also the app's home page: opening the app's address la
 - **My work** (the default) answers "what is expected of me now". Columns by status: **Inbox**,
   **Next**, **Doing** (a limit of 3, flagged when over), **Waiting**, **Done this week**; a row per
   goal that is starred or has a card, then **No goal**.
-    - A task shows when it is open and starred, urgent, due within 14 days or overdue by at most 14,
+    - A task shows when it is open and starred, urgent, due within 14 days or past due by at most 14,
       recently in progress or waiting, the next task of a starred goal, or new (14 days, or just
       made from a capture). Everything else stays off the board.
     - **Today**, across the top: what is due or overdue, urgent, or in progress.
     - The chips above warn about Doing over its limit, starred goals with no next task, stale cards
       (unchanged for 14 days) and tasks without a goal. **To review** opens the tasks that claim to
-      be in progress or waiting but haven't been touched for months, and those overdue by more than
-      14 days. Send each to Next, Doing or Done, or **Defer** it.
+      be in progress or waiting but haven't been touched for months, and those past due by more than
+      14 days. A card's date is red only when the task is overdue (bookmarked, active status, past due). Send each to Next, Doing or Done, or **Defer** it.
     - **Drag** a task to another column to change its status, to another row to change its goal.
       Drag a capture onto a goal's Inbox cell to file it under that goal, or into a column to make
       it a task there.

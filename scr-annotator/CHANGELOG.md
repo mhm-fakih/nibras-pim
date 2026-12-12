@@ -4,6 +4,9 @@ Newest first. Entries below the top one correspond to commits.
 
 ## Unreleased
 
+- **Default image viewer.** Registers itself (on start, each type once) as the
+  default app for PNG, JPEG, WebP, GIF and BMP; `--register` does it on demand.
+  A type handed back to another viewer is left alone.
 - **Move key.** `Alt+M` moves the current image to a folder chosen from the new
   **Move →** header button and shows the next one, for pulling a subset out of
   a large folder one key per keeper. Saves the label and pending marks first.

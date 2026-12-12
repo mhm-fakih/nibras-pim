@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -137,6 +137,8 @@ export function InboxPage() {
     return out;
   }, [everything.data]);
   const [sel, setSel] = useState(0);
+  /** Set by an arrow / j / k move, so the effect below scrolls only for those. */
+  const keyMove = useRef(false);
   const [dlg, setDlg] = useState<Dlg>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const current = items[Math.min(sel, Math.max(0, items.length - 1))];
@@ -164,8 +166,8 @@ export function InboxPage() {
     const onKey = (e: KeyboardEvent) => {
       if (dlg || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('.MuiDialog-root')) return;
-      if (e.key === 'ArrowDown' || e.key === 'j') { setSel((i) => Math.min(i + 1, items.length - 1)); e.preventDefault(); return; }
-      if (e.key === 'ArrowUp' || e.key === 'k') { setSel((i) => Math.max(i - 1, 0)); e.preventDefault(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'j') { keyMove.current = true; setSel((i) => Math.min(i + 1, items.length - 1)); e.preventDefault(); return; }
+      if (e.key === 'ArrowUp' || e.key === 'k') { keyMove.current = true; setSel((i) => Math.max(i - 1, 0)); e.preventDefault(); return; }
       if (!current) return;
       const n = Number(e.key);
       if (n >= 1 && n <= 6 && current.suggestions[n - 1]) { e.preventDefault(); accept(current, current.suggestions[n - 1]); return; }
@@ -189,6 +191,14 @@ export function InboxPage() {
   useEffect(() => {
     if (sel > items.length - 1) setSel(Math.max(0, items.length - 1));
   }, [items.length, sel]);
+
+  // A card chosen with the keys is brought to the middle of the list, so it never moves out of
+  // view; one clicked with the mouse is already where the user is looking, so it stays put.
+  useEffect(() => {
+    if (!keyMove.current) return;
+    keyMove.current = false;
+    document.querySelector(`[data-capture-index="${sel}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [sel]);
 
   return (
     <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
@@ -228,8 +238,8 @@ export function InboxPage() {
           )}
           <Stack spacing={1.25} sx={{ maxWidth: 900 }}>
             {items.map((c, i) => (
+              <Box key={c.id} data-capture-index={i}>
               <CaptureCard
-                key={c.id}
                 c={c}
                 active={i === sel}
                 onSelect={() => setSel(i)}
@@ -237,6 +247,7 @@ export function InboxPage() {
                 onOpen={(kind) => { setSel(i); setDlg({ kind, c } as Dlg); }}
                 onState={(s, label) => run(setCaptureState(c.id, s), label)}
               />
+              </Box>
             ))}
           </Stack>
           {items.length > 0 && (

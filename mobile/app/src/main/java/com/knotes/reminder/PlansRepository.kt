@@ -48,12 +48,14 @@ object PlansRepository {
 
         PlansStore.save(context, items)
 
-        // Tasks with a due date, not yet completed. Split into "still ahead" (gets the same
+        // Tasks with a due date, not yet completed, with an active status (or none) — the export
+        // holds only bookmarked ones, so "already overdue" below is the server's TaskOverdue
+        // definition: bookmarked, active, past due. Split into "still ahead" (gets the same
         // before-it's-due alarms as Plans/Journal) and "already overdue" (an alarm can't fire in
         // the past, so those get an immediate consolidated notification instead — see
         // TaskOverdueNotifier).
         val taskItems = runCatching { api.fetchType(base, "T", user) }.getOrNull()
-            ?.filter { it.endDate.isNotBlank() && it.completedOn.isBlank() }
+            ?.filter { it.endDate.isNotBlank() && it.completedOn.isBlank() && it.activeStatus }
             ?.mapNotNull { it.toTaskDueItem() }
             ?: TasksReminderStore.read(context)
         val (overdueTasks, upcomingTasks) = taskItems.partition { it.startMillis <= now }

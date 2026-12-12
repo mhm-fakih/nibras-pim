@@ -99,6 +99,8 @@ data class NibrasRecord(
      * it would rewrite the master and so change every occurrence. Materialise it first.
      */
     val virtual: Boolean = false,
+    /** Tasks: no status or an active one (the server's TaskOverdue). True when an older server omits it. */
+    val activeStatus: Boolean = true,
 ) {
     /** Stable key for local read/bookmark tracking. */
     val key: String get() = "$type:$id"

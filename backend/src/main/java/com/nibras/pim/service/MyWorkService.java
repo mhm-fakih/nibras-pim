@@ -157,7 +157,8 @@ public class MyWorkService {
             List<String> why = new ArrayList<>();
             if (starred) why.add("starred");
             if (urgent) why.add("urgent");
-            if (dueSoon) why.add(end.isBefore(now) ? "overdue" : "due soon");
+            // "Overdue" only in TaskOverdue's sense (bookmarked, active status); other passed dates are "past due".
+            if (dueSoon) why.add(TaskOverdue.is(t, now) ? "overdue" : end.isBefore(now) ? "past due" : "due soon");
             if (nextIds.contains(t.getId())) why.add("next for its goal");
             if (fromCapture.contains(t.getId())) why.add("from the inbox");
             else if (isNew) why.add("new");
@@ -181,7 +182,7 @@ public class MyWorkService {
                 review.add(card(t, col, List.of("waiting, untouched " + WAITING_QUIET_DAYS + "+ days"), now, endOfToday, staleBefore, fromCapture));
             } else if (longLate) {
                 longOverdue++;
-                review.add(card(t, col, List.of("overdue " + DUE_WINDOW_DAYS + "+ days"), now, endOfToday, staleBefore, fromCapture));
+                review.add(card(t, col, List.of("past due " + DUE_WINDOW_DAYS + "+ days"), now, endOfToday, staleBefore, fromCapture));
             }
         }
 
@@ -330,7 +331,7 @@ public class MyWorkService {
                 CaptureService.code(t.getStatus()), t.getStatus() == null ? null : t.getStatus().getName(),
                 t.getPriority(), Boolean.TRUE.equals(t.getUrgent()), Boolean.TRUE.equals(t.getBookmarked()),
                 end, touched, open && touched != null && touched.isBefore(staleBefore),
-                open && end != null && end.isBefore(now),
+                open && TaskOverdue.is(t, now),
                 open && end != null && !end.isBefore(endOfToday.minusDays(1)) && end.isBefore(endOfToday),
                 fromCapture.contains(t.getId()), why);
     }

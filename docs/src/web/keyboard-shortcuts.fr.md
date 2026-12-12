@@ -7,6 +7,9 @@ ainsi qu'un aide-mémoire Markdown.
 Les raccourcis ne se déclenchent jamais pendant que vous tapez dans un champ — appuyez d'abord sur **Esc** pour en
 sortir. Ils ignorent aussi les combinaisons avec **Ctrl**, **Alt** ou **⌘**.
 
+Ils fonctionnent avec toute disposition de clavier : avec la disposition arabe, la touche qui tape **ح**
+fait ce que fait **p**, **ت** ce que fait **f**, etc. — c'est la position de la touche qui compte, pas la lettre tapée.
+
 ## Généraux { #global }
 
 | Touches | Action |

@@ -411,7 +411,20 @@ for URL in "${URLS[@]}"; do
 
     : > "$WORK/path.txt"
     [ "$AUDIO_ONLY" = 1 ] && info "downloading audio ..." || info "downloading full media ..."
-    if ! yt-dlp "${DL[@]}" "$VURL" </dev/null; then
+    # One more go on "HTTP Error 403": YouTube refuses a set of stream links
+    # now and then (seen 2026-12-12), and a fresh run fetches new ones — the
+    # same video downloaded fine minutes later. Any other error fails as before.
+    ok=0
+    for attempt in 1 2; do
+      if yt-dlp "${DL[@]}" "$VURL" </dev/null 2> >(tee "$WORK/dl.err" >&2); then
+        ok=1; break
+      fi
+      wait   # let tee finish writing dl.err
+      [ "$attempt" = 1 ] && grep -q "HTTP Error 403" "$WORK/dl.err" || break
+      warn "YouTube refused the download (403) - trying once more with fresh links ..."
+      sleep 5
+    done
+    if [ "$ok" = 0 ]; then
       warn "download failed: $TITLE"; failed "$VURL"; continue
     fi
     VIDEO="$(tail -n1 "$WORK/path.txt")"

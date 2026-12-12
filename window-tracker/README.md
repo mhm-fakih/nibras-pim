@@ -154,6 +154,8 @@ At the top of `window_tracker.py`:
 ```bash
 python3 dashboard.py            # static
 python3 dashboard.py --live     # redraws in place; alternate screen, Ctrl+C restores
+                                # (or the dashboard button in Nibras Note's toolbar)
+                                # fits the terminal's width, up to 212 columns
 python3 dashboard.py --svg out.svg
 ```
 
@@ -169,9 +171,22 @@ The unit the left column reports is the **block**, not the session. A session
 ends every time you change window; a block only ends at a break or a gap over
 `BLOCK_GAP_SEC`. "Longest today" on sessions would report seconds.
 
-### TOP NOTES
+### Active tasks
 
-The foot of the right column lists priority-`p4` notes from `KNOTES_DIR`
+The foot of the right column lists **every bookmarked task with an active status** (no status, or
+one marked active) from the Nibras server — `GET /api/tasks?bookmarked=true&activeStatus=true` —
+soonest due first, tasks with no due date last, all of them in two columns; today's due date is
+yellow. It signs in with the timer probe's settings (`NIBRAS_URL`, `NIBRAS_USER`, `NIBRAS_PASS` in
+`~/.config/nibras/timer-probe.conf`, or the environment), caches the token in
+`~/.cache/nibras-dashboard.token`, and refreshes every `TASKS_EVERY_S` (60 s) in a background thread.
+The whole dashboard redraws every `REDRAW_S` (5 s).
+
+When the server cannot be reached or signed in to, the panel falls back to TOP NOTES (marked
+"server offline"):
+
+### TOP NOTES (offline fallback)
+
+The fallback lists priority-`p4` notes from `KNOTES_DIR`
 (`~/new/knotes`), titled by each note's own first line, in two columns because
 a note title is nowhere near 98 characters wide.
 

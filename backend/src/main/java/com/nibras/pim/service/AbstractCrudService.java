@@ -988,7 +988,11 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
                 }
             }
             if (isTrue(f.overdue()) && has(root, "endDate")) {
-                ps.add(cb.lessThan(root.<LocalDateTime>get("endDate"), now));
+                // Tasks: the shared definition (past due, active status, bookmarked — TaskOverdue).
+                // Other modules (planners…): past due.
+                ps.add(root.getJavaType() == com.nibras.pim.domain.Task.class
+                        ? TaskOverdue.predicate(root, cb, now)
+                        : cb.lessThan(root.<LocalDateTime>get("endDate"), now));
             }
             if (isTrue(f.dueSoon()) && has(root, "endDate")) {
                 ps.add(cb.between(root.<LocalDateTime>get("endDate"), now, now.plusDays(7)));

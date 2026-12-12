@@ -7,6 +7,9 @@ cheatsheet.
 Shortcuts never fire while you are typing in a box — press **Esc** to leave the box first. They also
 ignore key combinations with **Ctrl**, **Alt** or **⌘**.
 
+They work with any keyboard layout: with the Arabic layout on, the key that types **ح** does what
+**p** does, **ت** what **f** does, and so on — the key's position counts, not the letter it types.
+
 ## Global
 
 | Keys | Action |

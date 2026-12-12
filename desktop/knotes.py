@@ -39,6 +39,7 @@ import notes as _notes  # noqa: E402
 from backend import fetch_taxonomy, import_note  # noqa: E402
 from filters import FilterState, Taxonomy, default_filter, BY_CREATED, NS_INCLUDE, NS_ONLY, TX_INCLUDE, TX_ONLY  # noqa: E402
 import tagbank  # noqa: E402
+import review_queue  # noqa: E402
 
 _notes.USAGE_APP = "desktop"   # notes added here count as the desktop app's usage
 from sidebar import FilterSidebar, set_rtl  # noqa: E402
@@ -420,6 +421,7 @@ def _rgba_hex(colour: Gdk.RGBA) -> str:
 
 # Narrowest the side editor pane may be dragged (px) — below this a wrapped note is unreadable.
 EDITOR_PANE_MIN = 240
+CHIPS_PER_LINE = 7   # the fewest tag chips a chip row keeps on one line before wrapping
 # Quick-capture strip under the pane: a floor low enough that it can be dragged down to a couple of
 # rows, and the same settle delay the editor width uses (see _relax_editor_width for the why).
 QUICK_PANELS_MIN_H = 84
@@ -839,6 +841,19 @@ class KnotesWindow(Gtk.ApplicationWindow):
         self.search_button.set_tooltip_text("Search notes (Ctrl+F)")
         self.search_button.connect("toggled", lambda b: self._set_search(b.get_active()))
         self.toolbar.pack_start(self.search_button, False, False, 0)
+
+        # The Window Dashboard's "unreviewed backlog", one file at a time, oldest first.
+        review_button = Gtk.Button()
+        review_button.add(Gtk.Image.new_from_icon_name("document-open-recent-symbolic", Gtk.IconSize.BUTTON))
+        review_button.set_tooltip_text("Review the oldest unreviewed file (the Window Dashboard's backlog)")
+        review_button.connect("clicked", lambda b: self._review_backlog())
+        self.toolbar.pack_start(review_button, False, False, 0)
+
+        dashboard_button = Gtk.Button()
+        dashboard_button.add(Gtk.Image.new_from_icon_name("utilities-system-monitor-symbolic", Gtk.IconSize.BUTTON))
+        dashboard_button.set_tooltip_text("Open the Window Dashboard (in a terminal)")
+        dashboard_button.connect("clicked", lambda b: self._launch_dashboard())
+        self.toolbar.pack_start(dashboard_button, False, False, 0)
 
         settings_button = Gtk.Button()
         settings_button.add(Gtk.Image.new_from_icon_name("emblem-system-symbolic", Gtk.IconSize.BUTTON))
@@ -2057,13 +2072,19 @@ class KnotesWindow(Gtk.ApplicationWindow):
         bar.get_style_context().add_class("inputbar")
         bar.set_border_width(8)
 
-        # Tag chip rows: a left-packed horizontal row of compact chips. The chips are few and the
-        # window is wide, so they always fit on one line — no need for a (collapse-prone) FlowBox,
-        # and each chip keeps its small natural width instead of stretching across the screen.
-        def _chip_row() -> Gtk.Box:
-            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            box.set_halign(Gtk.Align.START)
-            return box
+        # Tag chip rows: compact chips that wrap onto a second line when the board is narrow. A plain
+        # horizontal box never wraps, so 13 type chips held the whole window at a minimum wider than
+        # one 1440-pixel monitor — and the window manager then disables Maximize. The FlowBox keeps
+        # at least CHIPS_PER_LINE on a line (the collapse to one chip per line FlowBoxes are prone
+        # to), never stretches a chip (homogeneous off, halign START) and adds no focus stops.
+        def _chip_row() -> Gtk.FlowBox:
+            flow = Gtk.FlowBox(homogeneous=False, selection_mode=Gtk.SelectionMode.NONE,
+                               column_spacing=12, row_spacing=6,
+                               min_children_per_line=CHIPS_PER_LINE, max_children_per_line=40)
+            flow.set_halign(Gtk.Align.START)
+            flow.set_valign(Gtk.Align.START)
+            flow.set_can_focus(False)
+            return flow
 
         self.type_flow = _chip_row()
         self.category_flow = _chip_row()
@@ -2071,7 +2092,7 @@ class KnotesWindow(Gtk.ApplicationWindow):
 
         # Each chip group (Type / Prio / Cat) is a row: a fixed-width caption then its chips. The rows
         # are stacked vertically so the window can stay narrow (focused reading vs. one long line).
-        def _group(caption: str, flow: Gtk.Box) -> Gtk.Box:
+        def _group(caption: str, flow: Gtk.FlowBox) -> Gtk.Box:
             group = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             cap = Gtk.Label(label=caption, xalign=0)
             cap.set_width_chars(5)          # align the chips of all three rows to the same left edge
@@ -2264,14 +2285,16 @@ class KnotesWindow(Gtk.ApplicationWindow):
         self.reload_notes()  # card tag colours reflect the refreshed codes
         return False
 
-    def _add_chip(self, flow: Gtk.Box, label: str, tooltip: str, on_toggled) -> Gtk.ToggleButton:
+    def _add_chip(self, flow: Gtk.FlowBox, label: str, tooltip: str, on_toggled) -> Gtk.ToggleButton:
         button = Gtk.ToggleButton()
         caption = Gtk.Label(label=label, justify=Gtk.Justification.CENTER)
         button.add(caption)
         button.set_tooltip_text(tooltip)
         button.get_style_context().add_class("chip")
         button.connect("toggled", on_toggled)
-        flow.pack_start(button, False, False, 0)
+        flow.add(button)
+        child = button.get_parent()          # the FlowBoxChild wrapping it: not a Tab stop of its own
+        child.set_can_focus(False)
         flow.show_all()
         return button
 
@@ -2432,8 +2455,10 @@ class KnotesWindow(Gtk.ApplicationWindow):
 
     def _render_kanban(self, notes: list[Note]) -> None:
         # Vertical scrolling off (the rows are equal-height and fit the viewport; each column scrolls
-        # its own cards); horizontal off too so the columns stretch to fill the width.
-        self.board_scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
+        # its own cards). Horizontal only when needed: the columns still stretch to fill the width,
+        # but a NEVER here made the window's minimum width the sum of every column's, which on a
+        # 1440-pixel monitor stopped the window manager offering Maximize at all.
+        self.board_scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
 
         # One column per category that HAS notes, in definition order — empty categories are
         # hidden so the board only spends width on panels with content. A trailing "—" column
@@ -2492,7 +2517,7 @@ class KnotesWindow(Gtk.ApplicationWindow):
         """An Outlook-style week: seven day columns of WEEK_SLOT_MINUTES slots, with every journal /
         planner note in the slot its file-name timestamp falls in — however the note was created.
         Clicking an empty slot opens _new_calendar_entry dated at that slot."""
-        self.board_scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
+        self.board_scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)  # see _render_kanban
         self.board.set_homogeneous(False)
         fmt = self.settings.timestamp_format
         start = self._week_start
@@ -2951,7 +2976,11 @@ class KnotesWindow(Gtk.ApplicationWindow):
         count follows from that width, which is why widening the window adds a column instead of
         fattening the cards.
         """
-        self.board_scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        # Horizontal AUTOMATIC, not NEVER: with NEVER the grid's width became the window's minimum,
+        # so the window could only ever grow — maximizing locked it there (no un-maximize), and a
+        # few columns were already wider than one monitor (no Maximize). Now it shrinks first and
+        # _on_board_allocate re-flows the cards into fewer columns.
+        self.board_scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         self.board.set_homogeneous(False)
         ncols = self._column_count()
         grid = Gtk.Grid(column_spacing=COLUMN_GAP, row_spacing=COLUMN_GAP, column_homogeneous=True)
@@ -3539,6 +3568,12 @@ class KnotesWindow(Gtk.ApplicationWindow):
             # in the middle of them would be read as another control.
             stamp = Gtk.Label(xalign=1)
             stamp.set_markup(dates)
+            # Shortened with "…" on a narrow card instead of holding the whole row — and so the
+            # window — at its full width: a minimum wider than one 1440-pixel monitor makes the
+            # window manager disable Maximize. The full dates stay in the tooltip.
+            stamp.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            stamp.set_width_chars(10)
+            stamp.set_tooltip_markup(dates)
             stamp.get_style_context().add_class("card-counts")
             row.pack_end(stamp, False, False, 0)
 
@@ -3554,6 +3589,11 @@ class KnotesWindow(Gtk.ApplicationWindow):
                     dot.get_style_context().add_class("card-counts")
                     box.pack_start(dot, False, False, 0)
                 label = Gtk.Label(label=text, xalign=0)
+                # "…" on a narrow card rather than holding the row (and the window) wide — see the
+                # date stamp below. The tooltip keeps the full figure.
+                label.set_ellipsize(Pango.EllipsizeMode.END)
+                label.set_width_chars(3)
+                label.set_tooltip_text(text)
                 ctx = label.get_style_context()
                 ctx.add_class("card-counts")
                 ctx.add_class("card-counts-strong")
@@ -4970,6 +5010,142 @@ class KnotesWindow(Gtk.ApplicationWindow):
             height = alloc.height + margin.top + margin.bottom
             if entry.get_size_request()[1] != height:
                 entry.set_size_request(-1, height)
+
+    DASHBOARD_TITLE = "Window Dashboard"
+
+    def _launch_dashboard(self) -> None:
+        """The Window Dashboard (window-tracker/dashboard.py --live) in a terminal of its own, wide
+        enough for its two columns — or, when that window is already open, that window brought
+        to the front instead of a second copy."""
+        try:
+            found = subprocess.run(["xdotool", "search", "--name", self.DASHBOARD_TITLE],
+                                   capture_output=True, text=True, timeout=3).stdout.split()
+            if found:
+                subprocess.run(["xdotool", "windowactivate", found[0]], timeout=3)
+                return
+        except (OSError, subprocess.SubprocessError):
+            pass  # no xdotool: just open one
+        script = os.path.join(review_queue.REPO_DIR, "window-tracker", "dashboard.py")
+        cmd = f"python3 '{script}' --live"
+        # The desktop's default Terminal (gnome-terminal), maximized: the dashboard is 212 columns,
+        # about one monitor's width. Not tilix — the dashboard draws badly there. Its --title is
+        # ignored by gnome-terminal, so the title comes from an escape sequence (what the window
+        # search above finds).
+        titled = f"printf '\\033]0;{self.DASHBOARD_TITLE}\\007'; exec {cmd}"
+        attempts = [
+            ["gnome-terminal", "--maximize", "--", "bash", "-c", titled],
+            ["x-terminal-emulator", "-e", f"bash -c \"{titled}\""],
+        ]
+        for argv in attempts:
+            try:
+                subprocess.Popen(argv)
+                return
+            except OSError:
+                continue
+        err = Gtk.MessageDialog(
+            transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR,
+            buttons=Gtk.ButtonsType.OK, text="Couldn't open a terminal for the Window Dashboard")
+        err.format_secondary_text(f"Run it yourself: {cmd}")
+        err.run()
+        err.destroy()
+
+    def _review_backlog(self) -> None:
+        """Work through the unreviewed backlog (file-watch's untouched files), oldest first.
+
+        A small window names the file and how long ago it arrived. **Open** shows it — a note on the
+        board in the editor pane, anything else (a PDF in a note's folder…) in its default app.
+        **Reviewed — next** marks it reviewed (its modification time becomes now; nothing in it
+        changes), so it leaves the dashboard's count, and moves on; **Skip** moves on without.
+        """
+        if getattr(self, "_review_dialog", None) is not None:
+            self._review_dialog.present()
+            return
+        try:
+            items = review_queue.queue()
+        except Exception as exc:  # file-watch missing or unreadable: say so, don't crash the app
+            err = Gtk.MessageDialog(
+                transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR,
+                buttons=Gtk.ButtonsType.OK, text="Couldn't read the unreviewed backlog")
+            err.format_secondary_text(str(exc))
+            err.run()
+            err.destroy()
+            return
+        state = {"i": 0}
+        root = os.path.expanduser("~/new/knotes")
+
+        dlg = Gtk.Dialog(title="Review the backlog", transient_for=self, modal=False)
+        dlg.set_default_size(600, -1)
+        box = dlg.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(14)
+        count = Gtk.Label(xalign=0)
+        name = Gtk.Label(xalign=0, selectable=True)
+        name.set_line_wrap(True)
+        name.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        age = Gtk.Label(xalign=0)
+        for w in (count, name, age):
+            box.pack_start(w, False, False, 0)
+        b_open = dlg.add_button("Open", 1)
+        b_done = dlg.add_button("Reviewed — next", 2)
+        b_skip = dlg.add_button("Skip", 3)
+        dlg.add_button("Close", Gtk.ResponseType.CLOSE)
+
+        def current():
+            return items[state["i"]] if state["i"] < len(items) else None
+
+        def show():
+            u = current()
+            for b in (b_open, b_done, b_skip):
+                b.set_sensitive(u is not None)
+            if u is None:
+                count.set_markup("<b>Nothing left to review</b>")
+                name.set_text("")
+                age.set_text("")
+                return
+            left = len(items) - state["i"]
+            count.set_markup(f"<b>{left}</b> unreviewed · oldest first")
+            name.set_text(os.path.relpath(u.path, root) if u.path.startswith(root) else u.path)
+            age.set_text(f"arrived {u.age_days} days ago")
+
+        def open_current():
+            u = current()
+            if u is None:
+                return
+            if u.path.endswith(".md"):
+                pos = self._pos_of_path(u.path)
+                if pos is not None:
+                    self._select(*pos)
+                if pos is None or not self.settings.editor_pane_visible:
+                    self._open_path(u.path, "the note", self.settings.opener.strip())
+            else:
+                self._open_path(u.path, os.path.basename(u.path), "")
+
+        def on_response(d, resp):
+            if resp == 1:
+                open_current()
+                return
+            if resp == 2:
+                u = current()
+                try:
+                    review_queue.mark_reviewed(u.path)
+                except OSError as exc:
+                    age.set_text(f"Couldn't mark it reviewed: {exc}")
+                    return
+                items.pop(state["i"])
+                show()
+                return
+            if resp == 3:
+                state["i"] += 1
+                show()
+                return
+            d.destroy()
+            self._review_dialog = None
+
+        dlg.connect("response", on_response)
+        dlg.connect("delete-event", lambda d, e: (setattr(self, "_review_dialog", None), False)[1])
+        self._review_dialog = dlg
+        dlg.show_all()
+        show()
 
     def _open_external(self, note: Note) -> None:
         """Open the note's .md in the configured opener, or the system default."""

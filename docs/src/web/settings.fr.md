@@ -75,7 +75,7 @@ de la barre latérale.
   jamais dépasser le rappel suivant.
 
 Lorsque les notifications sont activées, l'application vérifie toutes les quelques minutes s'il existe des tâches et
-des plans **en retard** ou **arrivant à échéance dans la semaine** (les tâches en retard seulement si elles sont **marquées d'un signet**), et vous relance lorsqu'aucun
+des plans **en retard** ou **arrivant à échéance dans la semaine** (tâches en retard : **marquées d'un signet**, au statut actif, échéance passée), et vous relance lorsqu'aucun
 [minuteur](tasks-kanban-sprints.md#time-tracking) ne tourne — toutes les N minutes (**No-timer reminder every
 (minutes)**, 5 par défaut). Un plan pour l'heure ou une entrée du journal sur l'heure écoulée suffit à l'éviter. Le script
 de rappel du bureau suit le même réglage et la même règle, mais un minuteur seul ne le fait pas taire.

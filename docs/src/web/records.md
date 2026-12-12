@@ -52,7 +52,8 @@ The new record opens in the detail pane with a **✓ Saved** card above it.
     - The **Quick note** bar at the bottom of the detail pane creates a note in one step: type, then
       **Ctrl+Enter** or **Add**. If the first line is short it becomes the title and the rest the
       content. Once saved, the new note appears as a card under the box — click it to open the note.
-      Click the bar's header to fold it away.
+      Click the bar's header to fold it away. Pages without a detail pane (Kanban, Work inbox, Quran,
+      Calendar, Dashboards…) show the same bar in the bottom-right corner.
     - The same bar's **Note | Board** switch sends the text to today's **board** journal instead:
       the first jot of the day creates the journal (*Board dd-mm-yyyy*, type **Board**, which is
       added on first use), and every later one is appended below the others under its time, as

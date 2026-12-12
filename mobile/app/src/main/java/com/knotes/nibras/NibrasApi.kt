@@ -693,6 +693,7 @@ class NibrasApi {
             seriesId = str("seriesId"),
             recurrenceId = str("recurrenceId"),
             virtual = optBoolean("virtual", false),
+            activeStatus = optBoolean("activeStatus", true),
         )
     }
 

@@ -14,7 +14,7 @@ En plus des champs communs, une tâche possède :
 | **Goal** (Objectif) | L'objectif en favori qu'elle sert. |
 | **% complete** (% achevé) | L'avancement. |
 | **Planned duration (min)** (Durée prévue, en min) | Votre estimation en minutes ; les sprints additionnent ces valeurs. |
-| **Start** (Début), **End** (Fin) | Des dates. Une tâche dont la date de fin est dépassée apparaît dans le rapport **Overdue** (En retard). |
+| **Start** (Début), **End** (Fin) | Des dates. Une tâche est **en retard** quand elle est marquée d'un signet, a un statut actif (aucun, ou un statut marqué actif comme Needs Action, In progress, Pending) et que sa date de fin est passée. Cette seule définition sert au rapport **Overdue** et à la case de la liste, au compteur du tableau de bord, à la notification du bureau, à la date en rouge du tableau de travail et à la notification du téléphone. |
 | **Urgent** | Un indicateur distinct de la priorité. |
 | **Order #** (N° d'ordre) | La position parmi les tâches d'un objectif. |
 | **Repeats** (Répétition) | Voir [Tâches répétitives](records.md#repeating-tasks-and-plans). |
@@ -114,7 +114,7 @@ l'adresse de l'application y mène directement.
     - Les pastilles signalent Doing au-delà de sa limite, les objectifs en favori sans prochaine
       tâche, les cartes figées (inchangées depuis 14 jours) et les tâches sans objectif. **To
       review** ouvre les tâches dites en cours ou en attente mais intouchées depuis des mois, et
-      celles en retard de plus de 14 jours : envoyez chacune vers Next, Doing ou Done, ou
+      celles dont l'échéance est passée depuis plus de 14 jours (la date d'une carte n'est en rouge que si la tâche est en retard : signet, statut actif, échéance passée) : envoyez chacune vers Next, Doing ou Done, ou
       **Defer**.
     - **Glissez** une tâche vers une autre colonne pour changer son statut, vers une autre rangée
       pour changer son objectif. Glissez une capture sur la case Inbox d'un objectif pour l'y ranger,

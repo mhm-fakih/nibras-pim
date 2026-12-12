@@ -132,16 +132,14 @@ public class DashboardService {
                 cb.between(root.get("completedOn"), dayStart, dayEnd));
         long tasksDueToday = tasks.count((root, q, cb) ->
                 cb.between(root.get("endDate"), dayStart, dayEnd));
-        long overdueOpen = tasks.count((root, q, cb) -> cb.and(
-                cb.lessThan(root.get("endDate"), now),
-                cb.isNull(root.get("completedOn"))));
+        long overdueOpen = tasks.count((root, q, cb) -> TaskOverdue.predicate(root, cb, now));
 
         List<Kpi> out = new ArrayList<>();
         out.add(new Kpi("addedToday", "Records added today", addedToday, "all modules"));
         out.add(new Kpi("completedToday", "Tasks completed today", completedToday, "by completed date"));
         out.add(new Kpi("updatedToday", "Records updated today", updatedToday, "all modules"));
         out.add(new Kpi("dueToday", "Tasks due today", tasksDueToday, "by end date"));
-        out.add(new Kpi("overdueOpen", "Tasks overdue", overdueOpen, "past due, not completed"));
+        out.add(new Kpi("overdueOpen", "Tasks overdue", overdueOpen, "past due, active status, bookmarked"));
         out.add(new Kpi("addedWeek", "Records added (7 days)", addedWeek, "all modules"));
         out.add(new Kpi("bookmarked", "Bookmarked records", bookmarked, "all modules"));
         return out;

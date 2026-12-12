@@ -151,6 +151,9 @@ public class SyncService {
             // When the task was completed (blank if still open) — lets the phone/widget count
             // "completed today" from the server instead of only local, in-app completions.
             m.put("completedOn", fmt(t.getCompletedOn(), DMY_HM));
+            // No status or an active one: with a passed due date, the phone calls it overdue
+            // (TaskOverdue; the export already holds only bookmarked tasks).
+            m.put("activeStatus", TaskOverdue.activeStatus(t.getStatus()));
             out.add(m);
         }
         return out;

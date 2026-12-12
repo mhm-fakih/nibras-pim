@@ -365,7 +365,7 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
             </Tooltip>
           )}
           {config.key === 'tasks' && (
-            <Tooltip title="Only tasks whose due date has passed (the same as Reports → Overdue); with Active only, finished tasks are left out">
+            <Tooltip title="Overdue tasks: bookmarked, with an active status (or none), and the due date passed — the same as Reports → Overdue, the dashboard count and the notifications">
               <FormControlLabel
                 sx={{ mr: 0 }}
                 control={

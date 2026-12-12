@@ -1,3 +1,6 @@
+import { installLatinKeys } from './util/latinKeys';
+// First of all: shortcuts work whatever the keyboard layout (Arabic ح is p).
+installLatinKeys();
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
@@ -10,6 +13,7 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV3';
 import { enGB } from 'date-fns/locale';
 import { theme } from './theme';
 import { AppShell } from './components/AppShell';
+import { GlobalQuickNote } from './components/GlobalQuickNote';
 import { AuthProvider } from './hooks/useAuth';
 import { RequireAuth } from './components/RequireAuth';
 import { ChangePasswordDialog } from './components/ChangePasswordDialog';
@@ -288,6 +292,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                         <Route path="/:entity" element={<AppShell />} />
                         <Route path="*" element={<HomeRedirect />} />
                       </Routes>
+                      {/* Quick add (note / board) on every page that has no bar of its own. */}
+                      <GlobalQuickNote />
                     </ShortcutsProvider>
                   </RequireAuth>
                 }

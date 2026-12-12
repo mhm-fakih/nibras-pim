@@ -194,3 +194,18 @@ d'ajout) dans les paramètres pour n'afficher qu'un total compact.
 Le tableau se met à jour de lui-même quand des fichiers changent sur le disque — par exemple quand
 un outil de synchronisation apporte des notes d'une autre machine. **Ctrl+R** (ou le bouton de
 rafraîchissement) relit le dossier à la demande.
+
+## Passer en revue l'arriéré
+
+Le bouton **revue** de la barre d'outils (une horloge sur une page) parcourt l'*arriéré non revu*
+que compte le Window Dashboard : chaque fichier de `~/new/knotes` — les notes et les fichiers de
+leurs dossiers — inchangé depuis son arrivée, du plus ancien au plus récent. Une petite fenêtre
+indique le fichier et son âge :
+
+- **Open** l'affiche : une note du tableau dans le volet d'édition, tout autre fichier dans son
+  application par défaut.
+- **Reviewed — next** le marque comme revu — sa date de modification devient maintenant, rien n'y
+  change — il sort donc du compte du tableau de bord, et passe au suivant.
+- **Skip** passe au suivant en le laissant dans l'arriéré.
+
+Le bouton **tableau de bord** à côté ouvre le Window Dashboard dans un terminal.

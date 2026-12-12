@@ -119,13 +119,13 @@ export function MyWorkBoard() {
           </Tooltip>
         )}
         {data.review.length > 0 && (
-          <Tooltip title="Tasks marked in progress or waiting but untouched for months, and tasks overdue by more than 14 days — kept off the board.">
+          <Tooltip title="Tasks marked in progress or waiting but untouched for months, and tasks past due by more than 14 days — kept off the board.">
             <Chip
               size="small"
               variant="outlined"
               clickable
               onClick={() => setReviewOpen((o) => !o)}
-              label={`${data.review.length} to review (${w.quietDoing} quiet in progress, ${w.quietWaiting} quiet waiting, ${w.longOverdue} long overdue)`}
+              label={`${data.review.length} to review (${w.quietDoing} quiet in progress, ${w.quietWaiting} quiet waiting, ${w.longOverdue} long past due)`}
             />
           </Tooltip>
         )}
@@ -155,7 +155,7 @@ export function MyWorkBoard() {
         <Box sx={{ mb: 1.5, p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
           <Stack direction="row" alignItems="center">
             <Typography variant="overline" sx={{ flex: 1, color: 'text.secondary' }}>
-              Review — claimed but quiet, or long overdue. Drag one onto the board, or decide here.
+              Review — claimed but quiet, or long past due. Drag one onto the board, or decide here.
             </Typography>
             <Button size="small" startIcon={<ExpandLess />} onClick={() => setReviewOpen(false)}>Hide</Button>
           </Stack>

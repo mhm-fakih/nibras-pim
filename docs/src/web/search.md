@@ -41,7 +41,7 @@ how many records match; empty ones are greyed out.
 | **No status** / **No type** | Records still missing that classification |
 | **No department** / **No priority** | Records not yet filed or prioritised |
 | **With tags** | Records with at least one tag |
-| **Overdue** / **Due soon (7d)** | Records whose end date has passed / falls within a week |
+| **Overdue** / **Due soon (7d)** | Records whose end date has passed (tasks: only bookmarked ones with an active status — see [Tasks](tasks-kanban-sprints.md)) / falls within a week |
 | **High priority (≥3)** | Priority 3 and above |
 | **Recently created** / **Recently updated** | Fresh activity |
 

@@ -28,10 +28,37 @@ from rich.text import Text
 
 import window_tracker as wt
 
-COL_W = 104                      # each column
-WIDTH = COL_W * 2 + 4            # both columns plus the gutter
+COL_W = 104                      # each column, at most (fit() narrows it to the terminal)
+WIDTH = COL_W * 2 + 4            # both columns plus the gutter, at most
+MAX_COL_W = COL_W
+MIN_WIDTH = 140                  # below this the columns are too cramped to read
+
+
+def fit(term_width: int) -> int:
+    """Size the two columns to the terminal, never wider than the designed 212 columns.
+
+    The width used to be forced to 212 whatever the terminal was. In a narrower terminal every
+    line then wrapped onto a second row and the boxes fell apart — in tilix and gnome-terminal
+    alike, whenever the font made a maximized window fewer than 212 columns wide."""
+    global COL_W, WIDTH
+    WIDTH = max(MIN_WIDTH, min(MAX_COL_W * 2 + 4, term_width))
+    COL_W = (WIDTH - 4) // 2
+    return WIDTH
 
 REPO_DIR      = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+APP_NAME = "Window Dashboard"
+
+
+def app_version() -> str:
+    """The repo's version and codename, from this tool's VERSION file — bumped with every
+    nibras-pkm release, like the Python apps' VERSION constants."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION"),
+                  encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return "?"
 FILE_SNAPSHOT = os.path.join(REPO_DIR, "file-watch", "data", "snapshot.json")
 
 # ── top notes ─────────────────────────────────────────────────────────────
@@ -477,7 +504,158 @@ def top_notes() -> list[tuple[str, str]]:
     return found
 
 
-def top_notes_panel():
+# ── top tasks (from the server) ───────────────────────────────────────────
+# Every bookmarked task with an active status (none, or one marked active) —
+# the same set the web's Active + Bookmarked filters give. Signed in with the
+# timer probe's settings (NIBRAS_URL / NIBRAS_USER / NIBRAS_PASS in
+# ~/.config/nibras/timer-probe.conf, or the environment); read here, never
+# printed. With no server, the panel falls back to the local p4 notes.
+TASKS_CONF    = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")),
+                             "nibras", "timer-probe.conf")
+TASKS_TOKEN   = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")),
+                             "nibras-dashboard.token")
+TASKS_EVERY_S = 60
+REDRAW_S      = 5
+
+_tasks_cache = {"rows": None, "at": 0.0}
+
+
+def _tasks_settings() -> dict:
+    out = {}
+    try:
+        with open(TASKS_CONF, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if "=" in line and not line.startswith("#"):
+                    k, v = line.split("=", 1)
+                    out[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    for k in ("NIBRAS_URL", "NIBRAS_USER", "NIBRAS_PASS"):
+        if os.environ.get(k):
+            out[k] = os.environ[k]
+    return out
+
+
+def _http(url: str, token: str | None = None, body: dict | None = None):
+    import urllib.request
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method="POST" if data else "GET")
+    req.add_header("Accept", "application/json")
+    if data:
+        req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(req, timeout=4) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def fetch_top_tasks() -> list[tuple[str, str]] | None:
+    """(due, title) for every bookmarked, active task, soonest due first;
+    None when the server cannot be reached or signed in to."""
+    import urllib.error
+    cfg = _tasks_settings()
+    base = cfg.get("NIBRAS_URL", "http://127.0.0.1:8081").rstrip("/")
+    url = (f"{base}/api/tasks?bookmarked=true&activeStatus=true&size=500"
+           "&sort=endDate,asc")
+
+    def login():
+        if not (cfg.get("NIBRAS_USER") and cfg.get("NIBRAS_PASS")):
+            return None
+        tok = _http(f"{base}/api/auth/login",
+                    body={"username": cfg["NIBRAS_USER"], "password": cfg["NIBRAS_PASS"]}).get("token")
+        if tok:
+            with open(TASKS_TOKEN, "w", encoding="utf-8") as f:
+                os.chmod(TASKS_TOKEN, 0o600)
+                f.write(tok)
+        return tok
+
+    try:
+        try:
+            with open(TASKS_TOKEN, encoding="utf-8") as f:
+                token = f.read().strip() or None
+        except OSError:
+            token = None
+        try:
+            page = _http(url, token or login())
+        except urllib.error.HTTPError as e:
+            if e.code != 401:
+                return None
+            page = _http(url, login())
+    except Exception:
+        return None
+    rows = []
+    for t in page.get("content", []):
+        end = t.get("endDate") or ""
+        try:
+            due = datetime.fromisoformat(end[:19]).strftime("%d %b") if end else ""
+        except ValueError:
+            due = ""
+        title = (t.get("summary") or t.get("displayTitle") or t.get("name") or "").strip()
+        rows.append((end, due, " ".join(title.split())[:62]))
+    # Soonest due first; tasks with no due date at the end.
+    rows.sort(key=lambda r: (r[0] == "", r[0]))
+    return [(due, title) for _, due, title in rows]
+
+
+def _refresh_tasks_forever():
+    import time
+    while True:
+        rows = fetch_top_tasks()
+        _tasks_cache["rows"] = rows
+        _tasks_cache["at"] = time.time()
+        time.sleep(TASKS_EVERY_S)
+
+
+def start_tasks_refresh():
+    import threading
+    _tasks_cache["thread"] = True
+    threading.Thread(target=_refresh_tasks_forever, daemon=True).start()
+
+
+def top_tasks_panel():
+    """All bookmarked, active tasks from the server; the local notes when offline."""
+    if not _tasks_cache.get("thread") and _tasks_cache["at"] == 0.0:
+        # A one-off render (--svg, a plain print): fetch once, here.
+        import time
+        _tasks_cache["rows"], _tasks_cache["at"] = fetch_top_tasks(), time.time()
+    tasks = _tasks_cache["rows"]
+    if tasks is None:
+        return top_notes_panel(offline=True)
+    if not tasks:
+        body = Text("no bookmarked active tasks", style="grey42")
+    else:
+        half = (len(tasks) + 1) // 2
+        left, right = tasks[:half], tasks[half:]
+        body = Table.grid(padding=(0, 1))
+        for _ in range(2):
+            body.add_column(width=3, justify="right")   # 1, 2, 3
+            body.add_column(width=6)                    # due
+            body.add_column(width=max(12, (COL_W - 32) // 2))   # title: 36 at full width
+        body.add_column(width=2)
+
+        today = date.today().strftime("%d %b")
+
+        def cells(idx, entry):
+            if entry is None:
+                return [Text(""), Text(""), Text("")]
+            due, title = entry
+            is_rtl = bool(ARABIC_RE.search(title))
+            return [Text(f"{idx}.", style="grey50"),
+                    Text(due, style="yellow" if due == today else "grey62"),
+                    Text(rtl(title), style="white", justify="right" if is_rtl else "left",
+                         no_wrap=True, overflow="ellipsis")]
+
+        for row in range(half):
+            a = cells(row + 1, left[row] if row < len(left) else None)
+            b = cells(half + row + 1, right[row] if row < len(right) else None)
+            body.add_row(*a, *b, Text(""))
+    return Panel(body, title=f"[bold]Active tasks[/]  bookmarked  ({len(tasks)})",
+                 title_align="left", border_style="grey30",
+                 box=box.ROUNDED, padding=(1, 2))
+
+
+def top_notes_panel(offline: bool = False):
     notes = top_notes()
     if not notes:
         body = Text(f"no {TOP_PRIORITY} notes in {os.path.basename(KNOTES_DIR)}",
@@ -519,7 +697,8 @@ def top_notes_panel():
         if len(notes) > TOP_NOTES_MAX:
             body.add_row("", "", Text(f"+{len(notes) - TOP_NOTES_MAX} more",
                                       style="grey42"), "", "", "", "")
-    return Panel(body, title=f"[bold]TOP NOTES[/]  {TOP_PRIORITY}",
+    return Panel(body, title=f"[bold]TOP NOTES[/]  {TOP_PRIORITY}"
+                 + ("  [grey42](server offline)[/]" if offline else ""),
                  title_align="left", border_style="grey30",
                  box=box.ROUNDED, padding=(1, 2))
 
@@ -626,7 +805,7 @@ def file_column():
         Panel(pick, border_style=DISTRACT, box=box.ROUNDED, padding=(1, 2)),
         Panel(intake, title="[bold]CREATED PER DAY[/]", title_align="left",
               border_style="grey30", box=box.ROUNDED, padding=(1, 2)),
-        top_notes_panel(),
+        top_tasks_panel(),
     )
 
 
@@ -638,7 +817,10 @@ def build(t: float = 0.0):
     cols.add_column(width=COL_W)
     cols.add_column(width=COL_W)
     cols.add_row(window_column(t), file_column())
-    return cols
+    title = Text()
+    title.append(f" {APP_NAME} ", style="bold white on grey23")
+    title.append(f"  v{app_version()}", style="grey62")
+    return Group(title, cols)
 
 
 if __name__ == "__main__":
@@ -646,7 +828,7 @@ if __name__ == "__main__":
         out = sys.argv[sys.argv.index("--svg") + 1]
         c = Console(record=True, width=WIDTH)
         c.print(build())
-        c.save_svg(out, title="dashboard — time + files")
+        c.save_svg(out, title=f"{APP_NAME} v{app_version()}")
         print(f"wrote {out}")
 
     elif "--live" in sys.argv:
@@ -656,18 +838,27 @@ if __name__ == "__main__":
         import time
         from rich.live import Live
 
-        console = Console(width=WIDTH)
+        console = Console()               # the terminal's own size, read again on every frame
+        fit(console.size.width)
+        start_tasks_refresh()
         t0 = time.monotonic()
         try:
-            with Live(build(), console=console, refresh_per_second=4,
-                      screen=True) as live:
+            # Redrawn every REDRAW_S seconds: nothing on it changes faster
+            # than that, and each build reads files and lists windows. A taller
+            # frame than the terminal is cut at the bottom (screen=True), never
+            # scrolled into a garble.
+            with Live(build(), console=console, auto_refresh=False,
+                      screen=True, vertical_overflow="crop") as live:
                 while True:
-                    time.sleep(0.25)
-                    live.update(build(time.monotonic() - t0))
+                    time.sleep(REDRAW_S)
+                    fit(console.size.width)
+                    live.update(build(time.monotonic() - t0), refresh=True)
         except KeyboardInterrupt:
             console.print("[grey50]stopped[/]")
 
     else:
+        console = Console()
+        fit(console.size.width)
         console = Console(width=WIDTH)
         if "--no-clear" not in sys.argv:
             console.clear()

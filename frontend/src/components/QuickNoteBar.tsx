@@ -8,6 +8,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import { appendToBoard, BoardAppend, createEntity, EntityRecord } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { RecordCard } from './RecordCard';
+import { useOwnQuickNote } from './GlobalQuickNote';
 
 const COLLAPSED_KEY = 'nibras.quickNoteCollapsed';
 const TARGET_KEY = 'nibras.quickNoteTarget';
@@ -39,7 +40,9 @@ export function parseQuickNote(raw: string): { summary: string; description: str
  * uses) — the in-header "Added" flash alone was easy to miss when the bar is scrolled out of view
  * or the header row isn't being looked at, so the toast is the primary confirmation. The note just
  * added is also shown as its card under the box, so what was saved can be checked or opened. */
-export function QuickNoteBar({ onSaved }: { onSaved?: (msg: string) => void }) {
+export function QuickNoteBar({ onSaved, floating = false }: { onSaved?: (msg: string) => void; floating?: boolean }) {
+  // A page's own bar keeps the floating corner copy (GlobalQuickNote) away while it is shown.
+  useOwnQuickNote(!floating);
   const { canWriteContent } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(() => localStorage.getItem(COLLAPSED_KEY) !== 'true');

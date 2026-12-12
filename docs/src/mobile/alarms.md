@@ -99,7 +99,7 @@ The reminder notification shows the plan and when it starts (**in 5 min · 14:30
 - **Dismiss** clears this reminder. Later reminders for the same event still come.
 - **Stop reminders** cancels the remaining reminders for this occurrence, for when you're already there. Next week's reminders for a repeating plan are not affected.
 
-If tasks on the server are past their due date, Nibras Mobile also posts a single **N tasks overdue** notification.
+If bookmarked tasks with an active status (or none) are past their due date on the server, Nibras Mobile also posts a single **N tasks overdue** notification — the same definition as the web's Overdue report.
 
 ## The chime
 

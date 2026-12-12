@@ -55,7 +55,8 @@ Le nouvel enregistrement s'ouvre dans le volet de détail, surmonté d'une carte
     - La barre **Quick note** (Note rapide) en bas du volet de détail crée une note en une seule étape : tapez, puis
       **Ctrl+Enter** ou **Add** (Ajouter). Si la première ligne est courte, elle devient le titre et le reste le
       contenu. Une fois enregistrée, la nouvelle note apparaît sous forme de carte sous la zone —
-      cliquez dessus pour ouvrir la note. Cliquez sur l'en-tête de la barre pour la replier.
+      cliquez dessus pour ouvrir la note. Cliquez sur l'en-tête de la barre pour la replier. Les pages sans volet de détail (Kanban, Work inbox,
+      Quran, Calendar, Dashboards…) affichent la même barre dans le coin inférieur droit.
     - Le commutateur **Note | Board** de la même barre envoie le texte dans le journal **board** du
       jour : la première saisie de la journée crée le journal (*Board jj-mm-aaaa*, type **Board**,
       ajouté à la première utilisation), et chaque saisie suivante est ajoutée en dessous des

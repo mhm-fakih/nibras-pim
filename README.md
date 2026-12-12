@@ -400,6 +400,10 @@ are worth knowing before reading the code:
   *before* the network is tried; `FlashOutbox` holds flash-card decisions taken offline and
   `PushCenter` drains it when connectivity returns. Highlights is read-only and just needs the
   cache.
+- **Two server addresses, one account.** Every request goes through `NibrasApi`'s OkHttp client,
+  whose `ServerRoute` interceptor sends it to the local address (e.g. the LAN IP) and, when that
+  cannot be *connected* to, to the second one (e.g. Tailscale) — kept for three minutes, then the
+  local one is tried again. Only connect failures switch, so a request is never applied twice.
 
 Prayer times are computed on the device (`prayer/PrayerTimes.kt` — declination, equation of time,
 hour-angle solving) with a tabular Hijri calendar and a per-user offset, so nothing about that page

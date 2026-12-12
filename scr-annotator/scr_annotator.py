@@ -1724,7 +1724,60 @@ class App(Gtk.Application):
         return 0
 
 
+# ── default app for the images it opens ───────────────────────────────────
+# Every MIME type a file with one of IMAGE_EXTS can carry, aliases included
+# (BMP goes by three names).
+IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif",
+                    "image/bmp", "image/x-bmp", "image/x-ms-bmp"]
+DESKTOP_ID = "scr-annotator.desktop"
+REGISTERED_STAMP = os.path.join(GLib.get_user_data_dir(), "scr-annotator",
+                                "registered-types")
+
+
+def register_as_default() -> list[str]:
+    """Make this app the default for every image type it opens. Returns the
+    types it claimed this time.
+
+    Each type is claimed ONCE and remembered in REGISTERED_STAMP: a type the
+    user later hands back to another viewer (Pix, say) stays theirs, while a
+    type added to IMAGE_MIME_TYPES later still gets claimed on the next start.
+    Needs the launcher installed as ~/.local/share/applications/DESKTOP_ID —
+    without it there is nothing for the desktop to point at, so nothing is
+    done."""
+    if not os.path.isfile(os.path.join(GLib.get_user_data_dir(), "applications",
+                                       DESKTOP_ID)):
+        return []
+    try:
+        with open(REGISTERED_STAMP, encoding="utf-8") as f:
+            done = set(f.read().split())
+    except OSError:
+        done = set()
+    claimed = []
+    for mime in IMAGE_MIME_TYPES:
+        if mime in done:
+            continue
+        try:
+            ok = subprocess.run(["xdg-mime", "default", DESKTOP_ID, mime],
+                                capture_output=True, timeout=10).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            return claimed          # no xdg-mime: try again next start
+        if ok:
+            claimed.append(mime)
+            done.add(mime)
+    if claimed:
+        os.makedirs(os.path.dirname(REGISTERED_STAMP), exist_ok=True)
+        with open(REGISTERED_STAMP, "w", encoding="utf-8") as f:
+            f.write("\n".join(sorted(done)) + "\n")
+    return claimed
+
+
 def main() -> int:
+    if "--register" in sys.argv:        # claim the types now, then exit
+        print("default for:", ", ".join(register_as_default()) or "nothing new")
+        return 0
+    # Off the UI's path: xdg-mime is a shell script, a few hundred ms per type.
+    import threading
+    threading.Thread(target=register_as_default, daemon=True).start()
     return App().run(sys.argv)
 
 

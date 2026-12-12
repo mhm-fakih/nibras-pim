@@ -85,7 +85,7 @@ export function NotificationWatcher() {
   });
   const overdueTasks = useQuery({
     queryKey: ['notify', 'tasks-overdue'],
-    // Only bookmarked tasks count: the rest of the backlog's overdue dates are not a reminder.
+    // Overdue = bookmarked, active status, past due — the backend's one definition (TaskOverdue).
     queryFn: () => listEntities('tasks', { overdue: true, bookmarked: true, size: 50 }),
     enabled: active,
     refetchInterval: active ? POLL_MS : false,

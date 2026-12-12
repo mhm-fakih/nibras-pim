@@ -41,7 +41,7 @@ courant. Chacun indique combien d'enregistrements correspondent ; ceux qui sont 
 | **No status** / **No type** (Sans statut / Sans type) | Les enregistrements auxquels il manque encore ce classement |
 | **No department** / **No priority** (Sans département / Sans priorité) | Les enregistrements pas encore classés ou priorisés |
 | **With tags** (Avec étiquettes) | Les enregistrements ayant au moins une étiquette |
-| **Overdue** / **Due soon (7d)** (En retard / Échéance proche, 7 j) | Les enregistrements dont la date de fin est passée / tombe dans la semaine |
+| **Overdue** / **Due soon (7d)** (En retard / Échéance proche, 7 j) | Les enregistrements dont la date de fin est passée (tâches : seulement celles marquées d'un signet et au statut actif — voir [Tâches](tasks-kanban-sprints.md)) / tombe dans la semaine |
 | **High priority (≥3)** (Priorité haute) | Priorité 3 et plus |
 | **Recently created** / **Recently updated** (Créés / Modifiés récemment) | L'activité récente |
 
