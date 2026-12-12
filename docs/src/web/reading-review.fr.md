@@ -82,6 +82,10 @@ les notes écrites sur cette page sont conservées.
 
 - À gauche, les sourates dans l'ordre du **Mushaf** ou de la **Révélation**, avec leur nombre de versets (un point :
   certains ont des notes ou des notes liées). Tapez un nom ou un numéro pour en trouver une.
+- **Ayat with notes** (sous le filtre des sourates) liste chaque verset qui a des notes ou des notes
+  liées, dans l'ordre du mushaf et par sourate : le verset, le début de ses notes et les titres liés.
+  Cliquez sur un verset pour ouvrir sa sourate à cet endroit. La page Coran du téléphone a la même
+  liste dans un onglet.
 - Chaque verset affiche son **texte vocalisé** (la description courte de la fiche), son **exégèse** (*التفسير*, la
   description de la fiche), ses **notes** (*ملاحظات* ; une longue note s'affiche repliée) et ses **notes liées** :
   les notes liées à cette fiche de verset à l'ancienne (code d'entité `N` + identifiant de fiche), avec les notes

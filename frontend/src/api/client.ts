@@ -3373,6 +3373,17 @@ export async function getQuran(): Promise<QuranOverview> {
   const { data } = await http.get('/quran');
   return data;
 }
+/** A surah with only its ayat that have notes or linked notes (no exegesis). */
+export interface QuranNotedSurah {
+  number: number;
+  name: string;
+  ayat: QuranAya[];
+}
+/** Every aya with notes or linked notes, in mushaf order, by surah. */
+export async function getQuranNoted(): Promise<QuranNotedSurah[]> {
+  const { data } = await http.get('/quran/noted');
+  return data;
+}
 export async function countQuran(): Promise<number> {
   const { data } = await http.get('/quran/count');
   return data.count as number;

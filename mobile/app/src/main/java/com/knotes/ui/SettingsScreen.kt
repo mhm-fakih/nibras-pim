@@ -55,6 +55,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,6 +100,7 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
     var nibrasHost by remember { mutableStateOf(nibrasParts.host) }
     var nibrasPort by remember { mutableStateOf(nibrasParts.port) }
     var nibrasContext by remember { mutableStateOf(nibrasParts.context) }
+    var nibrasSecond by remember { mutableStateOf(current.nibrasSecondUrl) }
     var nibrasUser by remember { mutableStateOf(current.nibrasUsername) }
     var nibrasPassword by remember { mutableStateOf(current.nibrasPassword) }
     var nibrasFiles by remember { mutableStateOf(current.nibrasFilesDir) }
@@ -261,6 +263,7 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                 types = types.filter { it.code.isNotBlank() }.map { Tag(it.code.trim(), it.name.trim()) },
                 categories = categories.filter { it.code.isNotBlank() }.map { Tag(it.code.trim(), it.name.trim()) },
                 nibrasBaseUrl = buildNibrasUrl(nibrasScheme, nibrasHost, nibrasPort, nibrasContext),
+                nibrasSecondUrl = nibrasSecond.trim(),
                 nibrasUsername = nibrasUser,
                 nibrasPassword = nibrasPassword,
                 nibrasFilesDir = nibrasFiles,
@@ -639,6 +642,26 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                         stringResource(R.string.settings_full_url, buildNibrasUrl(nibrasScheme, nibrasHost, nibrasPort, nibrasContext)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    // The same server and account at a second address, for when the first cannot be reached.
+                    OutlinedTextField(
+                        value = nibrasSecond,
+                        onValueChange = { nibrasSecond = it.trim() },
+                        label = { Text(stringResource(R.string.settings_second_url_label)) },
+                        placeholder = { Text("http://100.64.0.1:8081") },
+                        supportingText = {
+                            val via by com.knotes.nibras.ServerRoute.via.collectAsState()
+                            Text(
+                                stringResource(R.string.settings_second_url_hint) +
+                                    if (nibrasSecond.isNotBlank()) "\n" + stringResource(
+                                        if (via == com.knotes.nibras.ServerRoute.Via.SECOND) R.string.settings_second_url_in_use
+                                        else R.string.settings_first_url_in_use,
+                                    ) else "",
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = nibrasUser,

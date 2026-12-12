@@ -124,7 +124,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (base.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
             val s = settingsStore.value
-            com.knotes.nibras.NibrasApi.configure(base, s.nibrasUsername, s.nibrasPassword)
+            com.knotes.nibras.NibrasApi.configure(base, s.nibrasUsername, s.nibrasPassword, s.nibrasSecondUrl)
             val types = runCatching { nibras.fetchModules(base) }.getOrNull()?.takeIf { it.isNotEmpty() }
             val cats = runCatching { nibras.fetchDepartments(base) }.getOrNull()?.takeIf { it.isNotEmpty() }
             val layouts = runCatching { nibras.fetchFolderLayouts(base) }.getOrNull()?.takeIf { it.isNotEmpty() }

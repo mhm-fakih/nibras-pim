@@ -34,6 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +91,9 @@ fun QuranScreen(baseUrl: String) {
     val pending by QuranStore.pending.collectAsState()
     val tick by com.knotes.nibras.ServerRefresh.tick.collectAsState()
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    /** The aya to scroll to when a surah is opened from the list of ayat with notes. */
+    var openAya by rememberSaveable { mutableStateOf<Int?>(null) }
+    var tab by rememberSaveable { mutableStateOf(0) }
     var reached by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(baseUrl, tick) {
@@ -99,8 +106,8 @@ fun QuranScreen(baseUrl: String) {
 
     val current = open
     if (current != null) {
-        BackHandler { open = null }
-        SurahReader(baseUrl, current, onBack = { open = null })
+        BackHandler { open = null; openAya = null }
+        SurahReader(baseUrl, current, openAya, onBack = { open = null; openAya = null })
         return
     }
 
@@ -111,8 +118,16 @@ fun QuranScreen(baseUrl: String) {
             ov == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             else -> {
                 if (!ov.enabled) Banner(stringResource(R.string.quran_off))
+                if (ov.surahs.isNotEmpty()) {
+                    TabRow(selectedTabIndex = tab) {
+                        Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.quran_tab_surahs)) })
+                        Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.quran_tab_noted)) })
+                    }
+                }
                 if (ov.surahs.isEmpty()) {
                     Message(stringResource(R.string.quran_empty))
+                } else if (tab == 1) {
+                    AyatWithNotes(baseUrl, ov.surahs, onOpen = { s, a -> openAya = a; open = s })
                 } else {
                     SurahList(ov.surahs, pending.size, pending.count { it.error != null },
                         onOpen = { open = it },
@@ -259,7 +274,7 @@ private fun SurahList(
 }
 
 @Composable
-private fun SurahReader(baseUrl: String, number: Int, onBack: () -> Unit) {
+private fun SurahReader(baseUrl: String, number: Int, startAya: Int?, onBack: () -> Unit) {
     val context = LocalContext.current
     val version by QuranStore.version.collectAsState()
     val pending by QuranStore.pending.collectAsState()
@@ -267,6 +282,8 @@ private fun SurahReader(baseUrl: String, number: Int, onBack: () -> Unit) {
     var offlineSince by remember(number) { mutableStateOf<Long?>(null) }
     var missing by remember(number) { mutableStateOf(false) }
     var noteFor by remember { mutableStateOf<QuranAya?>(null) }
+    val list = rememberLazyListState()
+    var scrolled by remember(number) { mutableStateOf(false) }
 
     // On opening: the saved copy at once, then the server's.
     LaunchedEffect(number) {
@@ -284,6 +301,14 @@ private fun SurahReader(baseUrl: String, number: Int, onBack: () -> Unit) {
     // A change made here (queued) or one the server took (a sync): the saved copy again.
     LaunchedEffect(version, pending) {
         withContext(Dispatchers.IO) { QuranStore.cachedSurah(context, number)?.let { surah = it } }
+    }
+    // Opened from the ayat with notes: straight to that aya, once.
+    val loaded = surah
+    LaunchedEffect(loaded != null) {
+        if (loaded == null || scrolled) return@LaunchedEffect
+        scrolled = true
+        val i = startAya?.let { n -> loaded.ayat.indexOfFirst { it.number == n } } ?: -1
+        if (i >= 0) list.scrollToItem(i + if (loaded.notes.isNotBlank()) 1 else 0)
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -316,7 +341,6 @@ private fun SurahReader(baseUrl: String, number: Int, onBack: () -> Unit) {
         HorizontalDivider()
         when {
             s != null -> {
-                val list = rememberLazyListState()
                 LazyColumn(Modifier.fillMaxSize().padding(horizontal = 10.dp), state = list) {
                     if (s.notes.isNotBlank()) item { Column { NotesBlock(stringResource(R.string.quran_notes), s.notes, emptyList()) } }
                     items(s.ayat, key = { it.number }) { a ->
@@ -488,6 +512,161 @@ private fun LinkedNotes(notes: List<QuranLinkedNote>, depth: Int) {
                 Box(Modifier.width(2.dp).height(18.dp).background(Color(0xFFC8E6C9)))
             }
             if (n.children.isNotEmpty()) LinkedNotes(n.children, depth + 1)
+        }
+    }
+}
+
+// ---- the ayat with notes ---------------------------------------------------------------------
+
+private data class NotedSurah(val number: Int, val name: String, val ayat: List<QuranAya>)
+
+private fun hasNotes(a: QuranAya) = a.notes.isNotBlank() || a.linked.isNotEmpty() || a.pendingNotes.isNotEmpty()
+
+/**
+ * Every aya with notes of its own, notes linked to it, or a note waiting to be sent — in mushaf
+ * order, under its surah. Built from the surahs saved on the phone, so it works offline; a surah
+ * whose saved copy no longer matches the server's counts (notes added since) is fetched again.
+ * A tap opens the surah at that aya.
+ */
+@Composable
+private fun AyatWithNotes(
+    baseUrl: String,
+    surahs: List<com.knotes.quran.QuranSurahRow>,
+    onOpen: (Int, Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val version by QuranStore.version.collectAsState()
+    val pending by QuranStore.pending.collectAsState()
+    var groups by remember { mutableStateOf<List<NotedSurah>?>(null) }
+    var missing by remember { mutableStateOf(0) }
+    var reading by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+
+    LaunchedEffect(surahs, version, pending) {
+        withContext(Dispatchers.IO) {
+            val waiting = pending.filter { it.kind == com.knotes.quran.QuranOp.NOTE }.map { it.surah }.toSet()
+            val targets = surahs.filter { it.withNotes + it.linked > 0 || it.number in waiting }.sortedBy { it.number }
+            val out = mutableListOf<NotedSurah>()
+            var notSaved = 0
+            targets.forEachIndexed { i, row ->
+                if (groups == null) reading = (i + 1) to targets.size
+                val cached = QuranStore.cachedSurah(context, row.number)
+                val stale = cached == null ||
+                    cached.ayat.count { it.notes.isNotBlank() } != row.withNotes ||
+                    cached.ayat.sumOf { it.linked.size } != row.linked
+                val s = (if (stale) QuranStore.fetchSurah(context, baseUrl, row.number) else null) ?: cached
+                if (s == null) { notSaved++; return@forEachIndexed }
+                val noted = s.ayat.filter(::hasNotes)
+                if (noted.isNotEmpty()) out += NotedSurah(s.number, s.name, noted)
+            }
+            groups = out
+            missing = notSaved
+            reading = null
+        }
+    }
+
+    val g = groups
+    if (g == null) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            CircularProgressIndicator()
+            reading?.let {
+                Text(stringResource(R.string.quran_noted_reading, it.first, it.second),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 10.dp))
+            }
+        }
+        return
+    }
+    Text(
+        stringResource(R.string.quran_noted_summary, g.sumOf { it.ayat.size }, g.size),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+    )
+    if (missing > 0) Banner(stringResource(R.string.quran_noted_missing, missing))
+    if (g.isEmpty()) {
+        Message(stringResource(R.string.quran_noted_none))
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
+        g.forEach { s ->
+            item(key = "s${s.number}") {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "${s.number} · ${pluralStringResource(R.plurals.quran_noted_ayat, s.ayat.size, s.ayat.size)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "سورة ${s.name}",
+                        fontSize = 21.sp,
+                        fontFamily = FontFamily.Serif,
+                        color = GREEN,
+                        style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Rtl),
+                    )
+                }
+                HorizontalDivider()
+            }
+            items(s.ayat, key = { "a${s.number}:${it.number}" }) { a -> NotedAyaRow(s.number, a) { onOpen(s.number, a.number) } }
+        }
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+@Composable
+private fun NotedAyaRow(surah: Int, aya: QuranAya, onClick: () -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        val marks = buildList {
+            add("$surah:${aya.number}")
+            if (aya.bookmarked) add("★")
+            if (aya.linked.isNotEmpty()) add(stringResource(R.string.quran_noted_linked, countNotes(aya.linked)))
+            if (aya.pendingNotes.isNotEmpty()) add(stringResource(R.string.quran_waiting))
+        }
+        Text(marks.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = muted)
+        Text(
+            (aya.vocalized.ifBlank { aya.text }).trim() + "  ﴿${aya.number}﴾",
+            fontSize = 19.sp,
+            lineHeight = 34.sp,
+            fontFamily = FontFamily.Serif,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Right,
+            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Rtl),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val note = (aya.notes.trim().ifEmpty { aya.pendingNotes.firstOrNull()?.trim().orEmpty() })
+        if (note.isNotEmpty()) {
+            Text(
+                note,
+                fontSize = 15.sp,
+                lineHeight = 24.sp,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Right,
+                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
+        }
+        if (aya.linked.isNotEmpty()) {
+            Text(
+                aya.linked.joinToString("\n") { "↳ " + it.title.ifBlank { "#${it.id}" } },
+                color = GREEN,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
         }
     }
 }

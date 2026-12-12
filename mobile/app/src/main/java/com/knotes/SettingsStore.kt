@@ -57,6 +57,8 @@ data class AppSettings(
     val types: List<Tag>,
     val categories: List<Tag>,
     val nibrasBaseUrl: String,
+    /** A second address of the same server (e.g. Tailscale), used when [nibrasBaseUrl] cannot be reached. */
+    val nibrasSecondUrl: String = "",
     val nibrasUsername: String,
     val nibrasPassword: String,
     val nibrasFilesDir: String,
@@ -269,6 +271,7 @@ class SettingsStore(context: Context) {
         types = decodeTags(prefs.getString(K_TYPES, DEFAULT_TYPES) ?: DEFAULT_TYPES),
         categories = decodeTags(prefs.getString(K_CATEGORIES, DEFAULT_CATEGORIES) ?: DEFAULT_CATEGORIES),
         nibrasBaseUrl = prefs.getString(K_NIBRAS_URL, DEFAULT_NIBRAS_URL) ?: DEFAULT_NIBRAS_URL,
+        nibrasSecondUrl = prefs.getString(K_NIBRAS_URL2, "") ?: "",
         nibrasUsername = prefs.getString(K_NIBRAS_USER, DEFAULT_NIBRAS_USER) ?: DEFAULT_NIBRAS_USER,
         nibrasPassword = prefs.getString(K_NIBRAS_PASS, "") ?: "",
         nibrasFilesDir = prefs.getString(K_NIBRAS_FILES, defaultNibrasFilesDir()) ?: defaultNibrasFilesDir(),
@@ -365,6 +368,7 @@ class SettingsStore(context: Context) {
             .putString(K_TYPES, encodeTags(settings.types))
             .putString(K_CATEGORIES, encodeTags(settings.categories))
             .putString(K_NIBRAS_URL, settings.nibrasBaseUrl.trim().trimEnd('/').ifBlank { DEFAULT_NIBRAS_URL })
+            .putString(K_NIBRAS_URL2, settings.nibrasSecondUrl.trim().trimEnd('/'))
             .putString(K_NIBRAS_USER, settings.nibrasUsername.trim().ifBlank { DEFAULT_NIBRAS_USER })
             .putString(K_NIBRAS_PASS, settings.nibrasPassword)
             .putString(K_NIBRAS_FILES, settings.nibrasFilesDir.trim().trimEnd('/').ifBlank { defaultNibrasFilesDir() })
@@ -449,6 +453,7 @@ class SettingsStore(context: Context) {
         private const val K_CATEGORIES = "categories"
         private const val K_NIBRAS_URL = "nibras_base_url"
         private const val K_NIBRAS_USER = "nibras_username"
+        private const val K_NIBRAS_URL2 = "nibras_second_url"
         private const val K_NIBRAS_PASS = "nibras_password"
         private const val K_NIBRAS_FILES = "nibras_files_dir"
         private const val K_COLLECT_SRC = "collect_source_dirs"
@@ -536,7 +541,7 @@ class SettingsStore(context: Context) {
          */
         val BACKUP_KEYS: Set<String> = setOf(
             K_STAR_ACTION, K_DIR, K_AI_DIR, K_HW_DIR, K_FMT, K_PREVIEW, K_TOP_PRIORITY, K_PMIN, K_PMAX,
-            K_TYPES, K_CATEGORIES, K_NIBRAS_URL, K_NIBRAS_USER, K_NIBRAS_FILES, K_COLLECT_SRC, K_WA_AUTO, K_WA_AUTO_KINDS,
+            K_TYPES, K_CATEGORIES, K_NIBRAS_URL, K_NIBRAS_URL2, K_NIBRAS_USER, K_NIBRAS_FILES, K_COLLECT_SRC, K_WA_AUTO, K_WA_AUTO_KINDS,
             K_COLLECT_NEW, K_COLLECT_AUTO, K_COLLECT_AUTO_HOUR, K_COLLECT_AUTO_MIN,
             K_FULLTEXT_SCALE, K_AUDIO_ROOTS, K_GALLERY, K_VIDEOS, K_CAL_START, K_CAL_END,
             K_CAL_ENABLED, K_CAL_24H, K_PRAYER_ENABLED, K_PRAYER_HOME, K_HIDE_CODENAME, K_MEDIA_ENABLED, K_GALLERY_ENABLED, K_SERVER_ENABLED,

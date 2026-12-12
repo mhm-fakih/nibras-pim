@@ -441,12 +441,12 @@ private fun AppRoot(
     // Keep the upcoming-plans cache, reminder alarms and home-screen widgets in sync. Re-runs when
     // the server target or any reminder setting changes.
     LaunchedEffect(
-        settings.nibrasBaseUrl, settings.nibrasUsername, settings.nibrasPassword,
+        settings.nibrasBaseUrl, settings.nibrasSecondUrl, settings.nibrasUsername, settings.nibrasPassword,
         settings.reminderOffsetsMin, settings.reminderSoundUri, settings.reminderRequireDismiss,
         settings.serverEnabled,
     ) {
         // Make the login credentials available to every NibrasApi instance before any sync runs.
-        NibrasApi.configure(settings.nibrasBaseUrl, settings.nibrasUsername, settings.nibrasPassword)
+        NibrasApi.configure(settings.nibrasBaseUrl, settings.nibrasUsername, settings.nibrasPassword, settings.nibrasSecondUrl)
         // The server switched off means no server at all — not even this refresh.
         if (hasPermission && settings.serverEnabled) {
             PlansStore.seed(context)

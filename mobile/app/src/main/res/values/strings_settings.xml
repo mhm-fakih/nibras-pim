@@ -234,4 +234,8 @@
     <string name="settings_prayer_home_desc">The app opens on the prayer page, and Back returns to it. Off: the notes.</string>
     <string name="settings_hide_codename_title">Hide the code name</string>
     <string name="settings_hide_codename_desc">On the Notes page, show only the version number beside the title.</string>
+    <string name="settings_second_url_label">Second address (optional)</string>
+    <string name="settings_second_url_hint">The same server and account at another address, e.g. Tailscale. Used when the address above cannot be reached; the first is tried again every few minutes.</string>
+    <string name="settings_first_url_in_use">Now using: the first address</string>
+    <string name="settings_second_url_in_use">Now using: the second address</string>
 </resources>

@@ -77,6 +77,9 @@ again from the records** refreshes the text and exegesis later; notes written on
 
 - On the left, the surahs in **Mushaf** or **Revelation** order, with their number of ayat (a dot:
   some have notes or linked notes). Type a name or number to find one.
+- **Ayat with notes** (under the surah filter) lists every aya with notes or linked notes, in mushaf
+  order under its surah: the aya, the start of its notes and the titles linked to it. Click one to
+  open its surah at that aya. The phone's Quran page has the same list as a tab.
 - Each aya shows its **vocalized text** (the record's short description), its **exegesis**
   (*التفسير*, the record's description), its **notes** (*ملاحظات*; a long one starts folded) and
   its **linked notes**: notes linked to that aya record the old way (entity code `N` + record id),

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Phone — server:** a **Second address** in Settings (e.g. Tailscale) for the same server and account.
+  The first address is tried first (2.5 s to connect); when it cannot be reached the same request goes
+  to the second, used for three minutes before the first is tried again. Only failed connections
+  switch, so nothing is sent twice.
+- **Phone — Quran:** an **Ayat with notes** tab lists every aya with notes, linked notes or a note
+  waiting to be sent, in mushaf order under its surah; a tap opens the surah at that aya. Works offline.
+- **Web — Quran:** **Ayat with notes** (under the surah filter) shows the same list, from the new
+  `GET /api/quran/noted`; a click opens the surah at that aya.
 - **Phone — screenshots** (rail, screenshot icon next to the microphone; Android 11+): screenshot
   sessions like the voice recorder's (WhatsApp, web, reading): every shot goes into one local note (J by
   default), the images in its companion folder. A floating button (square or round, 36–72 dp) hides

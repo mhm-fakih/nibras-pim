@@ -32,7 +32,7 @@ object SyncCenter {
         val settings = SettingsStore(context).value
         val base = settings.nibrasBaseUrl.trim()
         if (base.isEmpty()) return false
-        NibrasApi.configure(base, settings.nibrasUsername, settings.nibrasPassword)
+        NibrasApi.configure(base, settings.nibrasUsername, settings.nibrasPassword, settings.nibrasSecondUrl)
         val online = runCatching { api.heartbeat(base) }.getOrDefault(false)
         SyncStatusStore.recordOnline(context, online)
         StatusService.refresh(context)
@@ -48,7 +48,7 @@ object SyncCenter {
         val settings = SettingsStore(context).value
         val base = settings.nibrasBaseUrl.trim()
         if (base.isEmpty()) return@withLock false
-        NibrasApi.configure(base, settings.nibrasUsername, settings.nibrasPassword)
+        NibrasApi.configure(base, settings.nibrasUsername, settings.nibrasPassword, settings.nibrasSecondUrl)
 
         val online = runCatching { api.heartbeat(base) }.getOrDefault(false)
         SyncStatusStore.recordOnline(context, online)

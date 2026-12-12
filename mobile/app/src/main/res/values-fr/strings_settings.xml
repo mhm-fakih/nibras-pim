@@ -239,4 +239,8 @@
     <string name="settings_prayer_home_desc">L’appli s’ouvre sur la page de prière et Retour y revient. Désactivé : les notes.</string>
     <string name="settings_hide_codename_title">Masquer le nom de code</string>
     <string name="settings_hide_codename_desc">Sur la page Notes, n’afficher que le numéro de version à côté du titre.</string>
+    <string name="settings_second_url_label">Deuxième adresse (facultative)</string>
+    <string name="settings_second_url_hint">Le même serveur et le même compte à une autre adresse, par ex. Tailscale. Utilisée quand l\'adresse ci-dessus est injoignable ; la première est réessayée toutes les quelques minutes.</string>
+    <string name="settings_first_url_in_use">Adresse utilisée : la première</string>
+    <string name="settings_second_url_in_use">Adresse utilisée : la deuxième</string>
 </resources>

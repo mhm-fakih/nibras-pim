@@ -84,7 +84,7 @@ object PushCenter {
         ) {
             return
         }
-        NibrasApi.configure(base, settings.nibrasUsername, settings.nibrasPassword)
+        NibrasApi.configure(base, settings.nibrasUsername, settings.nibrasPassword, settings.nibrasSecondUrl)
         val api = NibrasApi()
 
         // Records, one at a time so a single failure doesn't hold the rest hostage.

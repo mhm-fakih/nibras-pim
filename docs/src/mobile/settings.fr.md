@@ -82,6 +82,7 @@ Navigateur en lecture seule de votre base de données Nibras. Voir [Synchronisat
 |---|---|
 | **Protocole** | `http` ou `https` |
 | **IP / hôte**, **Port**, **Contexte** | L'adresse du serveur. **URL complète** affiche le résultat. |
+| **Deuxième adresse** | Facultative : le même serveur et le même compte à une autre adresse, par ex. son adresse Tailscale (`http://100.x.y.z:8081` ou `https://<nom>.ts.net`). L'application essaie d'abord l'adresse ci-dessus ; si la connexion échoue, la même requête part vers la deuxième, utilisée ensuite trois minutes avant de réessayer la première — elle revient donc seule à l'adresse locale chez vous. Seul un échec de connexion fait basculer : une requête arrivée au serveur n'est jamais envoyée deux fois. L'aide sous le champ indique l'adresse utilisée. |
 | **Nom d’utilisateur**, **Mot de passe** | Votre compte Nibras, utilisé pour se connecter lors de la synchronisation. |
 | **Dossier des fichiers** | L'emplacement des pièces jointes des fiches sur le téléphone (`Nibras` à la racine de votre stockage par défaut). |
 

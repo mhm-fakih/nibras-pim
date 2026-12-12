@@ -109,6 +109,10 @@ The people you've bookmarked on the server, each followed by the tasks still ope
 - The surahs in **Mushaf** or **Revelation** order; type a name or number to find one, and
   **Bookmarked** to show only the surahs bookmarked or holding bookmarked ayat (★) — ✎ counts
   the ayat with notes.
+- The **Ayat with notes** tab lists every aya that has notes, notes linked to it, or a note
+  waiting to be sent, in mushaf order under its surah: the aya, the start of its notes and the
+  titles linked to it. Tap one to open its surah at that aya. It is built from the surahs saved on
+  the phone, so it works offline too.
 - The bookmark at the end of a row, or beside an open surah's name, bookmarks the **surah**.
 - An open surah shows each aya vocalized, its **exegesis**, its **notes** (a long one folded) and
   the **notes linked** to it on the server, nested.

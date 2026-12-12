@@ -82,6 +82,7 @@ Read-only browser for your Nibras desktop database. See [Nibras sync](sync.md#co
 |---|---|
 | **Scheme** | `http` or `https` |
 | **IP / host**, **Port**, **Context** | The server's address. **Full URL** shows the result. |
+| **Second address** | Optional: the same server and account at another address, e.g. its Tailscale address (`http://100.x.y.z:8081` or `https://<name>.ts.net`). The app tries the address above first; when it cannot connect, the same request goes to the second, which is then used for three minutes before the first is tried again, so it switches back by itself when you are home. Only a failed connection switches: a request that reached the server is never sent twice. The hint under the field says which address is in use. |
 | **Username**, **Password** | Your Nibras account, used to sign in for sync. |
 | **Files folder** | Where record attachments live on the phone (`Nibras` at the top of your storage by default). |
 

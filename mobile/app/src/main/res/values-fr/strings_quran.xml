@@ -33,4 +33,16 @@
     <string name="quran_save_all">Enregistrer toutes les sourates hors ligne</string>
     <string name="quran_saving">Enregistrement %1$d sur %2$d…</string>
     <string name="quran_saved_count">%1$d sourates sur %2$d enregistrées sur le téléphone</string>
+    <string name="quran_tab_surahs">Sourates</string>
+    <string name="quran_tab_noted">Versets annotés</string>
+    <string name="quran_noted_summary">%1$d versets annotés dans %2$d sourates, dans l\'ordre du mushaf</string>
+    <string name="quran_noted_reading">Lecture de la sourate %1$d sur %2$d…</string>
+    <string name="quran_noted_none">Aucun verset n\'a encore de notes.</string>
+    <string name="quran_noted_missing">%1$d sourates annotées ne sont pas enregistrées sur le téléphone et le serveur est injoignable.</string>
+    <string name="quran_noted_linked">%1$d liées</string>
+    <plurals name="quran_noted_ayat">
+        <item quantity="one">%1$d verset</item>
+        <item quantity="many">%1$d versets</item>
+        <item quantity="other">%1$d versets</item>
+    </plurals>
 </resources>

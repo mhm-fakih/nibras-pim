@@ -706,6 +706,8 @@ class NibrasApi {
         return OkHttpClient.Builder()
             .sslSocketFactory(sslContext.socketFactory, trustAll)
             .hostnameVerifier { _, _ -> true }
+            // The local address, or the second one when the local cannot be reached.
+            .addInterceptor(ServerRoute.interceptor)
             .connectTimeout(8, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .build()
@@ -721,7 +723,8 @@ class NibrasApi {
         @Volatile private var creds: Creds? = null
 
         /** Set the process-wide login credentials (call whenever the server/account settings change). */
-        fun configure(base: String, username: String, password: String) {
+        fun configure(base: String, username: String, password: String, secondBase: String = "") {
+            ServerRoute.configure(base, secondBase)
             val next = Creds(base.trimEnd('/'), username, password)
             if (next != creds) {
                 creds = next

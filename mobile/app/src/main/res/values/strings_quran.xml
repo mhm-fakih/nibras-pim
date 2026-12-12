@@ -33,4 +33,15 @@
     <string name="quran_save_all">Save every surah for offline</string>
     <string name="quran_saving">Saving %1$d of %2$d…</string>
     <string name="quran_saved_count">%1$d of %2$d surahs saved on the phone</string>
+    <string name="quran_tab_surahs">Surahs</string>
+    <string name="quran_tab_noted">Ayat with notes</string>
+    <string name="quran_noted_summary">%1$d ayat with notes in %2$d surahs, in mushaf order</string>
+    <string name="quran_noted_reading">Reading surah %1$d of %2$d…</string>
+    <string name="quran_noted_none">No aya has notes yet.</string>
+    <string name="quran_noted_missing">%1$d surahs with notes are not saved on the phone and the server cannot be reached.</string>
+    <string name="quran_noted_linked">%1$d linked</string>
+    <plurals name="quran_noted_ayat">
+        <item quantity="one">%1$d aya</item>
+        <item quantity="other">%1$d ayat</item>
+    </plurals>
 </resources>

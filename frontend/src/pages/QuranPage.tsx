@@ -37,6 +37,7 @@ import {
   editQuranAya,
   editQuranSurah,
   getQuran,
+  getQuranNoted,
   getQuranSurah,
   searchQuran,
   type QuranAya,
@@ -62,6 +63,8 @@ export function QuranPage() {
   const [params, setParams] = useSearchParams();
   const surahNo = Number(params.get('s') ?? '1') || 1;
   const ayaNo = params.get('a') ? Number(params.get('a')) : null;
+  /** The report of the ayat with notes, in place of a surah. */
+  const noted = params.get('view') === 'noted';
   const [order, setOrder] = useState<'mushaf' | 'revelation'>('mushaf');
   const [filter, setFilter] = useState('');
   const [query, setQuery] = useState('');
@@ -130,10 +133,20 @@ export function QuranPage() {
             onChange={(e) => setFilter(e.target.value)}
             inputProps={{ dir: 'auto' }}
           />
+          <Button
+            size="small"
+            fullWidth
+            variant={noted && !submitted ? 'contained' : 'outlined'}
+            startIcon={<Edit fontSize="small" />}
+            onClick={() => { setSubmitted(''); setParams({ view: 'noted' }); }}
+            sx={{ mt: 0.75 }}
+          >
+            Ayat with notes
+          </Button>
         </Box>
         <List dense sx={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
           {list.map((r) => (
-            <ListItemButton key={r.number} selected={r.number === surahNo && !submitted} onClick={() => open(r.number)} sx={{ py: 0.25 }}>
+            <ListItemButton key={r.number} selected={r.number === surahNo && !submitted && !noted} onClick={() => open(r.number)} sx={{ py: 0.25 }}>
               <Typography sx={{ width: 30, fontSize: 12, color: 'text.secondary' }}>
                 {order === 'revelation' ? r.revelationOrder : r.number}
               </Typography>
@@ -171,7 +184,7 @@ export function QuranPage() {
           />
           {submitted && <Button size="small" onClick={() => { setSubmitted(''); setQuery(''); }}>Back to the surah</Button>}
           <Box sx={{ flex: 1 }} />
-          {copied && surah.data && (
+          {copied && surah.data && !noted && (
             <>
               <Button size="small" startIcon={<Download />} onClick={(e) => setExportMenu(e.currentTarget)}>Export</Button>
               <Menu anchorEl={exportMenu} open={!!exportMenu} onClose={() => setExportMenu(null)}>
@@ -223,6 +236,8 @@ export function QuranPage() {
 
           {submitted ? (
             <SearchResults loading={hits.isLoading} error={hits.error} hits={hits.data ?? []} q={submitted} onOpen={open} />
+          ) : noted ? (
+            copied && <NotedReport onOpen={open} />
           ) : (
             copied && (
               <>
@@ -260,6 +275,79 @@ export function QuranPage() {
         </Box>
       </Box>
     </Box>
+  );
+}
+
+/**
+ * Every aya with notes or notes linked to it, in mushaf order under its surah: the aya, the start
+ * of its notes and the titles linked to it. A click opens the surah at that aya.
+ */
+function NotedReport({ onOpen }: { onOpen: (s: number, a?: number) => void }) {
+  const q = useQuery({ queryKey: ['quran', 'noted'], queryFn: getQuranNoted });
+  if (q.isLoading) return <CircularProgress />;
+  if (q.isError) return <Alert severity="error">{errorDetail(q.error, 'Could not load the ayat with notes.')}</Alert>;
+  const groups = q.data ?? [];
+  const total = groups.reduce((n, g) => n + g.ayat.length, 0);
+  return (
+    <Box sx={{ maxWidth: 900, mx: 'auto' }}>
+      <Typography variant="h6">Ayat with notes</Typography>
+      <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 2 }}>
+        {total} ayat in {groups.length} surahs, in mushaf order. Click one to open it in its surah.
+      </Typography>
+      {groups.length === 0 && <Typography>No aya has notes yet.</Typography>}
+      {groups.map((g) => (
+        <Box key={g.number} sx={{ mb: 3 }}>
+          <Stack direction="row" alignItems="baseline" sx={{ borderBottom: 1, borderColor: 'divider', mb: 1 }}>
+            <Typography sx={{ fontSize: 13, color: 'text.secondary', flex: 1 }}>
+              {g.number} · {g.ayat.length} {g.ayat.length === 1 ? 'aya' : 'ayat'}
+            </Typography>
+            <Typography
+              dir="rtl"
+              onClick={() => onOpen(g.number)}
+              sx={{ fontFamily: ARABIC, fontSize: 24, color: GREEN, cursor: 'pointer' }}
+            >
+              سورة {g.name}
+            </Typography>
+          </Stack>
+          {g.ayat.map((a) => (
+            <NotedAya key={a.id} aya={a} surahNo={g.number} onOpen={() => onOpen(g.number, a.number)} />
+          ))}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+const clamp = (lines: number) => ({
+  display: '-webkit-box',
+  WebkitLineClamp: lines,
+  WebkitBoxOrient: 'vertical' as const,
+  overflow: 'hidden',
+});
+
+function NotedAya({ aya, surahNo, onOpen }: { aya: QuranAya; surahNo: number; onOpen: () => void }) {
+  const notes = (aya.notes ?? '').trim();
+  return (
+    <Paper variant="outlined" onClick={onOpen} sx={{ p: 1.5, mb: 1, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+      <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+        {surahNo}:{aya.number}
+        {aya.bookmarked && ' · ★'}
+        {aya.linked.length > 0 && ` · ${aya.linked.length} linked`}
+      </Typography>
+      <Typography dir="rtl" sx={{ fontFamily: ARABIC, fontSize: 21, lineHeight: 1.9, textAlign: 'right', ...clamp(2) }}>
+        {(aya.vocalized || aya.text || '').trim()} ﴿{aya.number}﴾
+      </Typography>
+      {notes && (
+        <Typography dir="rtl" sx={{ fontSize: 15, lineHeight: 1.7, textAlign: 'right', whiteSpace: 'pre-wrap', mt: 0.5, ...clamp(4) }}>
+          {notes}
+        </Typography>
+      )}
+      {aya.linked.map((n) => (
+        <Typography key={n.id} dir="auto" sx={{ fontSize: 14, color: GREEN, mt: 0.25 }}>
+          ↳ {n.title || `#${n.id}`}
+        </Typography>
+      ))}
+    </Paper>
   );
 }
 

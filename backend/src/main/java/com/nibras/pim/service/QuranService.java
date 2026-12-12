@@ -150,6 +150,30 @@ public class QuranService {
         return out;
     }
 
+    /** A surah with only its ayat that have notes or notes linked to them. */
+    public record NotedSurah(int number, String name, List<Aya> ayat) {
+    }
+
+    /**
+     * Every aya with notes of its own or notes linked to it, in mushaf order, grouped by surah —
+     * without the exegesis, which the report does not show.
+     */
+    public List<NotedSurah> noted() {
+        List<Integer> numbers = overview().list().stream()
+                .filter(r -> r.withNotes() > 0 || r.linked() > 0).map(SurahRow::number).toList();
+        List<NotedSurah> out = new java.util.ArrayList<>();
+        for (int n : numbers) {
+            Surah s = surah(n);
+            List<Aya> ayat = s.ayat().stream()
+                    .filter(a -> (a.notes() != null && !a.notes().isBlank()) || !a.linked().isEmpty())
+                    .map(a -> new Aya(a.id(), a.number(), a.text(), a.vocalized(), null, a.notes(),
+                            a.bookmarked(), a.sourceCardId(), a.linked()))
+                    .toList();
+            if (!ayat.isEmpty()) out.add(new NotedSurah(s.number(), s.name(), ayat));
+        }
+        return out;
+    }
+
     public Surah surah(int number) {
         List<Surah> found = jdbc.query("""
                 select id, number, name, revelation_order, aya_count, text, notes, source_writing_id, bookmarked

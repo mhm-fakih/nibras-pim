@@ -33,4 +33,19 @@
     <string name="quran_save_all">احفظ كل السور للقراءة دون اتصال</string>
     <string name="quran_saving">حفظ %1$d من %2$d…</string>
     <string name="quran_saved_count">%1$d من %2$d سورة محفوظة على الهاتف</string>
+    <string name="quran_tab_surahs">السور</string>
+    <string name="quran_tab_noted">آيات لها ملاحظات</string>
+    <string name="quran_noted_summary">%1$d آية لها ملاحظات في %2$d سورة، بترتيب المصحف</string>
+    <string name="quran_noted_reading">قراءة السورة %1$d من %2$d…</string>
+    <string name="quran_noted_none">لا توجد آية لها ملاحظات بعد.</string>
+    <string name="quran_noted_missing">%1$d سورة لها ملاحظات غير محفوظة على الهاتف، والخادم غير متاح.</string>
+    <string name="quran_noted_linked">%1$d مرتبطة</string>
+    <plurals name="quran_noted_ayat">
+        <item quantity="zero">%1$d آية</item>
+        <item quantity="one">آية واحدة</item>
+        <item quantity="two">آيتان</item>
+        <item quantity="few">%1$d آيات</item>
+        <item quantity="many">%1$d آية</item>
+        <item quantity="other">%1$d آية</item>
+    </plurals>
 </resources>

@@ -22,7 +22,7 @@ object PlansRepository {
         val base = settings.nibrasBaseUrl
         val user = settings.nibrasUsername
         // Ensure credentials are set when this runs from a background worker / boot (no UI yet).
-        NibrasApi.configure(base, user, settings.nibrasPassword)
+        NibrasApi.configure(base, user, settings.nibrasPassword, settings.nibrasSecondUrl)
         val now = System.currentTimeMillis()
 
         // Server-side events (null when offline — we then keep the previously cached server set).

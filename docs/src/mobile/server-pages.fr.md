@@ -109,6 +109,10 @@ Les personnes que vous avez mises en favori sur le serveur, chacune suivie des t
 - Les sourates dans l'ordre du **Mushaf** ou de la **Révélation** ; tapez un nom ou un numéro pour en trouver une,
   et **Favoris** pour n'afficher que les sourates en favori ou contenant des versets en favori (★) — ✎ compte les
   versets annotés.
+- L'onglet **Versets annotés** liste chaque verset qui a des notes, des notes liées ou une note en
+  attente d'envoi, dans l'ordre du mushaf et par sourate : le verset, le début de ses notes et les
+  titres liés. Touchez-en un pour ouvrir sa sourate à ce verset. Il est construit à partir des
+  sourates enregistrées sur le téléphone, et fonctionne donc aussi hors ligne.
 - Le signet au bout d'une ligne, ou à côté du nom d'une sourate ouverte, met la **sourate** en favori.
 - Une sourate ouverte affiche chaque verset vocalisé, son **exégèse**, ses **notes** (une longue note repliée) et les
   **notes liées** à lui sur le serveur, imbriquées.

@@ -89,6 +89,12 @@ public class QuranController {
         return service.copy();
     }
 
+    /** Every aya with notes or linked notes, in mushaf order, by surah. */
+    @GetMapping("/noted")
+    public List<QuranService.NotedSurah> noted() {
+        return service.noted();
+    }
+
     @GetMapping("/search")
     public List<QuranService.Hit> search(@RequestParam String q, @RequestParam(defaultValue = "200") int limit) {
         return service.search(q, limit);

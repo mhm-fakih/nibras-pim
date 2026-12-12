@@ -138,7 +138,7 @@ object ChecklistSync {
         val settings = SettingsStore(app).value
         val base = settings.nibrasBaseUrl.trim()
         if (!settings.syncActive || base.isEmpty() || !settings.checklistsEnabled) return@withLock false
-        NibrasApi.configure(base, settings.nibrasUsername, settings.nibrasPassword)
+        NibrasApi.configure(base, settings.nibrasUsername, settings.nibrasPassword, settings.nibrasSecondUrl)
         val out = ChecklistRepo.read(app) { it.outgoing() }
         val answer = api.syncChecklists(base, out.body) ?: return@withLock false
         val json = runCatching { JSONObject(answer) }.getOrNull() ?: return@withLock false

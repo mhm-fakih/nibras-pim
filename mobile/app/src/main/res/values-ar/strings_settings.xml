@@ -254,4 +254,8 @@
     <string name="settings_prayer_home_desc">يُفتح التطبيق على صفحة الصلاة ويعود إليها زر الرجوع. عند الإيقاف: الملاحظات.</string>
     <string name="settings_hide_codename_title">إخفاء الاسم الرمزي</string>
     <string name="settings_hide_codename_desc">في صفحة الملاحظات، يظهر رقم الإصدار وحده بجانب العنوان.</string>
+    <string name="settings_second_url_label">عنوان ثانٍ (اختياري)</string>
+    <string name="settings_second_url_hint">الخادم نفسه والحساب نفسه على عنوان آخر، مثل Tailscale. يُستعمل حين يتعذّر الوصول إلى العنوان أعلاه، ويُعاد تجريب الأول كل بضع دقائق.</string>
+    <string name="settings_first_url_in_use">المستعمل الآن: العنوان الأول</string>
+    <string name="settings_second_url_in_use">المستعمل الآن: العنوان الثاني</string>
 </resources>
