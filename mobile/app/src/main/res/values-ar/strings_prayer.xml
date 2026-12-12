@@ -260,4 +260,7 @@
     <string name="prayer_before_shurooq">قبل الشروق</string>
     <string name="prayer_beep_volume">مستوى الصوت %1$d%%</string>
     <string name="prayer_beep_volume_note">يضبط مستوى صوت المنبّه في الهاتف على هذه النسبة أثناء التنبيهات ثم يعيده كما كان.</string>
+    <string name="prayer_stop_recital">إيقاف التلاوة</string>
+    <string name="prayer_stop_recital_athan">إيقاف التلاوة والأذان</string>
+    <string name="prayer_athan_skipped_with_recital">لم يُرفع: أُوقف مع التلاوة</string>
 </resources>

@@ -41,6 +41,13 @@ class PrayerReceiver : BroadcastReceiver() {
                 stopAthan()
                 NotificationManagerCompat.from(context).cancel(NOTIF_ATHAN)
             }
+            // From a recital: stop it, and keep the athan it leads to quiet as well.
+            ACTION_STOP_WITH_ATHAN -> {
+                stopAthan()
+                NotificationManagerCompat.from(context).cancel(NOTIF_ATHAN)
+                val athanAt = intent.getLongExtra(EXTRA_ATHAN_AT, 0L)
+                if (athanAt > 0) skipPrefs(context).edit().putLong(K_SKIP_ATHAN_AT, athanAt).apply()
+            }
             PrayerScheduler.ACTION_FIRE -> fire(context, intent)
         }
     }
@@ -84,8 +91,15 @@ class PrayerReceiver : BroadcastReceiver() {
             PrayerEventKind.SUNRISE_REMINDER ->
                 reminder(context, event.prayer, at, settings.sunriseReminderLeadMin)
             PrayerEventKind.ATHAN -> {
-                val played = athan(context, settings, event.prayer, at)
-                log(context, event, received, played, null)
+                // Stopped along with its recital: nothing sounds; the silence and the rest still run.
+                val skip = skipPrefs(context).getLong(K_SKIP_ATHAN_AT, 0L)
+                if (skip != 0L && skip <= at) skipPrefs(context).edit().remove(K_SKIP_ATHAN_AT).apply()
+                if (skip == at) {
+                    log(context, event, received, false, context.getString(R.string.prayer_athan_skipped_with_recital))
+                } else {
+                    val played = athan(context, settings, event.prayer, at)
+                    log(context, event, received, played, null)
+                }
             }
             PrayerEventKind.RECITAL -> recital(context, settings, event, received)
             PrayerEventKind.SILENCE_START -> {
@@ -162,6 +176,11 @@ class PrayerReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val athanAt = event.atMillis + settings.recitalLeadMin * 60_000L
+        val stopBoth = PendingIntent.getBroadcast(
+            context, 2, Intent(context, PrayerReceiver::class.java).setAction(ACTION_STOP_WITH_ATHAN)
+                .putExtra(EXTRA_ATHAN_AT, athanAt),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val builder = NotificationCompat.Builder(context, CHANNEL_ATHAN)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(com.knotes.util.Bidi.notif(context,
@@ -172,7 +191,9 @@ class PrayerReceiver : BroadcastReceiver() {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
             .setAutoCancel(false)
-            .addAction(0, context.getString(R.string.prayer_stop), stop)
+            // Two stops: the recital alone (the athan still comes), or the recital and its athan.
+            .addAction(0, context.getString(R.string.prayer_stop_recital), stop)
+            .addAction(0, context.getString(R.string.prayer_stop_recital_athan), stopBoth)
         // The athan's own notification id, so the athan replaces this one when it comes.
         runCatching { NotificationManagerCompat.from(context).notify(NOTIF_ATHAN, builder.rtlIfArabic(context).build()) }
         log(context, event, received, true, file.second + skippedNote)
@@ -252,6 +273,13 @@ class PrayerReceiver : BroadcastReceiver() {
     companion object {
         /** Stop a sounding athan. */
         const val ACTION_STOP = "com.knotes.prayer.STOP_ATHAN"
+        const val ACTION_STOP_WITH_ATHAN = "com.knotes.prayer.STOP_RECITAL_AND_ATHAN"
+        private const val EXTRA_ATHAN_AT = "athan_at"
+        private const val K_SKIP_ATHAN_AT = "skip_athan_at"
+
+        /** The one athan (by its time) stopped ahead, with its recital. */
+        private fun skipPrefs(context: Context) =
+            context.applicationContext.getSharedPreferences("knotes_prayer_skip", Context.MODE_PRIVATE)
 
         // ---- what the alarms sound, and what the settings page previews -------------------------
         //

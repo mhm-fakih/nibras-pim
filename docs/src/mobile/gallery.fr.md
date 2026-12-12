@@ -24,6 +24,8 @@ Lorsqu'un outil est sélectionné, un glissement dessine au lieu de changer de p
 
 Le champ **Libellé (renomme le fichier)** renomme l'image : le libellé est ajouté à la fin du nom du fichier. Appliquer un nouveau libellé remplace le précédent au lieu de s'y ajouter.
 
+Le bouton **⋮** en haut à droite partage l'image, copie l'image elle-même (à coller dans une discussion ou un document), copie son chemin complet, ou ouvre son dossier dans le gestionnaire de fichiers. Les annotations et le libellé en attente sont d'abord enregistrés : ce que vous partagez est ce que vous voyez.
+
 !!! note "Pas de bouton Enregistrer"
     Vos annotations et votre libellé sont enregistrés automatiquement lorsque vous quittez l'image : en passant à la suivante ou à la précédente, en revenant à **Afficher** ou en quittant la Galerie. Si l'enregistrement échoue, l'application indique **Impossible d’enregistrer cette image — ses annotations sont toujours là.** et reste sur l'image pour que rien ne soit perdu.
 

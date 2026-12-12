@@ -24,6 +24,8 @@ While a tool is selected, a drag draws instead of turning the page, so use the *
 
 The **Label (renames the file)** field renames the picture: the label is added to the end of the file name. Applying a new label replaces the previous one rather than adding to it.
 
+The **⋮** button at the top right shares the picture, copies the image itself (to paste into a chat or a document), copies its full path, or opens its folder in the file manager. Pending marks and a label are saved first, so what you share is what you see.
+
 !!! note "No save button"
     Your marks and label are saved automatically when you leave the picture: moving to the next or previous one, switching back to **View**, or leaving the Gallery. If a save fails, the app says **Couldn't save that image — its marks are still here.** and stays on the picture so nothing is lost.
 

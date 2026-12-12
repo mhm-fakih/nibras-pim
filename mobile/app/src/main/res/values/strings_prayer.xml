@@ -252,4 +252,7 @@
     <string name="prayer_before_shurooq">Before Shurooq (sunrise)</string>
     <string name="prayer_beep_volume">Volume %1$d%%</string>
     <string name="prayer_beep_volume_note">Sets the phone\'s alarm volume to this level while the beeps sound, then puts it back.</string>
+    <string name="prayer_stop_recital">Stop recital</string>
+    <string name="prayer_stop_recital_athan">Stop recital + athan</string>
+    <string name="prayer_athan_skipped_with_recital">not played: stopped with the recital</string>
 </resources>

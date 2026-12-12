@@ -17,4 +17,9 @@
         <item quantity="many">%d صفحة</item>
         <item quantity="other">%d صفحة</item>
     </plurals>
+    <string name="viewer_more">المزيد</string>
+    <string name="viewer_copy_image">نسخ الصورة</string>
+    <string name="viewer_copy_path">نسخ المسار</string>
+    <string name="viewer_open_folder">فتح المجلد</string>
+    <string name="viewer_copy_failed">تعذّر نسخ الصورة</string>
 </resources>

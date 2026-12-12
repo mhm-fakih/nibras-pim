@@ -29,6 +29,11 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FormatColorFill
 import androidx.compose.material.icons.filled.PanTool
@@ -39,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -412,6 +419,51 @@ fun GalleryScreen(
                 }
             },
         )
+
+        // Share, copy, copy the path, open the folder — on the file as saved: pending marks and a
+        // label are committed first, so what leaves the viewer is what you see.
+        var menuOpen by remember { mutableStateOf(false) }
+        fun withSaved(act: (File) -> Unit) {
+            scope.launch {
+                if (!commit()) { error = context.getString(R.string.widgets_gallery_save_failed); return@launch }
+                images.getOrNull(pagerState.currentPage)?.let(act)
+            }
+        }
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(end = if (closeAction != null) 44.dp else 4.dp),
+        ) {
+            IconButton(
+                onClick = { menuOpen = true },
+                modifier = Modifier.size(36.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape),
+            ) {
+                Icon(Icons.Filled.MoreVert, stringResource(R.string.viewer_more), tint = Color.White)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.viewer_share)) },
+                    leadingIcon = { Icon(Icons.Filled.Share, null) },
+                    onClick = { menuOpen = false; withSaved { shareLocalFile(context, it) } },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.viewer_copy_image)) },
+                    leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
+                    onClick = { menuOpen = false; withSaved { com.knotes.util.Clip.copyImage(context, it) } },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.viewer_copy_path)) },
+                    leadingIcon = { Icon(Icons.Filled.Link, null) },
+                    onClick = { menuOpen = false; withSaved { com.knotes.util.Clip.copy(context, it.name, it.absolutePath) } },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.viewer_open_folder)) },
+                    leadingIcon = { Icon(Icons.Filled.FolderOpen, null) },
+                    onClick = { menuOpen = false; withSaved { f -> f.parentFile?.let { openFolder(context, it) } } },
+                )
+            }
+        }
 
         closeAction?.let { close ->
             IconButton(

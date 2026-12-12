@@ -254,4 +254,7 @@
     <string name="prayer_before_shurooq">Avant le Chourouq (lever du soleil)</string>
     <string name="prayer_beep_volume">Volume %1$d %%</string>
     <string name="prayer_beep_volume_note">Règle le volume d\'alarme du téléphone à ce niveau pendant les bips, puis le remet.</string>
+    <string name="prayer_stop_recital">Arrêter la récitation</string>
+    <string name="prayer_stop_recital_athan">Arrêter récitation + adhan</string>
+    <string name="prayer_athan_skipped_with_recital">non joué : arrêté avec la récitation</string>
 </resources>

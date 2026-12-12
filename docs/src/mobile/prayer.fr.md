@@ -76,7 +76,9 @@ Une récitation tirée d'un dossier du téléphone, quelques minutes avant l'adh
   recommençant après le dernier. La ligne sous le bouton indique le dossier, son nombre de fichiers et
   le prochain ; **Écouter** le joue tout de suite.
 - Elle joue comme l'adhan de cette prière — même volume, même « plus bas de » et même montée, sur le
-  flux d'alarme — avec une notification munie de **Arrêter**. L'adhan l'interrompt en commençant ; un
+  flux d'alarme — avec une notification munie de **Arrêter la récitation** (l'adhan viendra quand même)
+  et **Arrêter récitation + adhan** (l'adhan de cette prière reste muet aussi ; le mode silencieux et le
+  reste ont lieu, et le journal l'indique). L'adhan interrompt la récitation en commençant ; un
   rappel qui tombe pendant reste silencieux plutôt que de la couper.
 - Un fichier illisible (copie vide ou abîmée) est sauté au profit du suivant : un mauvais fichier ne
   donne jamais une récitation muette ; le journal en bas de la page nomme les fichiers sautés.

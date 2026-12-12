@@ -76,7 +76,9 @@ A recital from a folder on the phone, some minutes before the athan of the praye
   the last. The line under the button shows the folder, how many files it has, and which plays next;
   **Hear it** plays that one now.
 - It plays like that prayer's athan — the same volume, "quieter by" and rise, on the alarm stream —
-  with a notification that has **Stop**. The athan cuts it off when it begins; a reminder due during
+  with a notification that has **Stop recital** (the athan still comes) and **Stop recital + athan**
+  (that prayer's athan stays quiet too; the silence and the rest still happen, and the log says
+  so). The athan cuts the recital off when it begins; a reminder due during
   it stays quiet rather than interrupt it.
 - A file that won't play (a blank or broken copy) is skipped for the next one, so a bad file never
   means a silent recital; the log under the page names the files skipped.

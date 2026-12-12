@@ -13,4 +13,9 @@
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
     </plurals>
+    <string name="viewer_more">Plus</string>
+    <string name="viewer_copy_image">Copier l’image</string>
+    <string name="viewer_copy_path">Copier le chemin</string>
+    <string name="viewer_open_folder">Ouvrir le dossier</string>
+    <string name="viewer_copy_failed">Impossible de copier l’image</string>
 </resources>

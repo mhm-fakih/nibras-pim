@@ -18,6 +18,18 @@ import com.knotes.R
  */
 object Clip {
 
+    /** The image itself (a content URI the pasting app may read), for pasting into a chat or a doc. */
+    fun copyImage(context: Context, file: java.io.File) {
+        val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            manager.setPrimaryClip(ClipData.newUri(context.contentResolver, file.name, uri))
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                Toast.makeText(context, context.getString(R.string.notes_copied), Toast.LENGTH_SHORT).show()
+            }
+        }.onFailure { Toast.makeText(context, context.getString(R.string.viewer_copy_failed), Toast.LENGTH_SHORT).show() }
+    }
+
     fun copy(context: Context, label: String, text: String) {
         if (text.isBlank()) return
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
