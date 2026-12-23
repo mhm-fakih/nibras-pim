@@ -29,7 +29,7 @@ Shortcuts use the physical key, so they keep working with an Arabic (or any othe
 | **Ctrl+Shift+<digit>** | Set the priority of the card and every marked card |
 | **Space** | Quick-append a comment (**Enter** adds, **Esc** cancels) |
 | **Ctrl+O** | Open the note's files folder (created if needed) |
-| **Ctrl+I** | Import the note into the Nibras server (asks first; the file moves to `imported/`) |
+| **Ctrl+I** | Import the note into the Nibras server (asks first; the file moves to `.imported/`) |
 | **Ctrl+D** | Move the note — and every marked card — to `.deleted/` (asks first; notes with attached files are kept) |
 | **Ctrl+M** / **Ctrl+click** | Mark or unmark a card (the first marked note survives a merge) |
 | **Ctrl+Shift+M** | Merge the marked notes into the survivor |

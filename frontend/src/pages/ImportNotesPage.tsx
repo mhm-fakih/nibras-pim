@@ -53,7 +53,7 @@ export function ImportNotesPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   // filename -> the imported record (+ its module and the original note). Keeping the note lets the
-  // card stay in place after the server list refreshes (the file is moved to imported/), so the
+  // card stay in place after the server list refreshes (the file is moved to .imported/), so the
   // saved record shows right under the note it came from.
   const [done, setDone] = useState<
     Record<string, { module: string; record: EntityRecord; note: ImportNote }>
@@ -126,7 +126,7 @@ export function ImportNotesPage() {
   });
 
   // Server list (still-pending files) merged with this session's imported notes, which the server
-  // no longer returns (their files moved to imported/). Filenames start with the date, so sorting
+  // no longer returns (their files moved to .imported/). Filenames start with the date, so sorting
   // by filename keeps everything in chronological order.
   const notes = (() => {
     const pending = data?.notes ?? [];
@@ -198,7 +198,7 @@ export function ImportNotesPage() {
           Plain-text notes from your knotes folder. The filename
           (<code>date~TYPE~pPRIORITY~DEPT.md</code>) sets the target module, priority,
           department and creation date. Click Import to create the record; the file is then
-          moved to <code>imported/</code>.
+          moved to <code>.imported/</code>.
         </Typography>
 
         {/* Configurable import folder (defaults to $HOME/new/knotes). */}

@@ -406,4 +406,58 @@ class UrlScrapeTests {
         assertThatCode(() -> scraper.assertFetchable("https://example.com/some/article"))
                 .doesNotThrowAnyException();
     }
+
+    // ------------------------------------------------------- pasted pages (no fetch)
+
+    @Test
+    void pastedHtmlIsParsedWithItsCanonicalLinkWhenNoUrlIsGiven() {
+        String html = """
+                <html><head><title>T | Site</title>
+                <link rel="canonical" href="https://example.org/policy/piece">
+                <meta property="og:title" content="Pasted headline">
+                <meta name="author" content="A. Writer">
+                <meta property="og:image" content="/img/cover.jpg"></head>
+                <body><article><p>%s</p></article></body></html>
+                """.formatted("Body text of the pasted article. ".repeat(20));
+        UrlScrapeService.Scraped s = scraper.scrapePasted("", html, null);
+        assertThat(s.url()).isEqualTo("https://example.org/policy/piece");
+        assertThat(s.title()).isEqualTo("Pasted headline");
+        assertThat(s.author()).isEqualTo("A. Writer");
+        assertThat(s.imageUrl()).isEqualTo("https://example.org/img/cover.jpg");
+        assertThat(s.fullText()).contains("Body text of the pasted article.");
+    }
+
+    @Test
+    void pastedPlainTextUsesItsFirstLineAsTheTitle() {
+        UrlScrapeService.Scraped s = scraper.scrapePasted("https://example.org/x",
+                null, "\n  Can it work?\r\nFirst paragraph here.\n\nSecond paragraph.\n");
+        assertThat(s.title()).isEqualTo("Can it work?");
+        assertThat(s.url()).isEqualTo("https://example.org/x");
+        assertThat(s.fullText()).contains("First paragraph here.").contains("Second paragraph.");
+    }
+
+    @Test
+    void pastedPageNeedsSomethingAndAnHttpLink() {
+        assertThatThrownBy(() -> scraper.scrapePasted("https://example.org/x", " ", null))
+                .hasMessageContaining("Nothing was pasted");
+        assertThatThrownBy(() -> scraper.scrapePasted("", "<p>no link anywhere</p>", null))
+                .hasMessageContaining("URL");
+        assertThatThrownBy(() -> scraper.scrapePasted("file:///etc/passwd", "<p>x</p>", null))
+                .hasMessageContaining("http");
+    }
+
+    @Test
+    void authorComesFromTheProfileLinkNotATaglineByline() {
+        UrlScrapeService.Scraped s = parse("""
+                <html><body><p class="byline">Views on the United States, Israel, and Outside Powers</p>
+                <h1>Can Federalism Work?</h1><div> by <a href="/experts/robert-rabil-0">Robert Rabil</a></div>
+                </body></html>""");
+        assertThat(s.author()).isEqualTo("Robert Rabil");
+    }
+
+    @Test
+    void authorFromAPlainByLine() {
+        UrlScrapeService.Scraped s = parse("<html><body><h1>T</h1><div>by Jane Doe</div></body></html>");
+        assertThat(s.author()).isEqualTo("Jane Doe");
+    }
 }

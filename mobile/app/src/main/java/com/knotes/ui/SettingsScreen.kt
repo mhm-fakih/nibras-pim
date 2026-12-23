@@ -139,6 +139,7 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
     var reminderSound by remember { mutableStateOf(current.reminderSoundUri) }
     var reminderDismiss by remember { mutableStateOf(current.reminderRequireDismiss) }
     var reminderIgnoreSilent by remember { mutableStateOf(current.reminderIgnoreSilent) }
+    var reminderWakeScreen by remember { mutableStateOf(current.reminderWakeScreen) }
     var reminderRepeat by remember { mutableStateOf(current.reminderRepeatCount.toString()) }
     var statusNotif by remember { mutableStateOf(current.statusNotificationEnabled) }
     var syncEnabled by remember { mutableStateOf(current.syncEnabled) }
@@ -278,8 +279,8 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                 audioLibraryRoots = audioLibraryRoots.toList(),
                 galleryDir = galleryDir,
                 videosDir = videosDir,
-                calendarStartHour = calStart.toIntOrNull() ?: 5,
-                calendarEndHour = calEnd.toIntOrNull() ?: 22,
+                calendarStartHour = calStart.toIntOrNull() ?: 7,
+                calendarEndHour = calEnd.toIntOrNull() ?: 21,
                 calendarEnabled = calendarEnabled,
                 calendar24h = calendar24h,
                 prayerEnabled = prayerEnabled,
@@ -301,6 +302,7 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                 reminderSoundUri = reminderSound,
                 reminderRequireDismiss = reminderDismiss,
                 reminderIgnoreSilent = reminderIgnoreSilent,
+                reminderWakeScreen = reminderWakeScreen,
                 reminderRepeatCount = reminderRepeat.toIntOrNull() ?: 4,
                 statusNotificationEnabled = statusNotif,
                 syncEnabled = syncEnabled,
@@ -1022,6 +1024,17 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                     }
                     Switch(checked = reminderIgnoreSilent, onCheckedChange = { reminderIgnoreSilent = it })
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.settings_reminder_wake_screen_title), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.settings_reminder_wake_screen_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = reminderWakeScreen, onCheckedChange = { reminderWakeScreen = it })
+                }
                 OutlinedTextField(
                     value = reminderRepeat,
                     onValueChange = { reminderRepeat = it.filter { c -> c.isDigit() } },
@@ -1032,6 +1045,20 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // Plays a reminder now with the sound, ring count and dismiss mode above (unsaved
+                // values included), so the count can be heard without waiting for a real plan.
+                OutlinedButton(onClick = {
+                    context.sendBroadcast(
+                        Intent(context, com.knotes.reminder.ReminderReceiver::class.java)
+                            .setAction(com.knotes.reminder.ReminderScheduler.ACTION_FIRE)
+                            .putExtra(com.knotes.reminder.ReminderScheduler.EXTRA_SUMMARY, context.getString(R.string.settings_reminder_test_title))
+                            .putExtra(com.knotes.reminder.ReminderScheduler.EXTRA_START, System.currentTimeMillis())
+                            .putExtra(com.knotes.reminder.ReminderScheduler.EXTRA_OFFSET, 0)
+                            .putExtra(com.knotes.reminder.ReminderScheduler.EXTRA_REQUIRE_DISMISS, reminderDismiss)
+                            .putExtra(com.knotes.reminder.ReminderScheduler.EXTRA_SOUND, reminderSound)
+                            .putExtra(com.knotes.reminder.ReminderScheduler.EXTRA_REPEAT_COUNT, reminderRepeat.toIntOrNull() ?: 4),
+                    )
+                }) { Text(stringResource(R.string.settings_reminder_test)) }
 
                     HorizontalDivider()
                 Text(stringResource(R.string.settings_status_header), style = MaterialTheme.typography.titleMedium)

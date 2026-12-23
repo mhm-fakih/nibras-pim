@@ -179,6 +179,7 @@
     </plurals>
     <string name="widgets_collect_range_since_last">Since last copy</string>
     <string name="widgets_collect_range_today">Today</string>
+    <string name="widgets_collect_range_2">Last 2 days</string>
     <string name="widgets_collect_range_7">Last 7 days</string>
     <string name="widgets_collect_range_30">Last 30 days</string>
     <string name="widgets_collect_range_all">Everything</string>

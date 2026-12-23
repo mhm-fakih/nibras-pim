@@ -61,6 +61,11 @@ private fun NibrasRecord.toJson(): JSONObject = JSONObject()
     .put("endDate", endDate)
     .put("fulltext", fulltext)
     .put("files", JSONArray(files))
+    .put("status", status)
+    .put("priority", priority ?: JSONObject.NULL)
+    .put("department", department)
+    .put("typeName", typeName)
+    .put("lastUpdated", lastUpdated)
 
 private fun recordFromJson(o: JSONObject): NibrasRecord = NibrasRecord(
     type = o.optString("type"),
@@ -80,4 +85,9 @@ private fun recordFromJson(o: JSONObject): NibrasRecord = NibrasRecord(
     endDate = o.optString("endDate"),
     fulltext = o.optString("fulltext"),
     files = o.optJSONArray("files")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+    status = o.optString("status"),
+    priority = if (o.has("priority") && !o.isNull("priority")) o.optInt("priority") else null,
+    department = o.optString("department"),
+    typeName = o.optString("typeName"),
+    lastUpdated = o.optString("lastUpdated"),
 )

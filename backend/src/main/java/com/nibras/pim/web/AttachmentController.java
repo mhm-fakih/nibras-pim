@@ -73,6 +73,12 @@ public class AttachmentController {
         return service.repoFiles(module, id).stream().map(RepoFileDto::of).toList();
     }
 
+    /** Bytes in the record's folder per repository (1/2/3), nested files included. */
+    @GetMapping("/folder-sizes")
+    public java.util.Map<Integer, Long> folderSizes(@PathVariable String module, @PathVariable long id) {
+        return service.folderSizes(module, id);
+    }
+
     @GetMapping("/file")
     public ResponseEntity<Resource> download(@PathVariable String module, @PathVariable long id,
                                              @RequestParam(defaultValue = "1") int repo,

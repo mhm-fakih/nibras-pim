@@ -2,7 +2,7 @@
 <resources>
     <string name="quran_title">القرآن</string>
     <string name="quran_rail">القرآن</string>
-    <string name="quran_filter">اسم السورة أو رقمها</string>
+    <string name="quran_filter">اسم السورة أو رقمها، أو كلمات من آية</string>
     <string name="quran_order_mushaf">المصحف</string>
     <string name="quran_order_revelation">النزول</string>
     <string name="quran_only_bookmarked">المعلَّمة</string>
@@ -48,4 +48,10 @@
         <item quantity="many">%1$d آية</item>
         <item quantity="other">%1$d آية</item>
     </plurals>
+    <string name="quran_surah_hits">السور (%1$d)</string>
+    <string name="quran_aya_hits">الآيات (%1$d) — في %2$d من %3$d سورة محفوظة على الهاتف</string>
+    <string name="quran_search_save_hint">احفظ كل السور (زر التنزيل في الأعلى) ليشمل البحث كل الآيات.</string>
+    <string name="quran_searching">جارٍ البحث في الآيات…</string>
+    <string name="quran_hit_exegesis">في التفسير</string>
+    <string name="quran_hit_notes">في الملاحظات</string>
 </resources>

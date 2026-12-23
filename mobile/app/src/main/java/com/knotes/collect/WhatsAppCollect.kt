@@ -66,12 +66,14 @@ object WhatsAppCollect {
      * copy); the others override it for one run from the Collect page — catching up after a
      * holiday, or taking the whole backlog once.
      */
-    enum class Range { SINCE_LAST, TODAY, DAYS_7, DAYS_30, ALL }
+    /** In menu order: Today is the default; Since last copy (slow: a full scan) comes last. */
+    enum class Range { TODAY, DAYS_2, DAYS_7, DAYS_30, ALL, SINCE_LAST }
 
     /** The cut-off [range] means at [now]; null for [Range.SINCE_LAST] (per-kind marks). */
     fun cutoff(range: Range, now: Long = System.currentTimeMillis()): Long? = when (range) {
         Range.SINCE_LAST -> null
         Range.TODAY -> startOfToday(now)
+        Range.DAYS_2 -> startOfToday(now) - TimeUnit.DAYS.toMillis(1)
         Range.DAYS_7 -> startOfToday(now) - TimeUnit.DAYS.toMillis(6)
         Range.DAYS_30 -> startOfToday(now) - TimeUnit.DAYS.toMillis(29)
         Range.ALL -> 0L
@@ -142,10 +144,40 @@ object WhatsAppCollect {
         now: Long = System.currentTimeMillis(),
         range: Range = Range.SINCE_LAST,
     ): List<FoundFile> {
-        cutoff(range, now)?.let { from -> return FileCollector.scanChangedSince(dir, from - 1, format) }
+        val copied = copiedKeys(context)
+        cutoff(range, now)?.let { from ->
+            // A fixed range (Today, Last 7 days…) still leaves out what was already copied.
+            return FileCollector.scanChangedSince(dir, from - 1, format).filter { keyOf(it.source) !in copied }
+        }
         val sinceBy = sinceByKind(context, now)
         return FileCollector.scanChangedSince(dir, sinceBy.values.min(), format)
-            .filter { it.source.lastModified() > sinceBy.getValue(kindOf(it)) }
+            .filter { it.source.lastModified() > sinceBy.getValue(kindOf(it)) && keyOf(it.source) !in copied }
+    }
+
+    // ---- the files already copied ------------------------------------------------------------
+    // One line per copied file (path, mtime, size) in the app's own storage. The per-kind marks
+    // only say WHEN a kind was last copied, which is enough for "Since last copy" but not for a
+    // fixed range: a copy of today's statuses says nothing about the ones from three days ago.
+
+    private const val COPIED_FILE = "whatsapp_copied.tsv"
+
+    private fun keyOf(f: File): String = "${f.absolutePath}\t${f.lastModified()}\t${f.length()}"
+
+    private fun copiedKeys(context: Context): Set<String> {
+        val f = File(context.filesDir, COPIED_FILE)
+        return if (f.isFile) f.readLines().filter { it.isNotBlank() }.toHashSet() else emptySet()
+    }
+
+    /** Remember [files] as copied; entries for files WhatsApp has since deleted are dropped. */
+    @Synchronized
+    fun rememberCopied(context: Context, files: List<File>) {
+        if (files.isEmpty()) return
+        val f = File(context.filesDir, COPIED_FILE)
+        val kept = copiedKeys(context).filter { File(it.substringBefore('\t')).exists() }
+        val all = LinkedHashSet(kept).apply { files.forEach { add(keyOf(it)) } }
+        val tmp = File(context.filesDir, "$COPIED_FILE.tmp")
+        tmp.writeText(all.joinToString("\n", postfix = "\n"))
+        tmp.renameTo(f)
     }
 
     /**
@@ -170,6 +202,7 @@ object WhatsAppCollect {
             found, newDir, format, type, priority, category,
             description = NOTE_TITLE, heading = heading, copy = true,
         )
+        rememberCopied(context, found.zip(result.second).filter { it.second.ok }.map { it.first.source })
         if (result.second.all { it.ok }) markCollected(context, kinds, startedAt)
         return result
     }

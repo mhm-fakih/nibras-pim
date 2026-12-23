@@ -23,6 +23,8 @@ import { UsersPage } from './pages/UsersPage';
 import { PermissionsPage } from './pages/PermissionsPage';
 import { ShortcutsProvider } from './components/ShortcutsProvider';
 import { NotificationWatcher } from './components/NotificationWatcher';
+import { UsageTracker } from './components/UsageTracker';
+import { UsagePage } from './pages/UsagePage';
 import { TitleMarks } from './components/TitleMarks';
 import { CalendarPage } from './pages/CalendarPage';
 import { RecordReadPage } from './pages/RecordReadPage';
@@ -110,6 +112,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                     <SetupWizard />
                     <ShortcutsProvider>
                       <NotificationWatcher />
+                      <UsageTracker />
                       <TitleMarks />
                       <Routes>
                         <Route path="/calendar" element={<CalendarPage />} />
@@ -129,6 +132,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                         <Route path="/bookmarks" element={<BookmarksPage />} />
                         <Route path="/indicators" element={<IndicatorsPage />} />
                         <Route path="/insights" element={<InsightsPage />} />
+                        <Route path="/usage" element={<UsagePage />} />
                         <Route path="/flashcards" element={<FlashCardsPage />} />
                         <Route path="/highlights" element={<HighlightsPage />} />
                         <Route path="/local-notes" element={<LocalNotesPage />} />

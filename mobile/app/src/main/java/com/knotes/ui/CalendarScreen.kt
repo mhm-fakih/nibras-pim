@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,7 +59,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -125,6 +131,7 @@ fun CalendarScreen(
     username: String,
     miniCalendarVisible: Boolean = true,
     clock24h: Boolean = false,
+    onHoursChange: (start: Int, end: Int) -> Unit = { _, _ -> },
 ) {
     use24h = clock24h
     val vm: CalendarViewModel = viewModel()
@@ -155,11 +162,42 @@ fun CalendarScreen(
 
     val events = fetched + pending
 
+    // The header's extras (week strip, Shamsi/Hijri dates, official occasions) fold away from a
+    // toggle beside them, remembered, so the grid can have that height back.
+    val headerPrefs = remember { context.getSharedPreferences("knotes_calendar_ui", android.content.Context.MODE_PRIVATE) }
+    var headerCollapsed by remember { mutableStateOf(headerPrefs.getBoolean("header_collapsed", false)) }
+    fun setHeaderCollapsed(v: Boolean) {
+        headerCollapsed = v
+        headerPrefs.edit().putBoolean("header_collapsed", v).apply()
+    }
+    // Full screen: the app's rail, the mini player and the system bars give way to the calendar.
+    val fullScreen by CalendarChrome.fullScreen.collectAsState()
+    androidx.activity.compose.BackHandler(enabled = fullScreen) { CalendarChrome.fullScreen.value = false }
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(fullScreen) {
+        val window = (view.context as? android.app.Activity)?.window
+        val ctl = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        if (fullScreen && ctl != null) {
+            ctl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            ctl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { ctl?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+    }
+    // Leaving the page leaves full screen too, so no other page opens without its rail.
+    DisposableEffect(Unit) { onDispose { CalendarChrome.fullScreen.value = false } }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(if (dayCount == 1) anchor.format(DAY) else stringResource(R.string.server_calendar_date_range, anchor.format(DAY), days.last().format(DAY))) },
                 actions = {
+                    IconButton(onClick = { CalendarChrome.fullScreen.value = !fullScreen }) {
+                        Icon(
+                            if (fullScreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                            contentDescription = stringResource(
+                                if (fullScreen) R.string.server_calendar_exit_full_screen else R.string.server_calendar_full_screen),
+                        )
+                    }
                     IconButton(onClick = { batchOpen = true }) {
                         Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = stringResource(R.string.server_calendar_batch_title))
                     }
@@ -177,8 +215,28 @@ fun CalendarScreen(
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             // Quick-jump strip: the last two ISO weeks; tap a day to jump the view there. Hidden when
             // the "Mini calendar" setting is off.
-            if (miniCalendarVisible) {
+            if (miniCalendarVisible && !headerCollapsed) {
                 MiniCalendar(anchor = anchor, events = events, onPick = { anchorEpochDay = it.toEpochDay() })
+                HorizontalDivider()
+            }
+            // Slot size and the hours the grid shows — with the folding header, so they give their
+            // height back to the grid when it is folded.
+            if (!headerCollapsed) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(stringResource(R.string.server_calendar_slot), style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.width(6.dp))
+                    listOf(15, 30, 60).forEach { m ->
+                        SmallToggle(stringResource(R.string.server_calendar_minutes_short, m), selected = slotMin == m) { slotMin = m }
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    HourPicker(startHour, 0..23) { h -> onHoursChange(h, maxOf(endHour, h + 1)) }
+                    Text("–", modifier = Modifier.padding(horizontal = 2.dp))
+                    HourPicker(endHour, 1..24) { h -> onHoursChange(minOf(startHour, h - 1), h) }
+                }
                 HorizontalDivider()
             }
 
@@ -192,6 +250,10 @@ fun CalendarScreen(
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.server_calendar_next))
                 }
                 Spacer(Modifier.weight(1f))
+                if (loading) {
+                    Text(stringResource(R.string.server_loading), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(6.dp))
+                }
                 FilterChip(selected = dayCount == 1, onClick = { dayCount = 1 }, label = { Text(stringResource(R.string.server_calendar_days_short, 1)) })
                 Spacer(Modifier.width(4.dp))
                 FilterChip(selected = dayCount == 3, onClick = { dayCount = 3 }, label = { Text(stringResource(R.string.server_calendar_days_short, 3)) })
@@ -201,7 +263,16 @@ fun CalendarScreen(
             val official by com.knotes.calendar.IranCalendar.days.collectAsState()
             val hijriOffset = remember { com.knotes.prayer.PrayerSettingsStore(context).value.hijriOffsetDays }
             Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Spacer(Modifier.width(TIME_COL))
+                // The fold toggle sits in the corner above the hour labels, beside what it folds.
+                Box(Modifier.width(TIME_COL), contentAlignment = Alignment.TopCenter) {
+                    IconButton(onClick = { setHeaderCollapsed(!headerCollapsed) }, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            if (headerCollapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
+                            contentDescription = stringResource(
+                                if (headerCollapsed) R.string.server_calendar_show_header else R.string.server_calendar_hide_header),
+                        )
+                    }
+                }
                 days.forEach { d ->
                     val isToday = d == LocalDate.now()
                     val off = official[d]
@@ -216,13 +287,13 @@ fun CalendarScreen(
                             color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(d.format(DAY), style = MaterialTheme.typography.labelMedium,
                             color = if (holiday) Color(0xFFD32F2F) else if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                        Text(
+                        if (!headerCollapsed) Text(
                             "${com.knotes.calendar.Shamsi.faDigits(sh.day)} ${sh.monthFa} · ${com.knotes.calendar.Shamsi.arDigits(hj.day)} ${hj.monthArabic}",
                             style = MaterialTheme.typography.labelSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl),
                             fontSize = 10.sp, maxLines = 1,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        off?.occasions?.take(2)?.forEach { o ->
+                        if (!headerCollapsed) off?.occasions?.take(2)?.forEach { o ->
                             Text(
                                 o.fa,
                                 style = MaterialTheme.typography.labelSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl),
@@ -232,7 +303,7 @@ fun CalendarScreen(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                             )
                         }
-                        if ((off?.occasions?.size ?: 0) > 2) {
+                        if (!headerCollapsed && (off?.occasions?.size ?: 0) > 2) {
                             Text("+${off!!.occasions.size - 2}", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -253,20 +324,6 @@ fun CalendarScreen(
                 modifier = Modifier.weight(1f),
             )
 
-            // Slot size selector, under the calendar.
-            HorizontalDivider()
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                Text(stringResource(R.string.server_calendar_slot), style = MaterialTheme.typography.labelMedium)
-                Spacer(Modifier.width(8.dp))
-                listOf(15, 30, 60).forEach { m ->
-                    FilterChip(selected = slotMin == m, onClick = { slotMin = m }, label = { Text(stringResource(R.string.server_calendar_minutes_short, m)) })
-                    Spacer(Modifier.width(4.dp))
-                }
-                if (loading) {
-                    Spacer(Modifier.weight(1f))
-                    Text(stringResource(R.string.server_loading), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                }
-            }
         }
     }
 
@@ -506,10 +563,17 @@ private fun CalendarGrid(
         }
     }
 
-    // Fit the whole day in the available height (no scrolling).
+    // Fit the whole day when that leaves each hour enough room; otherwise hours keep a readable
+    // height and the grid scrolls (a fitted 15-hour day made a 30-minute plan ~25dp tall).
+    val scroll = rememberScrollState()
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val hourHeight = maxHeight / totalHours
+        val hourHeight = maxOf(maxHeight / totalHours, MIN_HOUR_HEIGHT)
         val hourPx = with(LocalDensity.current) { hourHeight.toPx() }
+        // Open on the current time (an hour before it) rather than at the top of the day.
+        LaunchedEffect(hourPx, startHour) {
+            val mins = LocalTime.now().let { it.hour * 60 + it.minute } - 60 - startHour * 60
+            scroll.scrollTo((hourPx * mins / 60f).toInt().coerceAtLeast(0))
+        }
 
         // Pixel y within a day column → snapped minute-of-day, clamped to the visible window.
         fun snap(y: Float): Int {
@@ -517,7 +581,7 @@ private fun CalendarGrid(
             return ((mins / slotMin) * slotMin).coerceIn(startHour * 60, endHour * 60)
         }
 
-        Row(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxWidth().verticalScroll(scroll).height(hourHeight * totalHours)) {
             // Hour labels: one box per hour, label sitting on that hour's line.
             Column(modifier = Modifier.width(TIME_COL).fillMaxHeight()) {
                 for (h in startHour until endHour) {
@@ -534,6 +598,8 @@ private fun CalendarGrid(
             }
             days.forEach { day ->
                 val dayEvents = events.filter { it.date == day }
+                // Overlapping events side by side, so a long one can't hide a short one under it.
+                val slots = remember(dayEvents) { com.knotes.nibras.CalendarLanes.layout(dayEvents) }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -552,8 +618,11 @@ private fun CalendarGrid(
                                 y += slotPx; i++
                             }
                             drawLine(lineColor, Offset(0f, 0f), Offset(0f, size.height), strokeWidth = 1f)
-
-                            // Thin "now" line + dot, only on today's column and within the window.
+                        }
+                        // The "now" line + dot, drawn OVER the events (it used to vanish under one),
+                        // only on today's column and within the window.
+                        .drawWithContent {
+                            drawContent()
                             if (day == LocalDate.now()) {
                                 val nowMin = now.hour * 60 + now.minute
                                 if (nowMin in (startHour * 60)..(endHour * 60)) {
@@ -595,9 +664,10 @@ private fun CalendarGrid(
                             )
                         },
                 ) {
-                    dayEvents.forEach { e ->
+                    dayEvents.forEachIndexed { i, e ->
                         EventBlock(
                             e = e,
+                            slot = slots[i],
                             startHour = startHour,
                             endHour = endHour,
                             slotMin = slotMin,
@@ -650,6 +720,7 @@ private enum class DragMode { RESIZE_START, RESIZE_END, MOVE }
 @Composable
 private fun EventBlock(
     e: CalendarEvent,
+    slot: com.knotes.nibras.CalendarLanes.Slot,
     startHour: Int,
     endHour: Int,
     slotMin: Int,
@@ -732,11 +803,25 @@ private fun EventBlock(
     val onContainer = if (e.type == "P") Color(0xFF1B5E20) else Color(0xFF01579B)
     // Let the summary wrap to as many lines as the block height can hold (~14dp per line).
     val maxLines = (height.value / 14f).toInt().coerceIn(1, 8)
+    // A short block (a 30-minute plan when the whole day is fitted on screen is ~25dp) can't take
+    // a normal line plus padding: the text was cut in half. One smaller line, centred, with no
+    // vertical padding, fits it whole.
+    val compact = height < 34.dp
 
     Box(
         modifier = Modifier
             .offset(y = top)
-            .fillMaxWidth()
+            // Its share of the day column: lane `slot.lane` of `slot.lanes` (from the start edge).
+            .layout { measurable, constraints ->
+                // Events stop short of the column's end edge: a free strip where the grid lines and
+                // the "now" line always show, and an empty slot can still be tapped.
+                val usable = (constraints.maxWidth - EVENT_GUTTER.roundToPx()).coerceAtLeast(constraints.maxWidth / 2)
+                val laneW = usable / slot.lanes.coerceAtLeast(1)
+                val placeable = measurable.measure(constraints.copy(minWidth = laneW, maxWidth = laneW))
+                layout(constraints.maxWidth, placeable.height) {
+                    placeable.placeRelative(laneW * slot.lane, 0)
+                }
+            }
             .height(height)
             .padding(horizontal = 2.dp, vertical = 1.dp)
             .background(container, RoundedCornerShape(4.dp))
@@ -751,14 +836,23 @@ private fun EventBlock(
                     onDragCancel = { cancelDrag() },
                 )
             }
-            .padding(horizontal = 4.dp, vertical = 1.dp),
+            .padding(horizontal = 4.dp, vertical = if (compact) 0.dp else 1.dp),
+        contentAlignment = if (compact) Alignment.CenterStart else Alignment.TopStart,
     ) {
+        val base = MaterialTheme.typography.labelSmall
         Text(
             (if (e.seriesId.isNotBlank()) "⟳ " else "") +
-                "${timeOfMin(startMin).format(HHMM)} ${e.summary}",
-            style = MaterialTheme.typography.labelSmall,
+                // The time stays one left-to-right unit (an RTL line showed "AM 9:00"); a short or
+                // side-by-side block leaves it out — its place on the grid already says when, and
+                // the narrow width is better spent on the summary.
+                (if (compact || slot.lanes > 1) "" else "\u2066${timeOfMin(startMin).format(HHMM)}\u2069 ") +
+                e.summary,
+            // Not trimmed to the font size: Arabic letters reach well above and below it and were
+            // clipped. A smaller size with its natural line height fits a 30-minute block.
+            style = if (compact) base.copy(fontSize = 10.sp, lineHeight = 14.sp).withSummaryDirection(e.summary) else base.withSummaryDirection(e.summary),
             color = onContainer,
-            maxLines = maxLines,
+            maxLines = if (compact) 1 else maxLines,
+            modifier = Modifier.fillMaxWidth(),
             overflow = TextOverflow.Ellipsis,
         )
 
@@ -895,4 +989,58 @@ private fun AddEntryDialog(
             }
         }
     }
+}
+
+/**
+ * An Arabic (or other right-to-left) summary reads right-to-left and sits on the right, the time
+ * first on that side. The time's Latin "AM/PM" would otherwise make the line left-to-right.
+ */
+private fun androidx.compose.ui.text.TextStyle.withSummaryDirection(summary: String) =
+    if (com.knotes.util.Bidi.isRtlLine(summary) == true)
+        copy(textDirection = TextDirection.Rtl, textAlign = androidx.compose.ui.text.style.TextAlign.Start)
+    else this
+
+/** The least height an hour gets on the grid: a 30-minute block (~26dp) then holds one compact line. */
+private val MIN_HOUR_HEIGHT = 52.dp
+
+/** Whether the calendar is shown full screen (read by the app shell to drop its rail and player). */
+object CalendarChrome {
+    val fullScreen = kotlinx.coroutines.flow.MutableStateFlow(false)
+}
+
+/** The strip at the end of each day column that events leave free. */
+private val EVENT_GUTTER = 14.dp
+
+/** An hour as a chip that opens the list of [range]; 24 reads as midnight at the day's end. */
+@Composable
+private fun HourPicker(hour: Int, range: IntRange, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        SmallToggle(hourLabel(hour), selected = false) { open = true }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            range.forEach { h ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(hourLabel(h)) },
+                    onClick = { open = false; onPick(h) },
+                )
+            }
+        }
+    }
+}
+
+/** A compact outlined toggle for the calendar's settings row (Material chips were too wide to fit). */
+@Composable
+private fun SmallToggle(label: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Text(
+        label,
+        style = MaterialTheme.typography.labelSmall,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+    )
 }

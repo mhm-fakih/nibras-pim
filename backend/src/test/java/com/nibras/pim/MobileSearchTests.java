@@ -133,4 +133,21 @@ class MobileSearchTests extends AuthTestSupport {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
     }
+
+    @Test
+    void exportsCarryTheFieldsThePhoneGroupsAndSortsBy() throws Exception {
+        IndexCard n = new IndexCard();
+        n.setSummary(tag + " grouped");
+        n.setBookmarked(true);
+        n.setPriority(4);
+        notes.saveAndFlush(n);
+
+        String body = mvc.perform(get("/sync/exportJsonN").header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).contains(tag + " grouped");
+        assertThat(body).contains("\"priority\":4");
+        assertThat(body).contains("\"lastUpdated\":\"");
+    }
 }

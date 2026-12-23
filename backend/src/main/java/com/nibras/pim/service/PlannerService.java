@@ -57,6 +57,10 @@ public class PlannerService extends AbstractCrudService<Planner, PlannerDto> {
                 p.getDepartment() == null ? null : deptLookup(p.getDepartment()),
                 p.getCourse() == null ? null : courseLookup(p.getCourse()),
                 p.getTags().stream().map(t -> new TagDto(t.getId(), t.getName())).toList(),
+                p.getTask() == null ? null : p.getTask().getId(),
+                p.getGoal() == null ? null : p.getGoal().getId(),
+                p.getTask() == null ? null : recordLookup(p.getTask().getId(), p.getTask().feedTitle()),
+                p.getGoal() == null ? null : recordLookup(p.getGoal().getId(), p.getGoal().feedTitle()),
                 coverExists(p.getId()), p.getDateCreated(), p.getLastUpdated());
     }
 
@@ -90,6 +94,14 @@ public class PlannerService extends AbstractCrudService<Planner, PlannerDto> {
         p.setDepartment(ref(Department.class, dto.departmentId()));
         p.setCourse(ref(Course.class, dto.courseId()));
         p.setTags(resolveTags(dto.tagIds()));
+        // Set here only when sent (the record form's allowlist leaves them out); unlinking goes
+        // through POST /{id}/link with no target.
+        if (dto.taskId() != null) {
+            p.setTask(ref(com.nibras.pim.domain.Task.class, dto.taskId()));
+        }
+        if (dto.goalId() != null) {
+            p.setGoal(ref(com.nibras.pim.domain.Goal.class, dto.goalId()));
+        }
     }
 
     /**

@@ -101,7 +101,30 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
 
     @Transactional(readOnly = true)
     public Page<D> list(FilterParams f, Pageable pageable) {
+        return list(f, pageable, null);
+    }
+
+    /**
+     * The list, optionally grouped: {@code groupBy = "goal"} orders the records by their goal
+     * (by its title, records without a goal last) ahead of the requested sort, so a page reads as
+     * runs of one goal's tasks. Modules without a goal field ignore it.
+     */
+    @Transactional(readOnly = true)
+    public Page<D> list(FilterParams f, Pageable pageable, String groupBy) {
         String q = f.q() == null ? "" : f.q().trim();
+        boolean byGoal = "goal".equals(groupBy);
+        if (byGoal && (q.isEmpty() || q.matches("\\d+") || searchFields().isEmpty())) {
+            Sort requested = pageable.getSort();
+            Specification<E> grouped = spec(f).and((root, query, cb) -> {
+                if (Long.class != query.getResultType() && !query.isDistinct() && has(root, "goal")) {
+                    List<jakarta.persistence.criteria.Order> orders = new ArrayList<>(goalOrders(root, cb));
+                    orders.addAll(org.springframework.data.jpa.repository.query.QueryUtils.toOrders(requested, root, cb));
+                    query.orderBy(orders);
+                }
+                return null;
+            });
+            return repo.findAll(grouped, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize())).map(this::toDto);
+        }
         if (q.isEmpty() || q.matches("\\d+") || searchFields().isEmpty()) {
             return repo.findAll(spec(f), pageable).map(this::toDto);
         }
@@ -117,6 +140,9 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
                 var t = cb.lower(root.get(title).as(String.class));
                 String lq = q.toLowerCase();
                 List<jakarta.persistence.criteria.Order> orders = new ArrayList<>();
+                if (byGoal && has(root, "goal")) {
+                    orders.addAll(goalOrders(root, cb));
+                }
                 if (titleHitsByRecency() && has(root, "lastUpdated")) {
                     // Every title hit first, most recently updated first; then the rest (found in
                     // the description, notes or full text) in the requested order.
@@ -137,6 +163,16 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
         });
         Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
         return repo.findAll(ranked, unsorted).map(this::toDto);
+    }
+
+    /** Goal first (records without one last), then by the goal's title and id. */
+    private static List<jakarta.persistence.criteria.Order> goalOrders(
+            jakarta.persistence.criteria.Root<?> root, jakarta.persistence.criteria.CriteriaBuilder cb) {
+        var g = root.join("goal", jakarta.persistence.criteria.JoinType.LEFT);
+        return List.of(
+                cb.asc(cb.selectCase().when(cb.isNull(g.get("id")), 1).otherwise(0)),
+                cb.asc(cb.coalesce(g.get("title"), g.get("summary"))),
+                cb.asc(g.get("id")));
     }
 
     /**
@@ -187,6 +223,7 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
         facet(out, "type", "types", withType(f, null));
         facet(out, "context", "contexts", withContext(f, null));
         facet(out, "priority", "priorities", withPriority(f, null));
+        facet(out, "goal", "goals", withGoal(f, null));
         return out;
     }
 
@@ -200,7 +237,9 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
         // A lookup groups by its id through a LEFT join, so records without one form the null group;
         // priority, a plain column, groups by its value. Anything else by that name isn't a menu.
         boolean column = "priority".equals(attr);
-        if (!column && !com.nibras.pim.domain.lookup.LookupEntity.class.isAssignableFrom(root.get(attr).getJavaType())) {
+        // A task's goal is a record, not a lookup, but its menu is counted the same way.
+        boolean goal = "goal".equals(attr) && root.get(attr).getJavaType() == com.nibras.pim.domain.Goal.class;
+        if (!column && !goal && !com.nibras.pim.domain.lookup.LookupEntity.class.isAssignableFrom(root.get(attr).getJavaType())) {
             return;
         }
         jakarta.persistence.criteria.Expression<?> by = !column
@@ -245,6 +284,13 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
                 f.dashboard(), f.statusId(), f.typeId(), f.priority(), f.tagId(), f.goalId(), f.writingId(),
                 f.noStatus(), f.noType(), f.noDepartment(), f.noPriority(), f.hasTags(), f.overdue(), f.dueSoon(),
                 f.highPriority(), f.recentCreated(), f.recentUpdated(), f.activeStatus(), v);
+    }
+
+    private static FilterParams withGoal(FilterParams f, Long v) {
+        return new FilterParams(f.q(), f.createdOn(), f.onDay(), f.from(), f.to(), f.bookmarked(), f.urgent(),
+                f.dashboard(), f.statusId(), f.typeId(), f.priority(), f.tagId(), v, f.writingId(), f.noStatus(),
+                f.noType(), f.noDepartment(), f.noPriority(), f.hasTags(), f.overdue(), f.dueSoon(),
+                f.highPriority(), f.recentCreated(), f.recentUpdated(), f.activeStatus(), f.contextId());
     }
 
     private static FilterParams withPriority(FilterParams f, Integer v) {
@@ -334,9 +380,14 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
         Class<?> type = bw.getPropertyType(field);
         Object ref = targetId == null ? null : em.getReference(type, targetId);
         bw.setPropertyValue(field, ref);
+        afterReference(entity, field);
         E saved = repo.saveAndFlush(entity);
         reindex(saved);
         return toDto(saved);
+    }
+
+    /** A module's follow-up to a link set by {@link #setReference}; none by default. */
+    protected void afterReference(E entity, String field) {
     }
 
     /** The record's title as feeds and search show it. */
@@ -805,6 +856,11 @@ public abstract class AbstractCrudService<E extends BaseEntity, D extends Versio
     }
 
     /** Course projection (display title is its summary). */
+    /** A linked record (task, goal) as an option: its id and title. */
+    protected static LookupDto recordLookup(Long id, String title) {
+        return new LookupDto(id, title, null, null);
+    }
+
     protected static LookupDto courseLookup(com.nibras.pim.domain.lookup.Course c) {
         return new LookupDto(c.getId(), c.feedTitle(), c.getCode(), null);
     }

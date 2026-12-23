@@ -67,6 +67,74 @@ class ShotService : AccessibilityService() {
                 .collect { (wanted, _, _) -> removeBubble(); if (wanted) addBubble() }
         }
         if (Build.VERSION.SDK_INT >= 26) registerA11yButton()
+        sc.launch {
+            Shots.state.map { it.settings.logEnabled to it.settings.logMinutes }
+                .distinctUntilChanged()
+                .collect { (on, _) -> setLogging(on) }
+        }
+    }
+
+    // ---- activity log --------------------------------------------------------------------------
+
+    private var logging = false
+    /** The app last brought to the front (window changes only: nothing on the screen is read). */
+    private var frontPkg: String? = null
+    private var lastTouch = 0L
+    private var lastTick = 0L
+    private var lastSig: IntArray? = null
+    private val logTick = Runnable { logTick() }
+
+    private fun setLogging(on: Boolean) {
+        logging = on
+        main.removeCallbacks(logTick)
+        // Window changes (which app is in front) and touches (clicks, scrolls, typing) only while the log is on.
+        runCatching {
+            serviceInfo = serviceInfo.apply {
+                eventTypes = AccessibilityEvent.TYPE_ANNOUNCEMENT or (if (on) LOG_EVENTS else 0)
+            }
+        }.onFailure { Log.w(TAG, "event types not set", it) }
+        if (on && Build.VERSION.SDK_INT >= 30) {
+            lastTick = System.currentTimeMillis()
+            main.postDelayed(logTick, intervalMs())
+        }
+    }
+
+    private fun intervalMs() = Shots.state.value.settings.logMinutes.coerceAtLeast(1) * 60_000L
+
+    private fun logTick() {
+        if (!logging) return
+        main.postDelayed(logTick, intervalMs())
+        val since = lastTick
+        lastTick = System.currentTimeMillis()
+        if (Build.VERSION.SDK_INT < 30 || busy || !ActivityLog.inUse(this)) return
+        val touched = lastTouch > since
+        // Nibras itself is known without waiting for a window change (the log is switched on from inside it).
+        val pkg = if (MainActivity.visible) packageName else frontPkg
+        val dir = Shots.state.value.settings.logDir
+        runCatching {
+            takeScreenshot(Display.DEFAULT_DISPLAY, io, object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    val bmp = runCatching {
+                        result.hardwareBuffer.use { hb ->
+                            Bitmap.wrapHardwareBuffer(hb, result.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
+                        }
+                    }.getOrNull() ?: return
+                    try {
+                        val sig = ActivityLog.signature(bmp)
+                        // Untouched and unchanged: the screen was left on, not used.
+                        if (!touched && ActivityLog.sameScreen(lastSig, sig)) return
+                        lastSig = sig
+                        ActivityLog.save(this@ShotService, dir, bmp, pkg)
+                    } finally { bmp.recycle() }
+                }
+
+                override fun onFailure(errorCode: Int) {
+                    Log.i(TAG, "activity shot failed: $errorCode")
+                    // An app that blocks screenshots (a bank, a password manager): its time is still logged.
+                    if (touched) ActivityLog.note(this@ShotService, dir, pkg, "no screenshot: $errorCode")
+                }
+            })
+        }.onFailure { Log.w(TAG, "activity takeScreenshot", it) }
     }
 
     @RequiresApi(26)
@@ -83,7 +151,19 @@ class ShotService : AccessibilityService() {
         a11yCallback = cb
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (!logging || event == null) return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val pkg = event.packageName?.toString()
+            if (pkg != null && pkg != "com.android.systemui" && !isKeyboard(pkg)) frontPkg = pkg
+        }
+        lastTouch = System.currentTimeMillis()
+    }
+
+    private fun isKeyboard(pkg: String): Boolean {
+        val ime = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD) ?: return false
+        return ime.substringBefore('/') == pkg
+    }
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -98,6 +178,8 @@ class ShotService : AccessibilityService() {
 
     private fun teardown() {
         if (instance === this) instance = null
+        logging = false
+        main.removeCallbacks(logTick)
         removeBubble()
         scope?.cancel()
         scope = null
@@ -199,6 +281,8 @@ class ShotService : AccessibilityService() {
 
     @RequiresApi(30)
     private fun takeNow() {
+        // Read before the annotator opens (which makes the app visible): was the shot of Nibras itself?
+        val shotOfThisApp = MainActivity.visible
         runCatching {
             takeScreenshot(Display.DEFAULT_DISPLAY, io, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
@@ -215,7 +299,7 @@ class ShotService : AccessibilityService() {
                         done()
                         if (file == null) { Toast.makeText(this@ShotService, R.string.shots_toast_not_saved, Toast.LENGTH_LONG).show(); return@post }
                         vibrate(longArrayOf(0, 35))
-                        if (Shots.state.value.settings.openAnnotator) openAnnotator(file)
+                        if (Shots.state.value.settings.openAnnotator) openAnnotator(file, returnOnClose = !shotOfThisApp)
                         else Toast.makeText(this@ShotService, R.string.shots_toast_saved, Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -237,13 +321,15 @@ class ShotService : AccessibilityService() {
         bubble?.visibility = View.VISIBLE
     }
 
-    private fun openAnnotator(file: java.io.File) {
+    /** [returnOnClose]: closing the annotator sends the app to the back, uncovering the app that
+     *  was shot. False when the shot was of this app: closing then just shows it again. */
+    private fun openAnnotator(file: java.io.File, returnOnClose: Boolean) {
         Shots.setAnnotating(true)
         runCatching {
             startActivity(Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(MainActivity.EXTRA_VIEW_FILE, file.absolutePath)
-                .putExtra(MainActivity.EXTRA_RETURN_ON_CLOSE, true))
+                .putExtra(MainActivity.EXTRA_RETURN_ON_CLOSE, returnOnClose))
         }.onFailure { Log.w(TAG, "annotator not opened", it) }
     }
 
@@ -301,6 +387,9 @@ class ShotService : AccessibilityService() {
     companion object {
         private const val TAG = "ShotService"
         private const val POS_PREFS = "knotes_shots_button"
+        private const val LOG_EVENTS = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+            AccessibilityEvent.TYPE_VIEW_CLICKED or AccessibilityEvent.TYPE_VIEW_LONG_CLICKED or
+            AccessibilityEvent.TYPE_VIEW_SCROLLED or AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
 
         @Volatile var instance: ShotService? = null
             private set

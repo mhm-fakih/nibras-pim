@@ -48,7 +48,11 @@ class CalendarViewModel(app: Application) : AndroidViewModel(app) {
 
     // Starts from the last good fetch of this app session, so reopening the page offline (or
     // with the server unreachable) still shows the events the reminders are firing for.
-    private val _fetched = MutableStateFlow(lastFetched)
+    // Failing that (a fresh process — after an update, or the system reclaiming the app), from the
+    // copy on disk: the calendar of the last complete fetch, whenever that was.
+    private val saved = if (lastFetched.isEmpty()) store.loadFetched() else (lastFetched to lastFetchedAt)
+    private val _fetched = MutableStateFlow(saved.first)
+    private var fetchedAt = saved.second
     val fetched: StateFlow<List<CalendarEvent>> = _fetched.asStateFlow()
 
     private val _loading = MutableStateFlow(false)
@@ -93,7 +97,17 @@ class CalendarViewModel(app: Application) : AndroidViewModel(app) {
         val p = plans?.mapNotNull { it.toCalendarEvent() } ?: previous.filter { it.type == "P" }
         _fetched.value = j + p
         lastFetched = _fetched.value
-        if (journals == null || plans == null) _message.value = str(R.string.server_calendar_fetch_failed)
+        if (journals != null && plans != null) {
+            fetchedAt = System.currentTimeMillis()
+            lastFetchedAt = fetchedAt
+            store.saveFetched(_fetched.value)
+        } else {
+            _message.value = if (fetchedAt > 0) {
+                val at = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                    .format(java.util.Date(fetchedAt))
+                str(R.string.server_calendar_fetch_failed_saved, at)
+            } else str(R.string.server_calendar_fetch_failed)
+        }
     }
 
     /** Queue, then send through the store's one sender; true when [events] all reached the server. */
@@ -220,5 +234,6 @@ class CalendarViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         /** The last calendar fetched in this app process (see [_fetched]). */
         @Volatile var lastFetched: List<CalendarEvent> = emptyList()
+        @Volatile var lastFetchedAt: Long = 0L
     }
 }

@@ -196,6 +196,9 @@ export interface EntityRecord {
   code?: string;
   /** Contacts only: how much work is still open with this person. */
   openTasks?: number;
+  /** Goals: tasks linked through their goal field, all and still open. */
+  taskCount?: number;
+  openTaskCount?: number;
   status?: Lookup;
   type?: Lookup;
   context?: Lookup;
@@ -252,6 +255,8 @@ export interface ListParams {
   priority?: number;
   tagId?: number;
   goalId?: number;
+  /** "goal": order by the record's goal first (tasks without one last), for a grouped list. */
+  groupBy?: string;
   page?: number;
   size?: number;
   /** Only records whose title holds q, last updated first — the quick first pass of a search. */
@@ -651,6 +656,19 @@ export async function scrapeUrl(url: string): Promise<ScrapedResource> {
 }
 
 /**
+ * The same extraction over a page the user already has open in their own browser — copied (the
+ * clipboard's HTML, or its plain text) or saved as .html — for sites that refuse the server's fetch.
+ * Nothing is requested from the site. `url` may be blank when the HTML carries a canonical link.
+ */
+export async function scrapePasted(
+  url: string,
+  page: { html?: string; text?: string },
+): Promise<ScrapedResource> {
+  const { data } = await http.post('/scrape', { url, ...page });
+  return data;
+}
+
+/**
  * Download an image server-side and save it as the record's cover (`cover.<ext>` in repository 1).
  *
  * The scrape's other half: it can only run once the record has an id, and only fills an empty
@@ -787,6 +805,12 @@ export interface RepoFile {
 /** Files in the record's folder across repositories 1/2/3. */
 export async function listRepoFiles(module: string, id: number): Promise<RepoFile[]> {
   const { data } = await http.get(`/attachments/${module}/${id}/files`);
+  return data;
+}
+
+/** Bytes in the record's folder per repository (1/2/3), nested files included. */
+export async function getRepoFolderSizes(module: string, id: number): Promise<Record<number, number>> {
+  const { data } = await http.get(`/attachments/${module}/${id}/folder-sizes`);
   return data;
 }
 

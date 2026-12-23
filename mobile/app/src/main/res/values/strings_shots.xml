@@ -43,11 +43,17 @@
     <string name="shots_toast_not_saved">The screenshot could not be saved</string>
     <string name="shots_toast_failed">The screenshot failed</string>
     <string name="shots_toast_too_soon">Too soon after the last one: try again</string>
-    <string name="shots_a11y_description">Takes the screenshots you ask for — with the floating button, the accessibility button or the Quick Settings tile — into a note of the session. It reads nothing on the screen and sends nothing anywhere.</string>
+    <string name="shots_a11y_description">Takes the screenshots you ask for — with the floating button, the accessibility button or the Quick Settings tile — into a note of the session. With the activity log on, it also takes one every few minutes and notes which app is in front (and that the phone was touched), nothing else. It reads nothing on the screen and sends nothing anywhere.</string>
     <string name="shots_tile">Screenshot</string>
     <plurals name="shots_n">
         <item quantity="one">%d screenshot</item>
         <item quantity="other">%d screenshots</item>
     </plurals>
     <string name="shots_a11y_label">Nibras screenshots</string>
+    <string name="shots_log">Activity log</string>
+    <string name="shots_log_help">A silent screenshot every few minutes while the phone is in use, to see where the time goes. Nothing is taken with the screen off or locked, or when the screen was left on untouched and unchanged. Each day gets a folder with the pictures (small WebP) and log.tsv: the time and the app in front. Apps that block screenshots get a line without a picture. Needs the screenshot service on.</string>
+    <string name="shots_log_every">Every</string>
+    <string name="shots_log_minutes">%d min</string>
+    <string name="shots_log_folder">Folder (from the storage root)</string>
+    <string name="shots_log_no_storage">Nibras has no access to all files, so the folder cannot be written. Allow it in Android settings → Apps → Nibras → Files.</string>
 </resources>

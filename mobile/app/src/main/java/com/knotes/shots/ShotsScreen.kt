@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -249,5 +250,33 @@ private fun ShotSettingsSection(s: ShotSettings, update: ((ShotSettings) -> Shot
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.shots_vibrate), modifier = Modifier.weight(1f))
         Switch(checked = s.vibrate, onCheckedChange = { v -> update { it.copy(vibrate = v) } })
+    }
+
+    // ---- the activity log ----
+    HorizontalDivider()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.shots_log), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Switch(checked = s.logEnabled, onCheckedChange = { v -> update { it.copy(logEnabled = v) } })
+    }
+    Text(stringResource(R.string.shots_log_help), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.shots_log_every), style = MaterialTheme.typography.labelLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ShotSettings.LOG_MINUTES.forEach { m ->
+            FilterChip(selected = s.logMinutes == m, onClick = { update { it.copy(logMinutes = m) } },
+                label = { Text(stringResource(R.string.shots_log_minutes, m)) })
+        }
+    }
+    var dir by remember(s.logDir) { mutableStateOf(s.logDir) }
+    OutlinedTextField(
+        value = dir, onValueChange = { dir = it.take(120) }, singleLine = true,
+        label = { Text(stringResource(R.string.shots_log_folder)) },
+        supportingText = { Text(ActivityLog.folder(dir).absolutePath) },
+        modifier = Modifier.fillMaxWidth().onFocusChanged { f ->
+            if (!f.isFocused && dir.trim() != s.logDir) update { it.copy(logDir = dir.trim().ifBlank { ShotSettings.DEFAULT_LOG_DIR }) }
+        },
+    )
+    if (s.logEnabled && Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager()) {
+        Text(stringResource(R.string.shots_log_no_storage), color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall)
     }
 }

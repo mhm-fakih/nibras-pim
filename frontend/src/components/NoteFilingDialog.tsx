@@ -161,7 +161,7 @@ export function NoteFilingDialog({
                 </>
               ) : (
                 <>
-                  The note has moved to <code>imported/</code> and has left the notes folder.
+                  The note has moved to <code>.imported/</code> and has left the notes folder.
                 </>
               )}
             </Typography>
@@ -208,7 +208,7 @@ export function NoteFilingDialog({
             {newDetail}
             <Typography variant="body2" color="text.secondary">
               {note.files ? `Its ${note.files} companion file${note.files === 1 ? '' : 's'} go to the record's folder. ` : ''}
-              The note then moves to <code>imported/</code>.
+              The note then moves to <code>.imported/</code>.
             </Typography>
             {newBlocked && <Alert severity="warning">{newBlocked}</Alert>}
           </Stack>
@@ -231,7 +231,7 @@ export function NoteFilingDialog({
             )}
             <Typography variant="body2" color="text.secondary">
               {isJournal ? 'Or add it to another record' : 'Add it to the end of a record’s text'}, stamped{' '}
-              <code>[date time]</code> with when it was written. The note then moves to <code>imported/</code>.
+              <code>[date time]</code> with when it was written. The note then moves to <code>.imported/</code>.
             </Typography>
             <RecordPicker modules={APPEND_MODULES} initialModule={note.moduleKey} value={target} onChange={setTarget} />
           </Stack>

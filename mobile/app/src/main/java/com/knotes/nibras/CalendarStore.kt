@@ -93,6 +93,34 @@ class CalendarStore(context: Context) {
         set(value) = prefs.edit().putString(K_LAST_TYPE, value).apply()
 
     private fun save(events: List<CalendarEvent>) {
+        prefs.edit().putString(K_PENDING, toJson(events)).apply()
+    }
+
+    private fun load(): List<CalendarEvent> = fromJson(prefs.getString(K_PENDING, null))
+
+    // ---- The last calendar fetched, kept on disk ---------------------------------------------
+    // So the page still shows events with no network, and after the app restarts (an update or the
+    // system killing it used to leave it empty until the next good fetch). A file, not a pref: it
+    // can be a few hundred events, and SharedPreferences keeps every value in memory.
+
+    private val cacheFile = java.io.File(context.applicationContext.filesDir, "calendar_cache.json")
+
+    /** Saved after every complete fetch. Best effort: a failed write keeps the older copy. */
+    fun saveFetched(events: List<CalendarEvent>) {
+        runCatching {
+            val tmp = java.io.File(cacheFile.path + ".tmp")
+            tmp.writeText(JSONObject().put("savedAt", System.currentTimeMillis()).put("events", JSONArray(toJson(events))).toString())
+            tmp.renameTo(cacheFile)
+        }
+    }
+
+    /** The saved calendar and when it was fetched (epoch millis), or empty and 0. */
+    fun loadFetched(): Pair<List<CalendarEvent>, Long> = runCatching {
+        val o = JSONObject(cacheFile.readText())
+        fromJson(o.getJSONArray("events").toString()) to o.optLong("savedAt")
+    }.getOrDefault(emptyList<CalendarEvent>() to 0L)
+
+    private fun toJson(events: List<CalendarEvent>): String {
         val arr = JSONArray()
         events.forEach {
             arr.put(
@@ -105,14 +133,17 @@ class CalendarStore(context: Context) {
                     .put("summary", it.summary)
                     .put("description", it.description)
                     .put("localKey", it.localKey)
+                    .put("seriesId", it.seriesId)
+                    .put("recurrenceId", it.recurrenceId)
+                    .put("virtual", it.virtual)
                     .put("repeatWeeklyUntil", it.repeatWeeklyUntil?.toString() ?: ""),
             )
         }
-        prefs.edit().putString(K_PENDING, arr.toString()).apply()
+        return arr.toString()
     }
 
-    private fun load(): List<CalendarEvent> {
-        val raw = prefs.getString(K_PENDING, null) ?: return emptyList()
+    private fun fromJson(raw: String?): List<CalendarEvent> {
+        if (raw == null) return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
             (0 until arr.length()).mapNotNull { i ->
@@ -129,6 +160,9 @@ class CalendarStore(context: Context) {
                         // Entries persisted before localKey existed get a fresh one; they're
                         // identified by server id anyway once synced.
                         localKey = o.optString("localKey").ifBlank { java.util.UUID.randomUUID().toString() },
+                        seriesId = o.optString("seriesId"),
+                        recurrenceId = o.optString("recurrenceId"),
+                        virtual = o.optBoolean("virtual", false),
                         repeatWeeklyUntil = o.optString("repeatWeeklyUntil").takeIf { it.isNotBlank() }
                             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
                     )

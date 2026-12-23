@@ -337,6 +337,7 @@ private fun FileRow(
 private fun rangeLabel(r: WhatsAppCollect.Range): Int = when (r) {
     WhatsAppCollect.Range.SINCE_LAST -> R.string.widgets_collect_range_since_last
     WhatsAppCollect.Range.TODAY -> R.string.widgets_collect_range_today
+    WhatsAppCollect.Range.DAYS_2 -> R.string.widgets_collect_range_2
     WhatsAppCollect.Range.DAYS_7 -> R.string.widgets_collect_range_7
     WhatsAppCollect.Range.DAYS_30 -> R.string.widgets_collect_range_30
     WhatsAppCollect.Range.ALL -> R.string.widgets_collect_range_all

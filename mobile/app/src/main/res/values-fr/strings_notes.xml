@@ -93,6 +93,7 @@
     <string name="notes_rail_on_this_phone">Sur ce téléphone</string>
     <string name="notes_rail_from_the_server">Depuis le serveur</string>
     <string name="notes_rail_prayer_times">Heures de prière</string>
+    <string name="notes_rail_player">Lecteur multimédia</string>
     <string name="notes_rail_alarms">Alarmes</string>
     <string name="notes_rail_notes">Notes</string>
     <string name="notes_rail_ai_answers">Réponses IA</string>

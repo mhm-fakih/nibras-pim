@@ -81,6 +81,8 @@ public class SecurityConfig {
                         // would otherwise refuse these POSTs, logging a read-only TV page out when
                         // its session ran out and making a forced password change impossible.
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/password").authenticated()
+                        // Click counts from the web app: any signed-in user's use counts.
+                        .requestMatchers(HttpMethod.POST, "/api/ui-usage").authenticated()
 
                         // The File processor shows any file in the folder being settled: content
                         // writers only, reads included (the writes are covered below anyway).

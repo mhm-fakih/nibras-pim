@@ -191,4 +191,21 @@
     <string name="diary_empty_day">Nothing written on this day yet.</string>
     <string name="diary_add_hint">Add to this day…</string>
     <string name="diary_add">Add</string>
+    <string name="server_order_menu">Group and sort</string>
+    <string name="server_order_group_by">Group by</string>
+    <string name="server_order_sort_by">Sort by</string>
+    <string name="server_order_none">No grouping</string>
+    <string name="server_order_server">Server order</string>
+    <string name="server_order_summary">Summary (A–Z)</string>
+    <string name="server_order_type">Type</string>
+    <string name="server_order_context">Context</string>
+    <string name="server_order_status">Status</string>
+    <string name="server_order_priority">Priority</string>
+    <string name="server_order_department">Department</string>
+    <string name="server_order_updated">Last updated (newest first)</string>
+    <string name="server_calendar_full_screen">Full screen</string>
+    <string name="server_calendar_exit_full_screen">Exit full screen</string>
+    <string name="server_calendar_hide_header">Hide dates and occasions</string>
+    <string name="server_calendar_show_header">Show dates and occasions</string>
+    <string name="server_calendar_fetch_failed_saved">Couldn\'t reach the server — showing the calendar saved %1$s</string>
 </resources>

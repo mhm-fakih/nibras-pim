@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +42,8 @@ import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Screenshot
 import androidx.compose.material.icons.filled.Mosque
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
@@ -150,6 +153,10 @@ fun AppRail(
     onVideos: () -> Unit,
     onCalendar: () -> Unit,
     onPrayer: () -> Unit,
+    /** Something is loaded in the media player: its icon shows under the prayer times. */
+    playerLoaded: Boolean = false,
+    playerPlaying: Boolean = false,
+    onPlayer: () -> Unit = {},
     onFlashcards: () -> Unit,
     onHighlights: () -> Unit,
     onContacts: () -> Unit,
@@ -197,7 +204,9 @@ fun AppRail(
     }
 
     Column(
-        modifier = Modifier.width(56.dp).fillMaxHeight().statusBarsPadding(),
+        // Clear of the navigation bar too: with the bottom mini player gone, nothing else keeps
+        // Settings (the rail's last cell) from sitting under the gesture/3-button bar.
+        modifier = Modifier.width(56.dp).fillMaxHeight().statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
     Box(modifier = Modifier.width(56.dp).weight(1f)) {
@@ -215,6 +224,19 @@ fun AppRail(
                     Icons.Filled.Mosque,
                     contentDescription = stringResource(R.string.notes_rail_prayer_times),
                     tint = if (selected == PRAYER_DEST) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(RAIL_ICON_WIDE),
+                )
+            }
+        }
+        // The media player, in place of the full-width bar it used to take at the bottom of every
+        // page: shown while something is loaded, lit while it plays; tap opens the player.
+        if (playerLoaded) {
+            RailCell(false, onPlayer) {
+                Icon(
+                    if (playerPlaying) Icons.Filled.GraphicEq else Icons.Filled.PlayCircle,
+                    contentDescription = stringResource(R.string.notes_rail_player),
+                    tint = if (playerPlaying) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(RAIL_ICON_WIDE),
                 )

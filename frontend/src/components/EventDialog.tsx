@@ -12,7 +12,8 @@ import {
   TextField,
 } from '@mui/material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import { createEntity, getLookups, getSettingsMulti, linkRecord, listEntities } from '../api/client';
+import { createEntity, getLookups, getSettingsMulti, listEntities } from '../api/client';
+import type { ParentDrag } from './CalendarParentPalette';
 
 /** The parameter table name behind each module's "type" lookup — matches
  * LookupDefaultsService's `lookup.default.<table>` setting keys on the backend. */
@@ -27,6 +28,8 @@ interface Props {
   end: Date;
   onClose: () => void;
   onCreated: () => void;
+  /** A goal / task dropped on the slot: pre-linked, and lends an empty course / department. */
+  parent?: ParentDrag | null;
 }
 
 // CalendarPage only mounts <EventDialog> while a slot is selected (unmounting it on close), so
@@ -43,7 +46,7 @@ function loadStickyModule(): 'journals' | 'planners' {
 }
 
 /** Quick-add a Journal or Planner entry from a calendar slot. */
-export function EventDialog({ open, start, end, onClose, onCreated }: Props) {
+export function EventDialog({ open, start, end, onClose, onCreated, parent }: Props) {
   const qc = useQueryClient();
   const [module, setModuleState] = useState<'journals' | 'planners'>(loadStickyModule);
   const setModule = (m: 'journals' | 'planners') => {
@@ -71,11 +74,11 @@ export function EventDialog({ open, start, end, onClose, onCreated }: Props) {
       setEndStr(toLocalInput(end));
       setSummary('');
       setDescription('');
-      setGoalId(null);
-      setTaskId(null);
+      setGoalId(parent ? (parent.kind === 'goal' ? parent.id : parent.goalId ?? null) : null);
+      setTaskId(parent?.kind === 'task' ? parent.id : null);
       setTypeId(null);
     }
-  }, [open, start, end]);
+  }, [open, start, end, parent]);
 
   // The type dropdown's options switch with the module — journals and planners each have their
   // own type lookup (journal_type vs planner_type).
@@ -117,6 +120,19 @@ export function EventDialog({ open, start, end, onClose, onCreated }: Props) {
     staleTime: 60_000,
   });
 
+  // The bookmarked ones, plus the dropped goal / task (and a task's goal) when not bookmarked.
+  const withExtra = (rows: { id: number; title: string }[], extra?: { id: number; title: string } | null) =>
+    extra && !rows.some((r) => r.id === extra.id) ? [extra, ...rows] : rows;
+  const goalOptions = withExtra(
+    (goals.data?.content ?? []).map((g) => ({ id: g.id, title: g.displayTitle || `#${g.id}` })),
+    parent?.kind === 'goal' ? { id: parent.id, title: parent.title }
+      : parent?.goalId ? { id: parent.goalId, title: parent.goalTitle || `#${parent.goalId}` } : null,
+  );
+  const taskOptions = withExtra(
+    (tasks.data?.content ?? []).map((t) => ({ id: t.id, title: t.displayTitle || `#${t.id}` })),
+    parent?.kind === 'task' ? { id: parent.id, title: parent.title } : null,
+  );
+
   const create = useMutation({
     mutationFn: async () => {
       const rec = await createEntity(module, {
@@ -129,9 +145,11 @@ export function EventDialog({ open, start, end, onClose, onCreated }: Props) {
         // records — see SyncService's exportJson* — same default the mobile app itself already
         // applies when it creates a calendar entry via mobilePushCalendar).
         bookmarked: true,
+        goalId: goalId ?? undefined,
+        taskId: taskId ?? undefined,
+        courseId: parent?.courseId,
+        departmentId: parent?.departmentId,
       });
-      if (goalId) await linkRecord(module, rec.id, 'goal', goalId);
-      if (taskId) await linkRecord(module, rec.id, 'task', taskId);
       return rec;
     },
     onSuccess: () => {
@@ -144,7 +162,7 @@ export function EventDialog({ open, start, end, onClose, onCreated }: Props) {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>New calendar entry</DialogTitle>
+      <DialogTitle dir="auto">New calendar entry{parent ? ` — ${parent.kind === "goal" ? "🎯" : "☑"} ${parent.title}` : ""}</DialogTitle>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -219,19 +237,23 @@ export function EventDialog({ open, start, end, onClose, onCreated }: Props) {
             />
             <Autocomplete
               size="small"
-              options={(goals.data?.content ?? []).map((g) => ({ id: g.id, title: g.displayTitle || `#${g.id}` }))}
+              options={goalOptions}
+              value={goalOptions.find((o) => o.id === goalId) ?? null}
               getOptionLabel={(o) => o.title}
               isOptionEqualToValue={(a, b) => a.id === b.id}
               onChange={(_, o) => setGoalId(o ? o.id : null)}
-              renderInput={(p) => <TextField {...p} label="Link to goal (bookmarked, optional)" />}
+              renderOption={(props, o) => <li {...props} key={o.id} dir="auto">{o.title}</li>}
+              renderInput={(p) => <TextField {...p} label="Link to goal (bookmarked, optional)" inputProps={{ ...p.inputProps, dir: 'auto' }} />}
             />
             <Autocomplete
               size="small"
-              options={(tasks.data?.content ?? []).map((t) => ({ id: t.id, title: t.displayTitle || `#${t.id}` }))}
+              options={taskOptions}
+              value={taskOptions.find((o) => o.id === taskId) ?? null}
               getOptionLabel={(o) => o.title}
               isOptionEqualToValue={(a, b) => a.id === b.id}
               onChange={(_, o) => setTaskId(o ? o.id : null)}
-              renderInput={(p) => <TextField {...p} label="Link to task (bookmarked, optional)" />}
+              renderOption={(props, o) => <li {...props} key={o.id} dir="auto">{o.title}</li>}
+              renderInput={(p) => <TextField {...p} label="Link to task (bookmarked, optional)" inputProps={{ ...p.inputProps, dir: 'auto' }} />}
             />
           </Stack>
         </DialogContent>

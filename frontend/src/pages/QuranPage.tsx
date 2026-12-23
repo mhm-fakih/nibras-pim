@@ -25,6 +25,7 @@ import Bookmark from '@mui/icons-material/Bookmark';
 import BookmarkBorder from '@mui/icons-material/BookmarkBorder';
 import Download from '@mui/icons-material/Download';
 import Edit from '@mui/icons-material/Edit';
+import PostAdd from '@mui/icons-material/PostAdd';
 import MoreVert from '@mui/icons-material/MoreVert';
 import Search from '@mui/icons-material/Search';
 import Sync from '@mui/icons-material/Sync';
@@ -338,8 +339,8 @@ function NotedAya({ aya, surahNo, onOpen }: { aya: QuranAya; surahNo: number; on
         {(aya.vocalized || aya.text || '').trim()} ﴿{aya.number}﴾
       </Typography>
       {notes && (
-        <Typography dir="rtl" sx={{ fontSize: 15, lineHeight: 1.7, textAlign: 'right', whiteSpace: 'pre-wrap', mt: 0.5, ...clamp(4) }}>
-          {notes}
+        <Typography dir="rtl" sx={{ fontSize: 15, lineHeight: 1.7, ...JUSTIFY, whiteSpace: 'pre-wrap', mt: 0.5, ...clamp(4) }}>
+          <NotesText text={notes} />
         </Typography>
       )}
       {aya.linked.map((n) => (
@@ -451,6 +452,7 @@ function AyaCard({ aya, surahNo, highlight, onNavigate }: { aya: QuranAya; surah
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(aya.notes ?? '');
   const [unfold, setUnfold] = useState(false);
+  const [adding, setAdding] = useState(false);
   const save = useMutation({
     mutationFn: (edit: { notes?: string; bookmarked?: boolean }) => editQuranAya(aya.id, edit),
     onSuccess: () => {
@@ -471,6 +473,11 @@ function AyaCard({ aya, surahNo, highlight, onNavigate }: { aya: QuranAya; surah
       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
         <Chip size="small" label={`${surahNo}:${aya.number}`} sx={{ fontVariantNumeric: 'tabular-nums' }} />
         <Box sx={{ flex: 1 }} />
+        {!editing && (
+          <Tooltip title="Add to the notes (dated)">
+            <IconButton size="small" onClick={() => setAdding((a) => !a)} color={adding ? 'primary' : 'default'}><PostAdd fontSize="small" /></IconButton>
+          </Tooltip>
+        )}
         {!editing && (
           <Tooltip title={notes ? 'Edit the notes' : 'Write notes'}>
             <IconButton size="small" onClick={() => { setDraft(aya.notes ?? ''); setEditing(true); }}><Edit fontSize="small" /></IconButton>
@@ -504,8 +511,8 @@ function AyaCard({ aya, surahNo, highlight, onNavigate }: { aya: QuranAya; surah
         notes && (
           <Box dir="rtl" sx={{ mt: 1.5, p: 1.25, bgcolor: '#fafaf5', borderRadius: 1 }}>
             <Typography sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 700, textAlign: 'right' }}>ملاحظات</Typography>
-            <Typography sx={{ fontSize: 15, lineHeight: 1.85, textAlign: 'right', whiteSpace: 'pre-wrap' }}>
-              {long && !unfold ? `${notes.slice(0, FOLD)}…` : notes}
+            <Typography sx={{ fontSize: 15, lineHeight: 1.85, ...JUSTIFY, whiteSpace: 'pre-wrap' }}>
+              <NotesText text={long && !unfold ? `${notes.slice(0, FOLD)}…` : notes} />
             </Typography>
             {long && (
               <Button size="small" onClick={() => setUnfold((u) => !u)}>{unfold ? 'Show less' : `Show all (${notes.length.toLocaleString()} characters)`}</Button>
@@ -513,6 +520,7 @@ function AyaCard({ aya, surahNo, highlight, onNavigate }: { aya: QuranAya; surah
           </Box>
         )
       )}
+      {!editing && adding && <AppendNote aya={aya} surahNo={surahNo} onDone={() => setAdding(false)} />}
 
       {aya.linked.length > 0 && (
         <Box sx={{ mt: 1.5 }}>
@@ -523,6 +531,87 @@ function AyaCard({ aya, surahNo, highlight, onNavigate }: { aya: QuranAya; surah
         </Box>
       )}
     </Paper>
+  );
+}
+
+/** Notes read as a justified block; the last line of each paragraph stays at the right. */
+const JUSTIFY = { textAlign: 'justify', textAlignLast: 'right' } as const;
+
+/** `[2026-12-21 14:30]`, the stamp an appended note starts with. */
+const STAMP_LINE = /^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}\]$/;
+
+function nowStamp(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `[${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}]`;
+}
+
+/**
+ * The notes, with each date stamp on its own line shown left-to-right (in a right-to-left
+ * paragraph "2026-12-21 14:30" would otherwise read as "14:30 2026-12-21") and dimmed.
+ */
+function NotesText({ text }: { text: string }) {
+  const lines = text.split('\n');
+  return (
+    <>
+      {lines.map((line, i) => (
+        <span key={i}>
+          {STAMP_LINE.test(line.trim())
+            ? <Box component="span" dir="ltr" sx={{ display: 'block', textAlign: 'right', fontSize: 12, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{line.trim()}</Box>
+            : line}
+          {i < lines.length - 1 && !STAMP_LINE.test(line.trim()) && '\n'}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Adds to an aya's notes without opening the editor: what is typed goes at the end, after a blank
+ * line and a date-and-time stamp line. (Editing the notes with the pencil changes them as they
+ * are, with no stamp.)
+ */
+function AppendNote({ aya, surahNo, onDone }: { aya: QuranAya; surahNo: number; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [text, setText] = useState('');
+  const add = useMutation({
+    mutationFn: () => {
+      const current = (aya.notes ?? '').replace(/\s+$/, '');
+      const entry = `${nowStamp()}\n${text.trim()}`;
+      return editQuranAya(aya.id, { notes: current ? `${current}\n\n${entry}` : entry });
+    },
+    onSuccess: () => {
+      setText('');
+      onDone();
+      void qc.invalidateQueries({ queryKey: ['quran', 'surah', surahNo] });
+      void qc.invalidateQueries({ queryKey: ['quran'], exact: true });
+      void qc.invalidateQueries({ queryKey: ['quran', 'noted'] });
+    },
+  });
+  return (
+    <Box sx={{ mt: 1 }}>
+      <TextField
+        size="small"
+        fullWidth
+        multiline
+        minRows={1}
+        maxRows={7}
+        autoFocus
+        placeholder="أضف إلى الملاحظات… (Ctrl+Enter يضيف · Esc يلغي)"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        inputProps={{ dir: 'rtl', style: { textAlign: 'right', lineHeight: 1.8 } }}
+        disabled={add.isPending}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && text.trim() && !add.isPending) {
+            e.preventDefault();
+            add.mutate();
+          }
+          if (e.key === 'Escape') onDone();
+        }}
+      />
+      {add.isError && <Typography variant="caption" color="error">{errorDetail(add.error, 'Could not add to the notes.')}</Typography>}
+    </Box>
   );
 }
 

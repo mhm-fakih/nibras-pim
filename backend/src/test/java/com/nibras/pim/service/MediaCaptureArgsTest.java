@@ -33,4 +33,18 @@ class MediaCaptureArgsTest {
         assertEquals(List.of("-m", "", "-a", "--", "https://youtu.be/x"), MediaCaptureService.arguments(
                 new MediaCaptureService.Request(null, MediaCaptureService.Mode.AUDIO, true, false, false, "", 360), links));
     }
+
+    @Test
+    void aPlaylistIdOrPageDownloadsTheWholeListIntoTheGivenFolder() {
+        String list = "https://www.youtube.com/playlist?list=PLLr6UlEQ366M";
+        assertEquals(List.of(list), MediaCaptureService.links(List.of("PLLr6UlEQ366M")));
+        var req = new MediaCaptureService.Request(null, MediaCaptureService.Mode.BOTH, false, false, false,
+                "Sufism and psychology", 144, 10L);
+        assertEquals(List.of("-m", "Sufism and psychology", "-r", "144", "-S", "-p", "-o", "/tmp/x", "--", list),
+                MediaCaptureService.arguments(req, List.of(list), java.nio.file.Path.of("/tmp/x")));
+        // a video played from a list stays that one video
+        String watch = "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLLr6UlEQ366M";
+        assertEquals(List.of("-m", "", "--", watch), MediaCaptureService.arguments(
+                new MediaCaptureService.Request(null, MediaCaptureService.Mode.BOTH, true, false, false, null), List.of(watch)));
+    }
 }

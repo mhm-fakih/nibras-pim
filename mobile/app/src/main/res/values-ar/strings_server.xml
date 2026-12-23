@@ -199,4 +199,21 @@
     <string name="diary_empty_day">لم يُكتب شيء في هذا اليوم بعد.</string>
     <string name="diary_add_hint">أضف إلى هذا اليوم…</string>
     <string name="diary_add">إضافة</string>
+    <string name="server_order_menu">التجميع والترتيب</string>
+    <string name="server_order_group_by">التجميع حسب</string>
+    <string name="server_order_sort_by">الترتيب حسب</string>
+    <string name="server_order_none">بلا تجميع</string>
+    <string name="server_order_server">ترتيب الخادم</string>
+    <string name="server_order_summary">العنوان (أ–ي)</string>
+    <string name="server_order_type">النوع</string>
+    <string name="server_order_context">السياق</string>
+    <string name="server_order_status">الحالة</string>
+    <string name="server_order_priority">الأولوية</string>
+    <string name="server_order_department">القسم</string>
+    <string name="server_order_updated">آخر تحديث (الأحدث أولًا)</string>
+    <string name="server_calendar_full_screen">ملء الشاشة</string>
+    <string name="server_calendar_exit_full_screen">الخروج من ملء الشاشة</string>
+    <string name="server_calendar_hide_header">إخفاء التواريخ والمناسبات</string>
+    <string name="server_calendar_show_header">إظهار التواريخ والمناسبات</string>
+    <string name="server_calendar_fetch_failed_saved">تعذّر الوصول إلى الخادم — يُعرض التقويم المحفوظ في %1$s</string>
 </resources>

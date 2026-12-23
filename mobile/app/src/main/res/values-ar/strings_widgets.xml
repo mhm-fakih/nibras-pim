@@ -235,6 +235,7 @@
     </plurals>
     <string name="widgets_collect_range_since_last">منذ آخر نسخ</string>
     <string name="widgets_collect_range_today">اليوم</string>
+    <string name="widgets_collect_range_2">آخر يومين</string>
     <string name="widgets_collect_range_7">آخر 7 أيام</string>
     <string name="widgets_collect_range_30">آخر 30 يومًا</string>
     <string name="widgets_collect_range_all">الكل</string>

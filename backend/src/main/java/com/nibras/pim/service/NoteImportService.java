@@ -43,7 +43,7 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
  * {@code 2026_06_15-214006~N~p3~Z.md} (type N→module, priority 3, department code Z).
  * The type code selects the target module via {@code app_module}; the first suitable line
  * becomes the title, the full text the body, the timestamp the creation date, and the
- * department code resolves to a {@code department} row. Imported files move to {@code imported/}.
+ * department code resolves to a {@code department} row. Imported files move to {@code .imported/}.
  */
 @Service
 public class NoteImportService {
@@ -58,7 +58,7 @@ public class NoteImportService {
      */
     private static final Pattern NOTE_MD = Pattern.compile(
             "^\\d{4}_\\d{2}_\\d{2}-\\d{6}(-\\d+)?~[^~]*~[pP]\\d+~[^~]*\\.md$");
-    private static final String ARCHIVE = "imported";
+    private static final String ARCHIVE = ".imported";
     /** Settings key for the import folder; overridable at runtime from the UI. */
     public static final String DIR_KEY = "import.notes-dir";
 
@@ -159,7 +159,7 @@ public class NoteImportService {
         return p;
     }
 
-    /** Parse every *.md directly in the notes folder (not the imported/ archive). */
+    /** Parse every *.md directly in the notes folder (not the .imported/ archive). */
     @Transactional(readOnly = true)
     public List<ImportNoteDto> list() {
         Path notesDir = notesDir();
@@ -271,7 +271,7 @@ public class NoteImportService {
     /**
      * Move the note — and its companion folder — into a record's repository-1 folder, where it then
      * lives with the record's other files (a course's notes, a resource's reading notes). Nothing is
-     * copied and nothing is left in imported/: the note itself goes, so it is in one place only. A
+     * copied and nothing is left in .imported/: the note itself goes, so it is in one place only. A
      * name already taken in the folder gets a numbered one instead of being overwritten.
      */
     public FiledNote fileInto(String filename, String dir, String module, Long recordId) {
@@ -296,7 +296,7 @@ public class NoteImportService {
         }
     }
 
-    /** Where archived notes go, beside imported/: kept, out of the list, one click from coming back. */
+    /** Where archived notes go, beside .imported/: kept, out of the list, one click from coming back. */
     public static final String ARCHIVED = "archived";
 
     /**
@@ -446,7 +446,7 @@ public class NoteImportService {
                     }
                 });
             }
-            archiveDir(companion);   // move the source folder into imported/ as an audit copy
+            archiveDir(companion);   // move the source folder into .imported/ as an audit copy
         } catch (RuntimeException | IOException ignored) {
             // any companion problem must not roll back the record that was already created
         }
@@ -640,7 +640,7 @@ public class NoteImportService {
         return file;
     }
 
-    /** Archive next to the source (its folder's {@code imported/}) — correct for any import dir. */
+    /** Archive next to the source (its folder's {@code .imported/}) — correct for any import dir. */
     private void archive(Path file) {
         try {
             Path dir = file.getParent().resolve(ARCHIVE);
@@ -651,7 +651,7 @@ public class NoteImportService {
         }
     }
 
-    /** Move a folder into its folder's {@code imported/} archive, de-duplicating on collision. */
+    /** Move a folder into its folder's {@code .imported/} archive, de-duplicating on collision. */
     private void archiveDir(Path dir) throws IOException {
         Path archiveRoot = dir.getParent().resolve(ARCHIVE);
         Files.createDirectories(archiveRoot);
@@ -661,6 +661,11 @@ public class NoteImportService {
             target = archiveRoot.resolve(dir.getFileName().toString() + "-" + n++);
         }
         Files.move(dir, target);
+    }
+
+    /** The Repo 1 folder an import copies a note's companion files into. */
+    public Path recordFolder(String moduleKey, Long id) {
+        return attachments.recordDir(moduleKey, id);
     }
 
     public record CreatedRecord(String module, Long id, String displayTitle) {

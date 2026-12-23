@@ -151,7 +151,7 @@ Appuyez sur **F1** à tout moment pour afficher la liste des
 | Vos notes | De simples fichiers `.md` dans chaque dossier de notes |
 | Fichiers joints | Un dossier `<note name>.d/` à côté de chaque note — voir [Fichiers joints](attached-files.md) |
 | Notes supprimées et fusionnées | Dossiers cachés `.deleted/` et `.merged/` dans le dossier de notes |
-| Notes importées dans un serveur Nibras | Un dossier `imported/` dans le dossier de notes |
+| Notes importées dans un serveur Nibras | Un dossier `.imported/` dans le dossier de notes |
 | Notes rapides et tâches rapides | `quick-notes.md` et `quick-tasks.md` à la racine du dossier de notes |
 | Options d'étiquettes par dossier | Un fichier caché `.knotes.json` dans chaque dossier de notes |
 | Paramètres de l'application | `config.json` à côté du programme |

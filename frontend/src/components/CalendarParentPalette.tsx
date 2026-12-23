@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Box, TextField, Typography } from '@mui/material';
+import { EntityRecord, listEntities } from '../api/client';
+import { dirOf } from '../util/rtl';
+
+/** The drag payload's MIME type: a goal or task dragged onto the calendar grid. */
+export const PARENT_DRAG_TYPE = 'application/x-nibras-parent';
+
+export interface ParentDrag {
+  kind: 'goal' | 'task';
+  id: number;
+  title: string;
+  /** A task's own goal, so the new entry is linked to both. */
+  goalId?: number;
+  goalTitle?: string;
+  courseId?: number;
+  departmentId?: number;
+}
+
+function toDrag(kind: 'goal' | 'task', r: EntityRecord): ParentDrag {
+  return {
+    kind,
+    id: r.id,
+    title: r.displayTitle || `#${r.id}`,
+    goalId: kind === 'task' ? r.goal?.id : undefined,
+    goalTitle: kind === 'task' ? r.goal?.name : undefined,
+    courseId: r.course?.id,
+    departmentId: r.department?.id,
+  };
+}
+
+/** A task still to do: no status, or an active one. */
+const isOpen = (r: EntityRecord) => !r.status || r.status.active !== false;
+
+/**
+ * The bookmarked goals and open tasks, each draggable onto the calendar grid; dropping one creates
+ * the usual new-entry form at that time, linked to it (task_id / goal_id). Typing 2+ letters
+ * searches all goals and tasks instead.
+ */
+export function CalendarParentPalette() {
+  const [input, setInput] = useState('');
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(input.trim().length >= 2 ? input.trim() : ''), 250);
+    return () => clearTimeout(t);
+  }, [input]);
+  const searching = term.length >= 2;
+
+  const goals = useQuery({
+    queryKey: ['bookmarked', 'goals', 'palette', term],
+    queryFn: () => listEntities('goals', searching ? { q: term, size: 30 } : { bookmarked: true, size: 200 }),
+    staleTime: 60_000,
+  });
+  const tasks = useQuery({
+    queryKey: ['bookmarked', 'tasks', 'palette', term],
+    queryFn: () => listEntities('tasks', searching ? { q: term, size: 30 } : { bookmarked: true, size: 200 }),
+    staleTime: 60_000,
+  });
+  const byTitle = (a: EntityRecord, b: EntityRecord) => (a.displayTitle ?? '').localeCompare(b.displayTitle ?? '');
+  const goalRows = [...(goals.data?.content ?? [])].sort(byTitle);
+  const taskRows = [...(tasks.data?.content ?? [])].filter(isOpen).sort(byTitle);
+
+  const item = (kind: 'goal' | 'task', r: EntityRecord) => {
+    const d = toDrag(kind, r);
+    const rtl = dirOf(d.title) === 'rtl';
+    return (
+      <Box
+        key={`${kind}-${r.id}`}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData(PARENT_DRAG_TYPE, JSON.stringify(d));
+          e.dataTransfer.setData('text/plain', d.title);
+          e.dataTransfer.effectAllowed = 'copy';
+        }}
+        title={`Drag onto the calendar to plan or log time on this ${kind}`}
+        dir={rtl ? 'rtl' : 'ltr'}
+        sx={{
+          px: 0.75, py: 0.25, mb: 0.25, fontSize: 13, borderRadius: 0.5, cursor: 'grab',
+          textAlign: rtl ? 'right' : 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+          border: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' },
+        }}
+      >
+        {kind === 'goal' ? '🎯' : '☑'} {d.title}
+      </Box>
+    );
+  };
+
+  const section = (label: string, kind: 'goal' | 'task', rows: EntityRecord[], loading: boolean) => (
+    <Box sx={{ mb: 1 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+        {label} ({rows.length})
+      </Typography>
+      {rows.map((r) => item(kind, r))}
+      {!loading && rows.length === 0 && (
+        <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>
+          {searching ? 'No match' : `No bookmarked ${kind}s`}
+        </Typography>
+      )}
+    </Box>
+  );
+
+  return (
+    <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Drag onto the calendar</Typography>
+      <TextField
+        size="small"
+        variant="standard"
+        placeholder="2+ letters searches all goals and tasks"
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        inputProps={{ dir: 'auto' }}
+        sx={{ mb: 0.5 }}
+      />
+      <Box sx={{ overflow: 'auto', flex: 1, minHeight: 0 }}>
+        {section(searching ? 'Goals' : 'Bookmarked goals', 'goal', goalRows, goals.isLoading)}
+        {section(searching ? 'Open tasks' : 'Bookmarked open tasks', 'task', taskRows, tasks.isLoading)}
+      </Box>
+    </Box>
+  );
+}

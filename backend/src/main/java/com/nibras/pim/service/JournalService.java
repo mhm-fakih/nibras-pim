@@ -52,6 +52,10 @@ public class JournalService extends AbstractCrudService<Journal, JournalDto> {
                 j.getDepartment() == null ? null : deptLookup(j.getDepartment()),
                 j.getCourse() == null ? null : courseLookup(j.getCourse()),
                 j.getTags().stream().map(t -> new TagDto(t.getId(), t.getName())).toList(),
+                j.getTask() == null ? null : j.getTask().getId(),
+                j.getGoal() == null ? null : j.getGoal().getId(),
+                j.getTask() == null ? null : recordLookup(j.getTask().getId(), j.getTask().feedTitle()),
+                j.getGoal() == null ? null : recordLookup(j.getGoal().getId(), j.getGoal().feedTitle()),
                 coverExists(j.getId()), j.getDateCreated(), j.getLastUpdated());
     }
 
@@ -83,6 +87,14 @@ public class JournalService extends AbstractCrudService<Journal, JournalDto> {
         j.setDepartment(ref(Department.class, dto.departmentId()));
         j.setCourse(ref(Course.class, dto.courseId()));
         j.setTags(resolveTags(dto.tagIds()));
+        // Set here only when sent (the record form's allowlist leaves them out); unlinking goes
+        // through POST /{id}/link with no target.
+        if (dto.taskId() != null) {
+            j.setTask(ref(com.nibras.pim.domain.Task.class, dto.taskId()));
+        }
+        if (dto.goalId() != null) {
+            j.setGoal(ref(com.nibras.pim.domain.Goal.class, dto.goalId()));
+        }
     }
 
     @Override

@@ -95,6 +95,7 @@ import com.knotes.nibras.BookmarkSync
 import com.knotes.nibras.ConnState
 import com.knotes.nibras.NIBRAS_TYPES
 import com.knotes.nibras.NibrasRecord
+import com.knotes.nibras.RecordOrdering
 import com.knotes.nibras.htmlToPlain
 import com.knotes.nibras.NibrasViewModel
 import com.knotes.nibras.RESOURCES_CODE
@@ -167,12 +168,18 @@ fun NibrasContent(
     }
     // Two groups only: bookmarked and the rest. Read state no longer regroups records, so
     // reading one doesn't make it jump out of view.
-    val bookmarked = filtered.filter { it.key in bookmarkedSet }
-    val others = filtered.filter { it.key !in bookmarkedSet }
+    // Group and sort by the fields the cards show (type, context, status, priority, department)
+    // or the summary A→Z; chosen from the top bar and remembered per page.
+    val appContext = LocalContext.current.applicationContext
+    var order by remember(code) { mutableStateOf(RecordOrdering.load(appContext, code)) }
+    val fields = RecordOrdering.availableFields(records)
+    val groupField = order.groupBy?.takeIf { it in fields }
+    val bookmarked = RecordOrdering.sorted(filtered.filter { it.key in bookmarkedSet }, order.sortBy)
+    val others = RecordOrdering.sorted(filtered.filter { it.key !in bookmarkedSet }, order.sortBy)
+    val groups = groupField?.let { RecordOrdering.grouped(others, it) }
 
     // Group labels (for the collapse-all / expand-all control), in display order.
-    val groupLabels = if (code in GROUPED_CODES)
-        orderedGroups(code, others).map { it.first } else emptyList()
+    val groupLabels = groups?.map { it.first }.orEmpty()
 
     // Map each visible record to its LazyColumn item index, mirroring the list built below, so we
     // can scroll to a record by key.
@@ -183,8 +190,8 @@ fun NibrasContent(
             bookmarked.forEach { put(it.key, idx); idx++ }
         }
         if (others.isNotEmpty()) {
-            if (code in GROUPED_CODES) {
-                orderedGroups(code, others).forEach { (g, recs) ->
+            if (groups != null) {
+                groups.forEach { (g, recs) ->
                     idx++ // group header
                     if (g !in collapsedGroups) recs.forEach { put(it.key, idx); idx++ }
                 }
@@ -241,8 +248,20 @@ fun NibrasContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(pluralStringResource(R.plurals.server_browser_title_cards, records.size, label, records.size)) },
+                // One line, cut short when long, so the sort and collapse buttons always keep their place.
+                title = {
+                    Text(
+                        pluralStringResource(R.plurals.server_browser_title_cards, records.size, label, records.size),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 actions = {
+                    RecordOrderMenu(order, fields, canSortByUpdated = records.any { it.lastUpdated.isNotBlank() }) {
+                        order = it
+                        collapsedGroups.clear()
+                        RecordOrdering.save(appContext, code, it)
+                    }
                     if (groupLabels.isNotEmpty()) {
                         val allCollapsed = groupLabels.all { it in collapsedGroups }
                         IconButton(onClick = {
@@ -287,10 +306,10 @@ fun NibrasContent(
                         items(bookmarked, key = { it.key }) { rowContent(it) }
                     }
                     if (others.isNotEmpty()) {
-                        if (code in GROUPED_CODES) {
+                        if (groups != null) {
                             // Split the unbookmarked records into one collapsible section per group
                             // (resource type / task context / month) instead of a flat list.
-                            orderedGroups(code, others).forEach { (g, recs) ->
+                            groups.forEach { (g, recs) ->
                                 val collapsed = g in collapsedGroups
                                 item(key = "h:$g") {
                                     CollapsibleSectionHeader(g, recs.size, collapsed) {
@@ -472,27 +491,6 @@ private fun StatusDot(conn: ConnState) {
     }
     Surface(color = color, shape = CircleShape, modifier = Modifier.padding(end = 4.dp).size(10.dp)) {}
 }
-
-/** Codes whose unbookmarked records are split into collapsible groups (bookmarks stay ungrouped). */
-private val GROUPED_CODES = setOf("R", "T", "P", "J")
-
-/**
- * The group label for a record on a grouped page, or null when [code] isn't grouped:
- *  - Resources → resource type, Tasks → context (@home/@desk…),
- *  - Plans/Journal → server sub-type (e.g. act, smm).
- */
-private fun groupKeyOf(code: String, r: NibrasRecord): String? = when (code) {
-    "R" -> r.resourceType.ifBlank { "—" }
-    "T" -> r.context.ifBlank { "—" }
-    "P", "J" -> r.subtype.ifBlank { "—" }
-    else -> null
-}
-
-/** Groups [records] for [code] into alphabetically-ordered (label, records) pairs. */
-private fun orderedGroups(code: String, records: List<NibrasRecord>): List<Pair<String, List<NibrasRecord>>> =
-    records.groupBy { groupKeyOf(code, it) ?: "—" }
-        .entries.sortedBy { it.key.lowercase() }
-        .map { it.key to it.value }
 
 /** Types whose records get a reading-length bar (long-form text). */
 private val READING_TYPES = setOf("R", "N", "W")

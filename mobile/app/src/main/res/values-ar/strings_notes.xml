@@ -93,6 +93,7 @@
     <string name="notes_rail_on_this_phone">على هذا الهاتف</string>
     <string name="notes_rail_from_the_server">من الخادم</string>
     <string name="notes_rail_prayer_times">مواقيت الصلاة</string>
+    <string name="notes_rail_player">مشغّل الوسائط</string>
     <string name="notes_rail_alarms">المنبّهات</string>
     <string name="notes_rail_notes">الملاحظات</string>
     <string name="notes_rail_ai_answers">إجابات الذكاء الاصطناعي</string>

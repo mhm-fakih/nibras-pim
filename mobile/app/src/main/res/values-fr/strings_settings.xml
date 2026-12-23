@@ -243,4 +243,8 @@
     <string name="settings_second_url_hint">Le même serveur et le même compte à une autre adresse, par ex. Tailscale. Utilisée quand l\'adresse ci-dessus est injoignable ; la première est réessayée toutes les quelques minutes.</string>
     <string name="settings_first_url_in_use">Adresse utilisée : la première</string>
     <string name="settings_second_url_in_use">Adresse utilisée : la deuxième</string>
+    <string name="settings_reminder_test">Tester le rappel</string>
+    <string name="settings_reminder_test_title">Rappel de test</string>
+    <string name="settings_reminder_wake_screen_title">Allumer l\'écran</string>
+    <string name="settings_reminder_wake_screen_desc">Allume l\'écran quelques secondes quand un rappel se déclenche, pour qu\'il s\'affiche sur l\'écran verrouillé.</string>
 </resources>

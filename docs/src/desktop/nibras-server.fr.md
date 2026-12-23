@@ -62,7 +62,7 @@ Quand une note est prête à devenir un enregistrement sur le serveur :
    tant que … ?) — la boîte de dialogue nomme le type d'enregistrement (tiré du code de type de la
    note), affiche le titre de la note et l'adresse du serveur.
 
-Le serveur crée l'enregistrement, et le fichier de la note est déplacé dans l'archive `imported/` du
+Le serveur crée l'enregistrement, et le fichier de la note est déplacé dans l'archive `.imported/` du
 dossier : la carte quitte donc le tableau. La barre d'état le confirme avec **Imported →**, le module
 et le numéro du nouvel enregistrement. Ses fichiers joints sont copiés vers l'enregistrement comme
 pièces jointes.

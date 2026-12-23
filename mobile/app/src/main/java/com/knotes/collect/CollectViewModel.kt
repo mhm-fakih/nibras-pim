@@ -69,7 +69,7 @@ class CollectViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** How far back the WhatsApp scan reaches (since the last copy, unless chosen otherwise). */
-    private val _range = MutableStateFlow(WhatsAppCollect.Range.SINCE_LAST)
+    private val _range = MutableStateFlow(WhatsAppCollect.Range.TODAY)
     val range: StateFlow<WhatsAppCollect.Range> = _range.asStateFlow()
 
     fun changeRange(range: WhatsAppCollect.Range, format: String) {
@@ -129,6 +129,14 @@ class CollectViewModel(app: Application) : AndroidViewModel(app) {
             // Only the TICKED kinds are marked: an unticked kind's new files stay new.
             if (whatsApp && results.all { it.ok }) {
                 WhatsAppCollect.markCollected(getApplication(), kinds, scanStartedAt)
+            }
+            if (whatsApp) {
+                // What copied is no longer new: off the list and out of the per-kind counts now,
+                // and (remembered) out of every later scan, whatever the range.
+                val copied = toCollect.zip(results).filter { it.second.ok }.map { it.first }
+                withContext(Dispatchers.IO) { WhatsAppCollect.rememberCopied(getApplication(), copied.map { it.source }) }
+                val gone = copied.map { it.source.absolutePath }.toHashSet()
+                _whatsAppAll.value = _whatsAppAll.value.filter { it.source.absolutePath !in gone }
             }
             _results.value = results
             _targetPath.value = target.absolutePath

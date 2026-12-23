@@ -93,6 +93,7 @@
     <string name="notes_rail_on_this_phone">On this phone</string>
     <string name="notes_rail_from_the_server">From the server</string>
     <string name="notes_rail_prayer_times">Prayer times</string>
+    <string name="notes_rail_player">Media player</string>
     <string name="notes_rail_alarms">Alarms</string>
     <string name="notes_rail_notes">Notes</string>
     <string name="notes_rail_ai_answers">AI answers</string>

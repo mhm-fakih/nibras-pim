@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ReadMark } from './ReadMark';
 import { useSearchParams } from 'react-router-dom';
 import { linkProps } from '../util/links';
@@ -42,6 +42,7 @@ import {
   Lookup,
   REPORT_KEYS,
   scrapeUrl,
+  scrapePasted,
   errorDetail,
   createEntity,
   getSetting,
@@ -49,6 +50,7 @@ import {
 } from '../api/client';
 import DownloadIcon from '@mui/icons-material/CloudDownload';
 import LinkIcon from '@mui/icons-material/AddLink';
+import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { EntityConfig, MERGEABLE_MODULES } from '../config/entities';
 import { activeReportLabel } from '../config/reports';
@@ -150,6 +152,12 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
   const activeReport = activeReportLabel(searchParams);
   const reportKey = searchParams.toString();
   const onDay = searchParams.get('onDay') || undefined;
+  // Tasks of one goal: in the URL, so a goal's detail pane can link straight to its tasks.
+  const goalParam = Number(searchParams.get('goalId')) || undefined;
+  const goalFilter = config.key === 'tasks' ? goalParam : undefined;
+  // Tasks grouped under their goal (remembered).
+  const [groupByGoal, setGroupByGoal] = useState(() => localStorage.getItem('tasks.groupByGoal') === '1');
+  const grouped = config.key === 'tasks' && groupByGoal;
 
   // Merge a single search param without dropping the others (reports, onDay…).
   const setParam = (key: string, value?: string) =>
@@ -167,7 +175,7 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
 
   useEffect(() => {
     setPage(0);
-  }, [config.key, q, statusId, activeOnly, typeId, contextId, priority, bookmarked, pageSize, reportKey]);
+  }, [config.key, q, statusId, activeOnly, typeId, contextId, priority, bookmarked, pageSize, reportKey, grouped]);
 
   // Clear selection/feedback when switching entities or report.
   useEffect(() => {
@@ -195,6 +203,7 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
     contextId: contextId === '' ? undefined : contextId,
     priority: priority === '' ? undefined : priority,
     bookmarked: bookmarked || undefined,
+    goalId: goalFilter,
     ...reportParams,
   };
 
@@ -202,9 +211,10 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
     queryKey: [
       'list',
       config.key,
-      { ...filterParams, page, pageSize },
+      { ...filterParams, page, pageSize, grouped },
     ],
-    queryFn: () => listEntities(config.key, { ...filterParams, page, size: pageSize }),
+    queryFn: () =>
+      listEntities(config.key, { ...filterParams, page, size: pageSize, groupBy: grouped ? 'goal' : undefined }),
     placeholderData: keepPreviousData,
   });
 
@@ -406,6 +416,31 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
               onChange={setContextId}
             />
           )}
+          {config.key === 'tasks' && lookups?.linkedGoals && (
+            <FilterSelect
+              label="Goal"
+              value={goalFilter ?? ''}
+              options={lookups.linkedGoals}
+              counts={facets?.goals}
+              onChange={(v) => setParam('goalId', v === '' ? undefined : String(v))}
+            />
+          )}
+          {config.key === 'tasks' && (
+            <FormControlLabel
+              sx={{ mr: 0 }}
+              control={
+                <Checkbox
+                  size="small"
+                  checked={groupByGoal}
+                  onChange={(e) => {
+                    setGroupByGoal(e.target.checked);
+                    localStorage.setItem('tasks.groupByGoal', e.target.checked ? '1' : '0');
+                  }}
+                />
+              }
+              label="Group by goal"
+            />
+          )}
           <FilterSelect
             label="Priority"
             value={priority}
@@ -488,10 +523,14 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
 
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         <List dense disablePadding>
-          {items.map((it: EntityRecord) => {
+          {items.map((it: EntityRecord, i: number) => {
             // Right-align (rtl) Arabic/Hebrew titles based on the text itself, not the language field.
             const rtl = dirOf(it.displayTitle) === 'rtl';
+            // Grouped by goal: a heading wherever the goal changes (the server orders by goal).
+            const newGroup = grouped && (i === 0 || items[i - 1].goal?.id !== it.goal?.id);
             return (
+            <Fragment key={it.id}>
+            {newGroup && <GoalGroupHeading goal={it.goal} />}
             <ListItemButton
               key={it.id}
               divider
@@ -592,6 +631,28 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
                         sx={{ height: 18, fontSize: 11, maxWidth: 220 }}
                       />
                     )}
+                    {/* Tasks: the goal this task serves. Hidden while grouped — the heading says it. */}
+                    {config.key === 'tasks' && it.goal && !grouped && (
+                      <Chip
+                        component="span"
+                        size="small"
+                        label={`🎯 ${it.goal.name || `#${it.goal.id}`}`}
+                        variant="outlined"
+                        color="secondary"
+                        sx={{ height: 18, fontSize: 11, maxWidth: 220 }}
+                      />
+                    )}
+                    {/* Goals: how many tasks are linked to it, open first. */}
+                    {config.key === 'goals' && typeof it.taskCount === 'number' && it.taskCount > 0 && (
+                      <Chip
+                        component="span"
+                        size="small"
+                        label={`${it.openTaskCount ?? 0}/${it.taskCount} task${it.taskCount === 1 ? '' : 's'} open`}
+                        color={(it.openTaskCount ?? 0) > 0 ? 'primary' : 'default'}
+                        variant={(it.openTaskCount ?? 0) > 0 ? 'filled' : 'outlined'}
+                        sx={{ height: 18, fontSize: 11 }}
+                      />
+                    )}
                     <ReadMark record={it} size={14} />
                     {it.status && (
                       <Chip
@@ -626,6 +687,7 @@ export function ListPane({ config, selectedId, onSelect, onNew, onScraped, onIte
                 }
               />
             </ListItemButton>
+            </Fragment>
             );
           })}
           {items.length === 0 && isError && (
@@ -796,6 +858,35 @@ function MarkedText({ text, term }: { text: string; term: string }) {
   return <>{parts}</>;
 }
 
+/** The heading over one goal's tasks in the grouped task list. */
+function GoalGroupHeading({ goal }: { goal?: { id: number; name?: string | null } }) {
+  const name = goal ? goal.name || `#${goal.id}` : 'No goal';
+  const rtl = dirOf(name) === 'rtl';
+  return (
+    <Box
+      sx={{
+        px: 1.5,
+        py: 0.5,
+        bgcolor: 'action.selected',
+        position: 'sticky',
+        top: 0,
+        zIndex: 1,
+        borderBottom: 1,
+        borderColor: 'divider',
+      }}
+    >
+      <Typography
+        variant="caption"
+        dir={rtl ? 'rtl' : 'ltr'}
+        sx={{ display: 'block', fontWeight: 700, textAlign: rtl ? 'right' : 'left', color: goal ? 'text.primary' : 'text.secondary' }}
+        noWrap
+      >
+        {goal ? `🎯 ${name}` : name}
+      </Typography>
+    </Box>
+  );
+}
+
 function FilterSelect({
   label,
   value,
@@ -903,10 +994,19 @@ function ScrapeFromUrl({
     if (!typeTouched && defaultType && Number(defaultType)) setTypeId(Number(defaultType));
   }, [defaultType, typeTouched]);
 
+  // "Paste page instead": for a site that refuses the server's fetch, the page as the user's own
+  // browser shows it — pasted (the clipboard's HTML, else its text) or a saved .html file.
+  const [pasting, setPasting] = useState(false);
+  const pasteRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (pasting) pasteRef.current?.focus();
+  }, [pasting]);
   const scrape = useMutation({
-    mutationFn: () => scrapeUrl(url.trim()),
+    mutationFn: (page?: { html?: string; text?: string }) =>
+      page ? scrapePasted(url.trim(), page) : scrapeUrl(url.trim()),
     onSuccess: (s) => {
       setError(null);
+      setPasting(false);
       setUrl('');
       onScraped(
         {
@@ -980,8 +1080,24 @@ function ScrapeFromUrl({
     if (many) void addAll();
     else if (url.trim()) {
       setRun(null);
-      scrape.mutate();
+      scrape.mutate(undefined);
     }
+  };
+
+  const onPastePage = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const html = e.clipboardData.getData('text/html');
+    const text = e.clipboardData.getData('text/plain');
+    if (html.trim()) scrape.mutate({ html });
+    else if (text.trim()) scrape.mutate({ text });
+    else setError('The clipboard had no page in it — copy the page (Ctrl+A, Ctrl+C) and paste again.');
+  };
+  const onPageFile = (file: File | undefined) => {
+    if (!file) return;
+    file.text().then(
+      (content) => scrape.mutate(/\.html?$/i.test(file.name) || /<html|<body|<head/i.test(content) ? { html: content } : { text: content }),
+      () => setError('Could not read that file.'),
+    );
   };
 
   const types = lookups?.types ?? [];
@@ -1041,6 +1157,77 @@ function ScrapeFromUrl({
           </IconButton>
         </Tooltip>
       </Stack>
+      {!many && !pasting && (
+        <Button
+          size="small"
+          startIcon={<ContentPasteIcon fontSize="small" />}
+          onClick={() => setPasting(true)}
+          disabled={scrape.isPending}
+          sx={{ mt: 0.5, textTransform: 'none' }}
+        >
+          {error ? 'The site refused? Paste the page instead' : 'Paste page instead'}
+        </Button>
+      )}
+      {!many && pasting && (
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="body2" component="ol" sx={{ m: 0, pl: 2.5, '& li': { mb: 0.25 } }}>
+            <li>
+              In another browser tab, open the article.
+            </li>
+            <li>
+              In that tab press <b>Ctrl+A</b> (select all), then <b>Ctrl+C</b> (copy).
+            </li>
+            <li>
+              Come back here and press <b>Ctrl+V</b> in the box below.
+            </li>
+          </Typography>
+          <TextField
+            inputRef={pasteRef}
+            fullWidth
+            multiline
+            minRows={3}
+            size="small"
+            placeholder="Paste the page here (Ctrl+V)"
+            value=""
+            onPaste={onPastePage}
+            // Only a paste counts: the box holds nothing typed, so a stray key can't send half a page.
+            onChange={() => undefined}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setPasting(false);
+            }}
+            disabled={scrape.isPending}
+            helperText={scrape.isPending ? 'Reading the page…' : undefined}
+            sx={(theme) => ({
+              mt: 1,
+              '& .MuiOutlinedInput-root': { bgcolor: theme.palette.background.paper },
+            })}
+          />
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>
+            Or save the article in that tab (Ctrl+S, “Web page, HTML only”) and{' '}
+            <Button component="label" size="small" sx={{ textTransform: 'none', p: 0, minWidth: 0, verticalAlign: 'baseline', fontSize: 'inherit' }}>
+              choose the saved file
+              <input
+                hidden
+                type="file"
+                accept=".html,.htm,.txt,text/html,text/plain"
+                onChange={(e) => {
+                  onPageFile(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </Button>
+            {' '}— it usually fills in more (summary, year, cover).
+          </Typography>
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
+            {url.trim()
+              ? 'The link in the top box becomes the resource’s URL. Nothing is fetched from the site.'
+              : 'Also put the article’s link in the top box (a saved file usually has it; a copied page doesn’t). Nothing is fetched from the site.'}
+          </Typography>
+          <Button size="small" onClick={() => setPasting(false)} sx={{ mt: 0.5, textTransform: 'none' }}>
+            Cancel
+          </Button>
+        </Box>
+      )}
       {many && (
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1, flexWrap: 'wrap', rowGap: 1 }}>
           <TextField

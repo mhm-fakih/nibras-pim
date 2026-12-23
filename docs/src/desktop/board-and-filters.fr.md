@@ -200,12 +200,16 @@ rafraîchissement) relit le dossier à la demande.
 Le bouton **revue** de la barre d'outils (une horloge sur une page) parcourt l'*arriéré non revu*
 que compte le Window Dashboard : chaque fichier de `~/new/knotes` — les notes et les fichiers de
 leurs dossiers — inchangé depuis son arrivée, du plus ancien au plus récent. Une petite fenêtre
-indique le fichier et son âge :
+indique le fichier, son chemin complet et son âge. Chaque bouton a une touche d'une lettre, qui
+fonctionne aussi avec la disposition arabe :
 
-- **Open** l'affiche : une note du tableau dans le volet d'édition, tout autre fichier dans son
+- **Open** (O) l'affiche : une note du tableau dans le volet d'édition, tout autre fichier dans son
   application par défaut.
-- **Reviewed — next** le marque comme revu — sa date de modification devient maintenant, rien n'y
+- **Reviewed — next** (R) le marque comme revu — sa date de modification devient maintenant, rien n'y
   change — il sort donc du compte du tableau de bord, et passe au suivant.
-- **Skip** passe au suivant en le laissant dans l'arriéré.
+- **Skip** (S) passe au suivant en le laissant dans l'arriéré.
+- **Copy path** (C) copie le chemin complet dans le presse-papiers.
+- **Open folder** (F) montre le fichier dans le gestionnaire de fichiers.
+- **Échap** ferme la fenêtre.
 
 Le bouton **tableau de bord** à côté ouvre le Window Dashboard dans un terminal.

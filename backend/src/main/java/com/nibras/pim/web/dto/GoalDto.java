@@ -31,6 +31,9 @@ public record GoalDto(
         LookupDto department,
         LookupDto course,
         List<TagDto> tags,
+        /** Tasks linked through their goal field (read-only): all, and those still open. */
+        Integer taskCount,
+        Integer openTaskCount,
         Boolean hasCover,
         LocalDateTime dateCreated,
         LocalDateTime lastUpdated) implements Versioned {

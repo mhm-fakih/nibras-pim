@@ -40,6 +40,11 @@ public record PlannerDto(
         LookupDto department,
         LookupDto course,
         List<TagDto> tags,
+        /** The task / goal this entry is about (legacy task_id / goal_id). Null-guarded on save. */
+        Long taskId,
+        Long goalId,
+        LookupDto task,
+        LookupDto goal,
         Boolean hasCover,
         LocalDateTime dateCreated,
         LocalDateTime lastUpdated) implements Versioned {

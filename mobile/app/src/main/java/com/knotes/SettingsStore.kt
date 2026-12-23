@@ -153,6 +153,8 @@ data class AppSettings(
     val reminderRepeatCount: Int,
     /** Reminders sound on the alarm stream, so silent and vibrate modes don't mute them. */
     val reminderIgnoreSilent: Boolean = false,
+    /** Light the screen for a few seconds when a reminder fires, so it shows on the lock screen. */
+    val reminderWakeScreen: Boolean = true,
     /** Persistent ongoing notification showing today's note count (also keeps the process alive). */
     val statusNotificationEnabled: Boolean,
     /** Periodic background backend sync (health-check + pull/push), reported in the status notification. */
@@ -291,8 +293,8 @@ class SettingsStore(context: Context) {
             ?: defaultAudioLibraryRoots(),
         galleryDir = prefs.getString(K_GALLERY, defaultGalleryDir()) ?: defaultGalleryDir(),
         videosDir = prefs.getString(K_VIDEOS, defaultVideosDir()) ?: defaultVideosDir(),
-        calendarStartHour = prefs.getInt(K_CAL_START, 5),
-        calendarEndHour = prefs.getInt(K_CAL_END, 22),
+        calendarStartHour = prefs.getInt(K_CAL_START, 7),
+        calendarEndHour = prefs.getInt(K_CAL_END, 21),
         calendarEnabled = prefs.getBoolean(K_CAL_ENABLED, true),
         calendar24h = prefs.getBoolean(K_CAL_24H, false),
         prayerEnabled = prefs.getBoolean(K_PRAYER_ENABLED, true),
@@ -318,6 +320,7 @@ class SettingsStore(context: Context) {
         reminderRequireDismiss = prefs.getBoolean(K_REM_DISMISS, false),
         reminderRepeatCount = prefs.getInt(K_REM_REPEAT, 4),
         reminderIgnoreSilent = prefs.getBoolean(K_REM_IGNORE_SILENT, false),
+        reminderWakeScreen = prefs.getBoolean(K_REM_WAKE_SCREEN, true),
         statusNotificationEnabled = prefs.getBoolean(K_STATUS_NOTIF, false),
         syncEnabled = prefs.getBoolean(K_SYNC_ENABLED, true),
         syncCheckIntervalSec = prefs.getInt(K_SYNC_CHECK_SEC, 30),
@@ -412,6 +415,7 @@ class SettingsStore(context: Context) {
             .putBoolean(K_REM_DISMISS, settings.reminderRequireDismiss)
             .putInt(K_REM_REPEAT, settings.reminderRepeatCount.coerceAtLeast(1))
             .putBoolean(K_REM_IGNORE_SILENT, settings.reminderIgnoreSilent)
+            .putBoolean(K_REM_WAKE_SCREEN, settings.reminderWakeScreen)
             .putBoolean(K_STATUS_NOTIF, settings.statusNotificationEnabled)
             .putBoolean(K_SYNC_ENABLED, settings.syncEnabled)
             .putInt(K_SYNC_CHECK_SEC, settings.syncCheckIntervalSec.coerceAtLeast(10))
@@ -495,6 +499,7 @@ class SettingsStore(context: Context) {
         private const val K_REM_SOUND = "reminder_sound_uri"
         private const val K_REM_DISMISS = "reminder_require_dismiss"
         private const val K_REM_IGNORE_SILENT = "reminder_ignore_silent"
+        private const val K_REM_WAKE_SCREEN = "reminder_wake_screen"
         private const val K_REM_REPEAT = "reminder_repeat_count"
         // "_v2": off by default since December 2026. Saving any setting wrote the old default (on) under the
         // old key, so a stored "on" there says nothing about what was chosen.
@@ -547,7 +552,7 @@ class SettingsStore(context: Context) {
             K_CAL_ENABLED, K_CAL_24H, K_PRAYER_ENABLED, K_PRAYER_HOME, K_HIDE_CODENAME, K_MEDIA_ENABLED, K_GALLERY_ENABLED, K_SERVER_ENABLED,
             K_CHECKLISTS_ENABLED, K_CHECKLISTS_DIR, K_COLLECT_ENABLED, K_FEED_DAYS, K_FEED_WORDS,
             K_FEED_TEXT_SP, K_BOARD_TEXT_SP, K_WIDGET_TEXT_SP, K_WIDGET_TEXT_OVR, K_BOARD_COLUMNS, K_REM_OFFSETS, K_REM_SOUND,
-            K_REM_DISMISS, K_REM_REPEAT, K_REM_IGNORE_SILENT, K_STATUS_NOTIF, K_SYNC_ENABLED, K_SYNC_CHECK_SEC,
+            K_REM_DISMISS, K_REM_REPEAT, K_REM_IGNORE_SILENT, K_REM_WAKE_SCREEN, K_STATUS_NOTIF, K_SYNC_ENABLED, K_SYNC_CHECK_SEC,
             K_SYNC_SEC, K_CHIME, K_CHIME_SOUND, K_CHIME_START, K_CHIME_END, K_CHIME_INTERVAL, K_APP_NAME,
             K_QT_SOUND, K_QT_VOLUME, K_QT_REPEAT, K_QT_GAIN_DB, K_QT_RISE, com.knotes.ui.ThemeColor.KEY, K_DEF_TYPE, K_DEF_CAT, K_DEF_PRIO,
         ) + PLAYER_BACKUP_KEYS

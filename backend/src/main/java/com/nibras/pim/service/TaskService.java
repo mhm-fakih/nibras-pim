@@ -213,7 +213,11 @@ public class TaskService extends AbstractCrudService<Task, TaskDto> {
         }
         t.setDepartment(ref(Department.class, dto.departmentId()));
         t.setCourse(ref(Course.class, dto.courseId()));
+        Long goalBefore = t.getGoal() == null ? null : t.getGoal().getId();
         t.setGoal(ref(Goal.class, dto.goalId()));
+        if (dto.goalId() != null && !dto.goalId().equals(goalBefore)) {
+            t.inheritFromGoal();   // a newly linked goal fills an empty course / department
+        }
         t.setTags(resolveTags(dto.tagIds()));
         t.setContacts(resolveContacts(dto.contactIds()));
         t.setUrgent(dto.urgent());
@@ -225,16 +229,36 @@ public class TaskService extends AbstractCrudService<Task, TaskDto> {
         t.setFixedSchedule(dto.fixedSchedule());
     }
 
+    /** Goals with at least one task, alphabetical: the options of the task list's Goal filter. */
+    private List<LookupDto> linkedGoalOptions() {
+        return em.createQuery(
+                        "select distinct g from Task t join t.goal g", com.nibras.pim.domain.Goal.class)
+                .getResultList().stream()
+                .map(AbstractCrudService::goalLookup)
+                .sorted(java.util.Comparator.comparing(o -> o.name() == null ? "" : o.name().toLowerCase()))
+                .toList();
+    }
+
     @Override
     public Map<String, List<LookupDto>> lookups() {
         return Map.of(
                 "statuses", options(WorkStatus.class),
                 "departments", departmentOptions(),
                 "goals", bookmarkedGoalOptions(),
+                // Every goal some task points at, for the list's Goal filter.
+                "linkedGoals", linkedGoalOptions(),
                 "tags", tagOptions(),
                 // The "People" picker on the task form — tagging by contact alongside by tag.
                 "contacts", contactOptions(),
                 // GTD contexts (@desk, @car…), for the list's Context filter.
                 "contexts", options(com.nibras.pim.domain.lookup.Context.class));
+    }
+
+    /** The quick goal link (/link?field=goal) fills an empty course / department like the form does. */
+    @Override
+    protected void afterReference(Task entity, String field) {
+        if ("goal".equals(field)) {
+            entity.inheritFromGoal();
+        }
     }
 }

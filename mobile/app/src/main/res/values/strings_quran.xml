@@ -2,7 +2,7 @@
 <resources>
     <string name="quran_title">Quran</string>
     <string name="quran_rail">Quran</string>
-    <string name="quran_filter">Surah name or number</string>
+    <string name="quran_filter">Surah name or number, or words of an aya</string>
     <string name="quran_order_mushaf">Mushaf</string>
     <string name="quran_order_revelation">Revelation</string>
     <string name="quran_only_bookmarked">Bookmarked</string>
@@ -44,4 +44,10 @@
         <item quantity="one">%1$d aya</item>
         <item quantity="other">%1$d ayat</item>
     </plurals>
+    <string name="quran_surah_hits">Surahs (%1$d)</string>
+    <string name="quran_aya_hits">Ayat (%1$d) — in the %2$d of %3$d surahs saved on the phone</string>
+    <string name="quran_search_save_hint">Save all surahs (the download button above) to search every aya.</string>
+    <string name="quran_searching">Searching the ayat…</string>
+    <string name="quran_hit_exegesis">in the exegesis</string>
+    <string name="quran_hit_notes">in the notes</string>
 </resources>

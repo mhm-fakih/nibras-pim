@@ -30,6 +30,7 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Alarms open as a window: full screen over the lock screen, and (with "Display over other
          apps" granted) over whatever is open, rather than only as a notification. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />

@@ -1,3 +1,5 @@
+import { format as formatDate } from 'date-fns';
+import { DEFAULT_STAMP_FORMAT } from '../components/DetailPane';
 import { useAuth } from '../hooks/useAuth';
 import {
   DEFAULT_NOTIFY_TIMEOUT_SECONDS,
@@ -292,6 +294,15 @@ function SessionSection() {
  * field in a record's detail pane (DetailPane.tsx). Stored as the literal two characters "\n" (not
  * an actual newline) so it stays editable in a plain text field; DetailPane interprets it.
  */
+const STAMP_PRESETS = [
+  DEFAULT_STAMP_FORMAT,
+  '[dd/MM/yyyy HH:mm]',
+  '[MM/dd/yyyy hh:mm a]',
+  '[EEE d MMM yyyy, HH:mm]',
+  'yyyy-MM-dd HH:mm',
+  '[yyyy-MM-dd]',
+];
+
 function DescriptionAppendSection() {
   const qc = useQueryClient();
   const { data } = useQuery({
@@ -299,21 +310,41 @@ function DescriptionAppendSection() {
     queryFn: async () => ({
       prefix: await getSetting('description.append.prefix', '\\n\\n'),
       suffix: await getSetting('description.append.suffix', ''),
+      stamp: await getSetting('description.append.stamp', DEFAULT_STAMP_FORMAT),
+      stampBefore: await getSetting('description.append.stampBefore', ''),
+      stampAfter: await getSetting('description.append.stampAfter', ''),
     }),
   });
   const [prefix, setPrefix] = useState('');
   const [suffix, setSuffix] = useState('');
+  const [stamp, setStamp] = useState(DEFAULT_STAMP_FORMAT);
+  const [stampBefore, setStampBefore] = useState('');
+  const [stampAfter, setStampAfter] = useState('');
   useEffect(() => {
     if (data) {
       setPrefix(data.prefix);
       setSuffix(data.suffix);
+      setStamp(data.stamp);
+      setStampBefore(data.stampBefore);
+      setStampAfter(data.stampAfter);
     }
   }, [data]);
+  // A live sample, or the reason the pattern can't be used.
+  let sample = '';
+  let stampError = '';
+  try {
+    sample = formatDate(new Date(), stamp || DEFAULT_STAMP_FORMAT);
+  } catch (e) {
+    stampError = e instanceof Error ? e.message : 'Not a valid pattern';
+  }
 
   const save = useMutation({
     mutationFn: async () => {
       await setSetting('description.append.prefix', prefix);
       await setSetting('description.append.suffix', suffix);
+      await setSetting('description.append.stamp', stamp.trim() || DEFAULT_STAMP_FORMAT);
+      await setSetting('description.append.stampBefore', stampBefore);
+      await setSetting('description.append.stampAfter', stampAfter);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['setting', 'description.append'] }),
   });
@@ -330,10 +361,60 @@ function DescriptionAppendSection() {
       <Stack direction="row" spacing={2} alignItems="center">
         <TextField size="small" label="Prefix" value={prefix} onChange={(e) => setPrefix(e.target.value)} sx={{ width: 220 }} />
         <TextField size="small" label="Suffix" value={suffix} onChange={(e) => setSuffix(e.target.value)} sx={{ width: 220 }} />
-        <Button variant="contained" size="small" disabled={save.isPending} onClick={() => save.mutate()}>
+      </Stack>
+      <Stack direction="row" spacing={2} alignItems="flex-start" flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
+        <TextField
+          size="small"
+          label="Text before"
+          placeholder="e.g. > "
+          value={stampBefore}
+          onChange={(e) => setStampBefore(e.target.value)}
+          sx={{ width: 120 }}
+          inputProps={{ style: { fontFamily: 'monospace', whiteSpace: 'pre' }, dir: 'auto' }}
+        />
+        <TextField
+          size="small"
+          label="Date-time stamp"
+          value={stamp}
+          onChange={(e) => setStamp(e.target.value)}
+          error={!!stampError}
+          helperText={stampError || `Looks like: ${stampBefore}${sample}${stampAfter}`}
+          sx={{ width: 300 }}
+          inputProps={{ style: { fontFamily: 'monospace' } }}
+        />
+        <TextField
+          size="small"
+          label="Text after"
+          placeholder="e.g. :"
+          value={stampAfter}
+          onChange={(e) => setStampAfter(e.target.value)}
+          sx={{ width: 120 }}
+          inputProps={{ style: { fontFamily: 'monospace', whiteSpace: 'pre' }, dir: 'auto' }}
+        />
+        <TextField
+          select
+          size="small"
+          label="Presets"
+          value=""
+          onChange={(e) => setStamp(e.target.value)}
+          sx={{ width: 300 }}
+        >
+          {STAMP_PRESETS.map((p) => (
+            <MenuItem key={p} value={p}>
+              <Box component="span" sx={{ fontFamily: 'monospace', mr: 1.5 }}>{p}</Box>
+              <Box component="span" sx={{ color: 'text.secondary' }}>{formatDate(new Date(), p)}</Box>
+            </MenuItem>
+          ))}
+        </TextField>
+        <Button variant="contained" size="small" disabled={save.isPending || !!stampError} onClick={() => save.mutate()} sx={{ mt: 0.5 }}>
           Save
         </Button>
       </Stack>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+        Each appended entry opens with this line: the text before, the date-time, the text after (spaces count).
+        Pattern letters: yyyy year, MM month,
+        MMM Jan, dd day, EEE Mon, HH 24-hour, hh 12-hour, mm minutes, a AM/PM; put other letters in 'quotes'.
+      </Typography>
     </Box>
   );
 }

@@ -41,6 +41,7 @@ import { lookupStyle } from '../components/statusStyle';
 import { SideNav } from '../components/SideNav';
 import { EventDialog } from '../components/EventDialog';
 import { DayFeed } from '../components/DayFeed';
+import { CalendarParentPalette, PARENT_DRAG_TYPE, type ParentDrag } from '../components/CalendarParentPalette';
 import { useModules } from '../hooks/useModules';
 import { useAuth } from '../hooks/useAuth';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
@@ -144,7 +145,7 @@ export function CalendarPage() {
   const enabledKeys = useMemo(() => (enabledModules.length ? new Set(enabledModules.map((m) => m.moduleKey)) : null), [enabledModules]);
   const isFeed = prefs.view === 'feed';
   const [anchor, setAnchor] = useState<Date>(new Date());
-  const [slot, setSlot] = useState<{ start: Date; end: Date } | null>(null);
+  const [slot, setSlot] = useState<{ start: Date; end: Date; parent?: ParentDrag } | null>(null);
   // Ticks the "now" line (and the today header highlight) forward without a page reload.
   const [now, setNow] = useState<Date>(new Date());
   useEffect(() => {
@@ -156,6 +157,8 @@ export function CalendarPage() {
   // Edge-drag resize of an existing event (see ResizeState above).
   const [resize, setResize] = useState<ResizeState | null>(null);
   const resizeRef = useRef<ResizeState | null>(null);
+  // A bookmarked goal / task dragged in from the palette: the slot it's over.
+  const [dropAt, setDropAt] = useState<{ day: Date; row: number } | null>(null);
 
   const days = useMemo<Date[]>(() => {
     if (prefs.view !== 'week') return [anchor];
@@ -242,6 +245,20 @@ export function CalendarPage() {
     },
     [qc],
   );
+
+  // Drop a goal / task on a slot: the usual new-entry form for an hour there, linked to it (and,
+  // for a task, to the task's goal).
+  const rowAt = (e: React.DragEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return Math.max(0, Math.min(rows - 1, Math.floor((e.clientY - rect.top) / SLOT_PX)));
+  };
+  const dropParent = (day: Date, row: number, d: ParentDrag) => {
+    if (!canWriteContent) return;
+    const startMin = viewStart * 60 + row * prefs.slotMinutes;
+    const start = new Date(day);
+    start.setHours(Math.floor(startMin / 60), startMin % 60, 0, 0);
+    setSlot({ start, end: new Date(start.getTime() + 60 * 60_000), parent: d });
+  };
 
   // Begin dragging an event's top (start) or bottom (end) edge. Mirrors AppShell's pane-resize
   // pattern: a single mousedown wires up its own window mousemove/mouseup pair (rather than an
@@ -508,6 +525,23 @@ export function CalendarPage() {
               {days.map((day) => (
                 <Box
                   key={day.toISOString()}
+                  onDragOver={(e) => {
+                    if (!canWriteContent || !e.dataTransfer.types.includes(PARENT_DRAG_TYPE)) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'copy';
+                    const row = rowAt(e);
+                    setDropAt((p) => (p && isSameDay(p.day, day) && p.row === row ? p : { day, row }));
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropAt(null);
+                  }}
+                  onDrop={(e) => {
+                    const raw = e.dataTransfer.getData(PARENT_DRAG_TYPE);
+                    setDropAt(null);
+                    if (!raw || !canWriteContent) return;
+                    e.preventDefault();
+                    dropParent(day, rowAt(e), JSON.parse(raw) as ParentDrag);
+                  }}
                   sx={{
                     flex: 1,
                     position: 'relative',
@@ -536,6 +570,17 @@ export function CalendarPage() {
                       }}
                     />
                   ))}
+                  {dropAt && isSameDay(dropAt.day, day) && (
+                    <Box
+                      sx={{
+                        position: 'absolute', left: 2, right: 2, zIndex: 3, pointerEvents: 'none',
+                        top: dropAt.row * SLOT_PX,
+                        height: Math.min(rows - dropAt.row, Math.round(60 / prefs.slotMinutes)) * SLOT_PX,
+                        border: 2, borderStyle: 'dashed', borderColor: 'secondary.main', borderRadius: 1,
+                        bgcolor: 'secondary.main', opacity: 0.25,
+                      }}
+                    />
+                  )}
                   {drag && isSameDay(drag.day, day) && (
                     <Box
                       sx={{
@@ -618,12 +663,15 @@ export function CalendarPage() {
           )}
 
           {/* Mini-calendar overview */}
-          <Box sx={{ width: 300, flexShrink: 0, borderLeft: 1, borderColor: 'divider', p: 1 }}>
+          <Box sx={{ width: 300, flexShrink: 0, borderLeft: 1, borderColor: 'divider', p: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <DateCalendar
               value={anchor}
               onChange={(d) => d && setAnchor(d as Date)}
-              sx={{ width: 290 }}
+              sx={{ width: 290, flexShrink: 0 }}
             />
+            {!isFeed && canWriteContent && (
+              <CalendarParentPalette />
+            )}
           </Box>
         </Box>
       </Box>
@@ -633,6 +681,7 @@ export function CalendarPage() {
           open
           start={slot.start}
           end={slot.end}
+          parent={slot.parent}
           onClose={() => setSlot(null)}
           onCreated={() => setSlot(null)}
         />

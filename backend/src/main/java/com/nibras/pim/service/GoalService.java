@@ -39,6 +39,7 @@ public class GoalService extends AbstractCrudService<Goal, GoalDto> {
 
     @Override
     protected GoalDto toDto(Goal g) {
+        int[] tasks = taskCounts(g.getId());
         return new GoalDto(
                 g.getId(), g.getVersion(), g.feedTitle(),
                 g.getTitle(), g.getSummary(), g.getDescription(), g.getMainHighlights(), g.getNotes(), g.getCode(),
@@ -54,7 +55,24 @@ public class GoalService extends AbstractCrudService<Goal, GoalDto> {
                 g.getDepartment() == null ? null : deptLookup(g.getDepartment()),
                 g.getCourse() == null ? null : courseLookup(g.getCourse()),
                 g.getTags().stream().map(t -> new TagDto(t.getId(), t.getName())).toList(),
+                tasks[0], tasks[1],
                 coverExists(g.getId()), g.getDateCreated(), g.getLastUpdated());
+    }
+
+    /**
+     * How many tasks point at this goal through their goal field, and how many of them are open:
+     * no status, or one marked active (the same rule as the task list's "Active only").
+     */
+    private int[] taskCounts(Long goalId) {
+        if (goalId == null) {
+            return new int[] {0, 0};
+        }
+        Object[] row = (Object[]) em.createQuery(
+                        "select count(t), coalesce(sum(case when s is null or s.markedAsActive = true then 1 else 0 end), 0)"
+                                + " from Task t left join t.status s where t.goal.id = :id")
+                .setParameter("id", goalId)
+                .getSingleResult();
+        return new int[] {((Number) row[0]).intValue(), ((Number) row[1]).intValue()};
     }
 
     @Override

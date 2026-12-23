@@ -212,6 +212,7 @@ public class CaptureService {
             Long goal = goalId != null ? goalId : c.getGoalId() != null ? c.getGoalId() : hintedGoal(c.getText());
             if (goal != null) {
                 t.setGoal(goals.findById(goal).orElseThrow(() -> notFound("goal", goal)));
+                t.inheritFromGoal();
             }
             if (statusCode != null && !statusCode.isBlank()) {
                 t.setStatus(status(statusCode));

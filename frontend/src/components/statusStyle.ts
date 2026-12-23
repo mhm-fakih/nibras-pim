@@ -23,14 +23,20 @@ export function paletteColor(name?: string | null): string {
  * when empty, falls back to a deterministic pastel from {@link paletteColor} so every
  * status / type / department / context chip is colour-coded.
  */
+function validColor(c: string): boolean {
+  return typeof CSS === 'undefined' || !CSS.supports ? true : CSS.supports('color', c);
+}
+
 export function lookupStyle(lookup?: Lookup): { backgroundColor?: string; color?: string } {
   if (lookup?.style) {
     const style = lookup.style;
     const bg = /background(?:-color)?\s*:\s*([^;!]+)/i.exec(style);
     const fg = /(?:^|;)\s*color\s*:\s*([^;!]+)/i.exec(style);
     const out: { backgroundColor?: string; color?: string } = {};
-    if (bg) out.backgroundColor = bg[1].trim();
-    if (fg) out.color = fg[1].trim();
+    // A colour the browser doesn't know (e.g. "lightred") is dropped; without its background the
+    // text colour alone (often a light one) can leave the chip unreadable, so both fall back.
+    if (bg && validColor(bg[1].trim())) out.backgroundColor = bg[1].trim();
+    if (fg && validColor(fg[1].trim())) out.color = fg[1].trim();
     if (out.backgroundColor) return out;
   }
   if (!lookup) return {};

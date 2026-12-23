@@ -192,4 +192,21 @@
     <string name="diary_empty_day">Rien d’écrit ce jour-là pour l’instant.</string>
     <string name="diary_add_hint">Ajouter à ce jour…</string>
     <string name="diary_add">Ajouter</string>
+    <string name="server_order_menu">Grouper et trier</string>
+    <string name="server_order_group_by">Grouper par</string>
+    <string name="server_order_sort_by">Trier par</string>
+    <string name="server_order_none">Sans groupes</string>
+    <string name="server_order_server">Ordre du serveur</string>
+    <string name="server_order_summary">Résumé (A–Z)</string>
+    <string name="server_order_type">Type</string>
+    <string name="server_order_context">Contexte</string>
+    <string name="server_order_status">Statut</string>
+    <string name="server_order_priority">Priorité</string>
+    <string name="server_order_department">Département</string>
+    <string name="server_order_updated">Dernière modification (récentes d’abord)</string>
+    <string name="server_calendar_full_screen">Plein écran</string>
+    <string name="server_calendar_exit_full_screen">Quitter le plein écran</string>
+    <string name="server_calendar_hide_header">Masquer les dates et les fêtes</string>
+    <string name="server_calendar_show_header">Afficher les dates et les fêtes</string>
+    <string name="server_calendar_fetch_failed_saved">Serveur injoignable — calendrier enregistré le %1$s</string>
 </resources>

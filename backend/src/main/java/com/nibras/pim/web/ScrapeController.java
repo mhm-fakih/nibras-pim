@@ -27,17 +27,25 @@ public class ScrapeController {
         this.scraper = scraper;
     }
 
-    public record ScrapeRequest(String url) {
+    /** {@code html} or {@code text} set: parse what the user pasted, fetching nothing. */
+    public record ScrapeRequest(String url, String html, String text) {
     }
 
     @PostMapping
     public UrlScrapeService.Scraped scrape(@RequestBody ScrapeRequest body) {
         try {
+            if (body != null && (notBlank(body.html()) || notBlank(body.text()))) {
+                return scraper.scrapePasted(body.url(), body.html(), body.text());
+            }
             return scraper.scrape(body == null ? null : body.url());
         } catch (IllegalArgumentException e) {
             // Every rejection reason is meant for the user — a bad URL, a private address, a dead
             // page — so surface the message rather than a generic 500.
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
         }
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.isBlank();
     }
 }

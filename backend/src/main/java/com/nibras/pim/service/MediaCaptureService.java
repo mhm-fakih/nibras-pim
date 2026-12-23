@@ -52,6 +52,11 @@ public class MediaCaptureService {
     private static final long TIMEOUT_HOURS = 3;
     /** A bare 11-character YouTube id, as the script itself accepts. */
     private static final Pattern YT_ID = Pattern.compile("^[A-Za-z0-9_-]{11}$");
+    /** A bare YouTube playlist id (PL…, UU…, OL…, RD…), taken as that playlist's link. */
+    private static final Pattern YT_LIST_ID = Pattern.compile("^(PL|UU|LL|FL|OL|RD|UL|EL)[A-Za-z0-9_-]{10,}$");
+    /** A playlist page (not a video that happens to be played from a list: that stays one video). */
+    private static final Pattern YT_LIST_URL = Pattern.compile(
+            "(?i)^https?://(www\\.|m\\.|music\\.)?youtube\\.com/playlist\\?(.*&)?list=[A-Za-z0-9_-]+.*$");
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[0-9;]*[A-Za-z]");
     private static final Pattern DONE = Pattern.compile("^done:\\s+(.+?\\.md)\\s+\\((\\d+) of (\\d+) saved\\)");
 
@@ -219,6 +224,7 @@ public class MediaCaptureService {
             for (String w : chunk.trim().split("\\s+")) {
                 if (w.isEmpty()) continue;
                 if (YT_ID.matcher(w).matches()) out.add("https://www.youtube.com/watch?v=" + w);
+                else if (YT_LIST_ID.matcher(w).matches()) out.add("https://www.youtube.com/playlist?list=" + w);
                 else if (w.matches("(?i)^https?://[^\\s]+$")) out.add(w);
                 else throw new ResponseStatusException(BAD_REQUEST, "Not a YouTube id or a link: " + w);
             }
@@ -228,8 +234,19 @@ public class MediaCaptureService {
         return out;
     }
 
-    /** media-dl.sh's arguments for the choices made on the page. */
+    static boolean isPlaylist(String link) {
+        return YT_LIST_URL.matcher(link).matches();
+    }
+
     static List<String> arguments(Request r, List<String> links) {
+        return arguments(r, links, null);
+    }
+
+    /**
+     * media-dl.sh's arguments for the choices made on the page. {@code outDir} (optional) is where
+     * the note and its media folder are written instead of the capture tools' notes folder.
+     */
+    static List<String> arguments(Request r, List<String> links, Path outDir) {
         List<String> a = new ArrayList<>();
         String text = r.text() == null ? "" : r.text().replaceAll("[\\t\\r\\n]+", " ").strip();
         a.add("-m");
@@ -244,6 +261,12 @@ public class MediaCaptureService {
         }
         if (!r.subtitles()) a.add("-S");
         else if (r.embedSubtitles() && mode != Mode.AUDIO) a.add("-E");
+        // A playlist link downloads every video in it, into the one note (the script's -p).
+        if (links.stream().anyMatch(MediaCaptureService::isPlaylist)) a.add("-p");
+        if (outDir != null) {
+            a.add("-o");
+            a.add(outDir.toString());
+        }
         a.add("--");
         a.addAll(links);
         return a;
@@ -278,9 +301,14 @@ public class MediaCaptureService {
         run.status = Status.RUNNING;
         save();
         Path dir = captureDir();
+        // Bound for a Resource record: download into a local scratch folder rather than the synced
+        // notes folder, so the media is written once to the record's folder and never travels
+        // through Syncthing. The scratch folder goes once its files are safely in the record.
+        Path scratch = run.req.resourceTypeId() == null ? null : scratchRoot().resolve(run.id);
         List<String> cmd = new ArrayList<>(List.of(dir.resolve("run.sh").toString(), "media"));
-        cmd.addAll(arguments(run.req, run.links));
+        cmd.addAll(arguments(run.req, run.links, scratch));
         try {
+            if (scratch != null) Files.createDirectories(scratch);
             ProcessBuilder pb = new ProcessBuilder(cmd).directory(dir.toFile())
                     .redirectErrorStream(true)
                     .redirectOutput(run.logFile.toFile())
@@ -309,7 +337,58 @@ public class MediaCaptureService {
         } finally {
             run.process = null;
             run.finished = Instant.now();
+            if (scratch != null) clearScratch(run, scratch);
             save();
+        }
+    }
+
+    /** Local, unsynced scratch space for downloads that become Resource records. */
+    static Path scratchRoot() {
+        return Paths.get(System.getProperty("user.home"), ".cache", "nibras", "media-capture");
+    }
+
+    /**
+     * Removes a Resource download's scratch folder: after a good import only when every media file
+     * is in the record's folder at its full size; after a failed download (nothing to keep) always.
+     * A failed import keeps it, so the note can still be imported by hand from there.
+     */
+    private void clearScratch(Run run, Path scratch) {
+        if (!Files.isDirectory(scratch)) return;
+        if (run.status == Status.DONE) {
+            if (run.recordId == null) {
+                append(run, "The downloaded note is kept at " + run.note + " (import it from there).");
+                return;
+            }
+            try {
+                Path recordDir = noteImport.getObject().recordFolder(run.recordModule, run.recordId);
+                List<Path> missing = new ArrayList<>();
+                try (var walk = Files.walk(scratch)) {
+                    for (Path f : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) {
+                        // the archived companion folder holds the media; the note itself became the record
+                        if (f.getFileName().toString().endsWith(".md")) continue;
+                        Path copy = recordDir.resolve(f.getFileName());
+                        if (!Files.isRegularFile(copy) || Files.size(copy) != Files.size(f)) missing.add(f);
+                    }
+                }
+                if (!missing.isEmpty()) {
+                    append(run, "Kept the download folder " + scratch + ": " + missing.size()
+                            + " file(s) did not reach the record's folder.");
+                    return;
+                }
+            } catch (IOException | RuntimeException e) {
+                append(run, "Kept the download folder " + scratch + ": " + e.getMessage());
+                return;
+            }
+        }
+        try (var walk = Files.walk(scratch)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(f -> {
+                try {
+                    Files.deleteIfExists(f);
+                } catch (IOException ignored) {
+                }
+            });
+        } catch (IOException e) {
+            log.warn("media capture: could not clear {}", scratch, e);
         }
     }
 

@@ -30,7 +30,7 @@ disposition de clavier arabe (ou toute autre).
 | **Ctrl+Shift+<digit>** | Définir la priorité de la carte et de chaque carte marquée |
 | **Space** | Ajouter rapidement un commentaire (**Enter** ajoute, **Esc** annule) |
 | **Ctrl+O** | Ouvrir le dossier de fichiers de la note (créé si nécessaire) |
-| **Ctrl+I** | Importer la note dans le serveur Nibras (demande confirmation ; le fichier est déplacé dans `imported/`) |
+| **Ctrl+I** | Importer la note dans le serveur Nibras (demande confirmation ; le fichier est déplacé dans `.imported/`) |
 | **Ctrl+D** | Déplacer la note — et chaque carte marquée — dans `.deleted/` (demande confirmation ; les notes qui ont des fichiers joints sont conservées) |
 | **Ctrl+M** / **Ctrl+clic** | Marquer ou démarquer une carte (la première note marquée est conservée lors d'une fusion) |
 | **Ctrl+Shift+M** | Fusionner les notes marquées dans la note conservée |

@@ -609,7 +609,7 @@ There's no `Alt`-based or bare-`Delete` shortcut — every note-editing shortcut
     says the same thing in a dialog and lists up to five of the files. An empty or missing companion
     folder strands nothing and travels with the note as before.
 - **Hidden housekeeping folders.** The app's own subfolders — `.deleted/` (soft-deletes), `.merged/`
-  (absorbed notes) and `.imported/` (reserved for a future local import archive) — are all hidden
+  (absorbed notes) and `.imported/` (where the Nibras server moves a note it has imported, with its companion folder) — are all hidden
   (leading dot) and lowercase, so they never clutter the folder or show on the board. Legacy or
   alternate-cased variants (`Deleted`, `Trash`, `Imported`, …) are recognised and kept off the board
   too — `trash`/`Trash`/`.trash`/`Trashed` included, dotted or not.

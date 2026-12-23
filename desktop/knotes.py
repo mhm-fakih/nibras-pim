@@ -3543,7 +3543,7 @@ class KnotesWindow(Gtk.ApplicationWindow):
         # placeholder can't go yet — disabled with the reason, like "open folder" above.
         add("document-send-symbolic", "",
             "Import this note into the Nibras backend — it becomes a record there and the file "
-            "moves to this folder's imported/ archive  (Ctrl+I)"
+            "moves to this folder's .imported/ archive  (Ctrl+I)"
             if settled else
             "Needs metadata before it can be imported — retag it with Ctrl+Shift+<key> first",
             # Deferred like delete: a successful import rebuilds the board, destroying this button.
@@ -3775,7 +3775,7 @@ class KnotesWindow(Gtk.ApplicationWindow):
 
     def _import_to_backend(self, note: Note) -> bool:
         """Push one note to the backend as a record (POST /api/import/notes). Confirmed first: on
-        success the backend moves the file into imported/, so the card leaves the board. The call
+        success the backend moves the file into .imported/, so the card leaves the board. The call
         runs off the UI thread; the outcome comes back via idle_add."""
         self._editor_flush()   # import what's on disk, so an unsaved pane edit must land first
         url, user, pw = self._backend_conn()
@@ -3789,7 +3789,7 @@ class KnotesWindow(Gtk.ApplicationWindow):
             buttons=Gtk.ButtonsType.YES_NO, text=f"Import this note into the backend as a {kind}?")
         dialog.format_secondary_text(
             f"{note.title(80)}\n\nBackend: {url}\n"
-            "The file moves to this folder's imported/ archive afterwards.")
+            "The file moves to this folder's .imported/ archive afterwards.")
         dialog.set_default_response(Gtk.ResponseType.YES)
         resp = dialog.run()
         dialog.destroy()
@@ -3812,7 +3812,7 @@ class KnotesWindow(Gtk.ApplicationWindow):
             return False
         self._merge_marks = [p for p in self._merge_marks if p != path]
         if self._sel_path == path:
-            self._sel_path = None   # moved to imported/; don't try to restore it
+            self._sel_path = None   # moved to .imported/; don't try to restore it
         if self.minimal_mode and self._minimal_card_selected and self.selected_note \
                 and self.selected_note.path == path:
             # Same as deleting the lone minimal card: drop the selection, back to the add field.
@@ -5052,10 +5052,13 @@ class KnotesWindow(Gtk.ApplicationWindow):
     def _review_backlog(self) -> None:
         """Work through the unreviewed backlog (file-watch's untouched files), oldest first.
 
-        A small window names the file and how long ago it arrived. **Open** shows it — a note on the
-        board in the editor pane, anything else (a PDF in a note's folder…) in its default app.
-        **Reviewed — next** marks it reviewed (its modification time becomes now; nothing in it
-        changes), so it leaves the dashboard's count, and moves on; **Skip** moves on without.
+        A small window names the file, its full path and how long ago it arrived. **Open** (O) shows
+        it — a note on the board in the editor pane, anything else (a PDF in a note's folder…) in its
+        default app. **Reviewed — next** (R) marks it reviewed (its modification time becomes now;
+        nothing in it changes), so it leaves the dashboard's count, and moves on; **Skip** (S) moves
+        on without. **Copy path** (C) puts the full path on the clipboard; **Open folder** (F) shows
+        the file in the file manager. Esc closes. The letters are read off the physical key, so they
+        work on the Arabic layout too.
         """
         if getattr(self, "_review_dialog", None) is not None:
             self._review_dialog.present()
@@ -5071,7 +5074,6 @@ class KnotesWindow(Gtk.ApplicationWindow):
             err.destroy()
             return
         state = {"i": 0}
-        root = os.path.expanduser("~/new/knotes")
 
         dlg = Gtk.Dialog(title="Review the backlog", transient_for=self, modal=False)
         dlg.set_default_size(600, -1)
@@ -5079,15 +5081,28 @@ class KnotesWindow(Gtk.ApplicationWindow):
         box.set_spacing(8)
         box.set_border_width(14)
         count = Gtk.Label(xalign=0)
-        name = Gtk.Label(xalign=0, selectable=True)
+        name = Gtk.Label(xalign=0)
         name.set_line_wrap(True)
         name.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        # The full path, selectable — but not a focus stop, or the dialog's single-key shortcuts
+        # would type into a label's selection instead.
+        full = Gtk.Label(xalign=0, selectable=True)
+        full.set_can_focus(False)
+        full.set_line_wrap(True)
+        full.set_line_wrap_mode(Pango.WrapMode.CHAR)
+        full.get_style_context().add_class("dim-label")
         age = Gtk.Label(xalign=0)
-        for w in (count, name, age):
+        keys = Gtk.Label(xalign=0)
+        keys.get_style_context().add_class("dim-label")
+        keys.set_markup("<small>Keys: <b>O</b> open · <b>R</b> reviewed, next · <b>S</b> skip · "
+                        "<b>C</b> copy path · <b>F</b> open folder · <b>Esc</b> close</small>")
+        for w in (count, name, full, age, keys):
             box.pack_start(w, False, False, 0)
-        b_open = dlg.add_button("Open", 1)
-        b_done = dlg.add_button("Reviewed — next", 2)
-        b_skip = dlg.add_button("Skip", 3)
+        b_open = dlg.add_button("Open (O)", 1)
+        b_done = dlg.add_button("Reviewed — next (R)", 2)
+        b_skip = dlg.add_button("Skip (S)", 3)
+        b_copy = dlg.add_button("Copy path (C)", 4)
+        b_folder = dlg.add_button("Open folder (F)", 5)
         dlg.add_button("Close", Gtk.ResponseType.CLOSE)
 
         def current():
@@ -5095,17 +5110,28 @@ class KnotesWindow(Gtk.ApplicationWindow):
 
         def show():
             u = current()
-            for b in (b_open, b_done, b_skip):
+            for b in (b_open, b_done, b_skip, b_copy, b_folder):
                 b.set_sensitive(u is not None)
             if u is None:
                 count.set_markup("<b>Nothing left to review</b>")
-                name.set_text("")
-                age.set_text("")
+                for w in (name, full, age):
+                    w.set_text("")
                 return
             left = len(items) - state["i"]
             count.set_markup(f"<b>{left}</b> unreviewed · oldest first")
-            name.set_text(os.path.relpath(u.path, root) if u.path.startswith(root) else u.path)
+            name.set_markup(f"<b>{GLib.markup_escape_text(os.path.basename(u.path))}</b>")
+            full.set_text(u.path)
             age.set_text(f"arrived {u.age_days} days ago")
+
+        def open_folder(path: str) -> None:
+            """The file manager on the file's folder, the file selected (Nemo does that when given
+            the file); the plain folder with the default opener otherwise."""
+            for argv in (["nemo", path], [DEFAULT_OPENER, os.path.dirname(path)]):
+                try:
+                    subprocess.Popen(argv)
+                    return
+                except OSError:
+                    continue
 
         def open_current():
             u = current()
@@ -5138,10 +5164,30 @@ class KnotesWindow(Gtk.ApplicationWindow):
                 state["i"] += 1
                 show()
                 return
+            if resp == 4:
+                u = current()
+                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(u.path, -1)
+                age.set_text(f"arrived {u.age_days} days ago  ·  path copied")
+                return
+            if resp == 5:
+                open_folder(current().path)
+                return
             d.destroy()
             self._review_dialog = None
 
+        shortcuts = {"o": 1, "r": 2, "s": 3, "c": 4, "f": 5}
+
+        def on_key(d, event):
+            if event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):
+                return False
+            resp = shortcuts.get(self._base_char(event).lower())
+            if resp is None or current() is None:
+                return False
+            on_response(d, resp)
+            return True
+
         dlg.connect("response", on_response)
+        dlg.connect("key-press-event", on_key)
         dlg.connect("delete-event", lambda d, e: (setattr(self, "_review_dialog", None), False)[1])
         self._review_dialog = dlg
         dlg.show_all()
@@ -5537,7 +5583,7 @@ class KnotesWindow(Gtk.ApplicationWindow):
             ("Space (card selected)", "Quick-append a comment to the note (inline field · Enter adds · Esc cancels)"),
             ("Ctrl+O (card selected)", "Open the note's files folder in the file manager (created on demand)"),
             ("Ctrl+I (card selected)",
-             "Import the note into the Nibras backend (with confirmation); the file moves to imported/"),
+             "Import the note into the Nibras backend (with confirmation); the file moves to .imported/"),
             ("Ctrl+1 … Ctrl+9", "Switch to the 1st … 9th note folder"),
             ("Ctrl+PgUp / Ctrl+PgDn",
              "Week calendar: previous / next week. Click an empty slot to add a journal (J) or "

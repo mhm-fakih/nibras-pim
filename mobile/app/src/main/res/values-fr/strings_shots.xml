@@ -43,11 +43,17 @@
     <string name="shots_toast_not_saved">La capture n’a pas pu être enregistrée</string>
     <string name="shots_toast_failed">La capture a échoué</string>
     <string name="shots_toast_too_soon">Trop tôt après la précédente : réessayez</string>
-    <string name="shots_a11y_description">Prend les captures que vous demandez — bouton flottant, bouton d’accessibilité ou tuile des réglages rapides — dans une note de la session. Il ne lit rien à l’écran et n’envoie rien nulle part.</string>
+    <string name="shots_a11y_description">Prend les captures que vous demandez — bouton flottant, bouton d’accessibilité ou tuile des réglages rapides — dans une note de la session. Avec le journal d’activité, il en prend aussi une toutes les quelques minutes et note l’application au premier plan (et que le téléphone a été touché), rien d’autre. Il ne lit rien à l’écran et n’envoie rien nulle part.</string>
     <string name="shots_tile">Capture</string>
     <plurals name="shots_n">
         <item quantity="one">%d capture</item>
         <item quantity="other">%d captures</item>
     </plurals>
     <string name="shots_a11y_label">Nibras captures</string>
+    <string name="shots_log">Journal d’activité</string>
+    <string name="shots_log_help">Une capture silencieuse toutes les quelques minutes pendant l’utilisation du téléphone, pour voir où passe le temps. Rien n’est pris écran éteint ou verrouillé, ni quand l’écran est resté allumé sans contact et sans changement. Chaque jour a un dossier avec les images (petites, WebP) et log.tsv : l’heure et l’application au premier plan. Les applications qui bloquent les captures ont une ligne sans image. Le service de captures doit être activé.</string>
+    <string name="shots_log_every">Toutes les</string>
+    <string name="shots_log_minutes">%d min</string>
+    <string name="shots_log_folder">Dossier (depuis la racine du stockage)</string>
+    <string name="shots_log_no_storage">Nibras n’a pas accès à tous les fichiers, le dossier ne peut pas être écrit. Autorisez-le dans Paramètres Android → Applications → Nibras → Fichiers.</string>
 </resources>

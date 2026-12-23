@@ -154,6 +154,9 @@ public class SyncService {
             // No status or an active one: with a passed due date, the phone calls it overdue
             // (TaskOverdue; the export already holds only bookmarked tasks).
             m.put("activeStatus", TaskOverdue.activeStatus(t.getStatus()));
+            groupFields(m, t.getStatus(), t.getPriority(), t.getDepartment(), null);
+
+            m.put("lastUpdated", fmt(t.getLastUpdated(), ISO));
             out.add(m);
         }
         return out;
@@ -172,6 +175,9 @@ public class SyncService {
             m.put("ecode", "P");
             m.put("meta", fmt(p.getStartDate(), DMY_HM));
             m.put("subtype", p.getType() != null ? p.getType().getCode() : null);
+            groupFields(m, p.getStatus(), p.getPriority(), p.getDepartment(), p.getType());
+
+            m.put("lastUpdated", fmt(p.getLastUpdated(), ISO));
             m.put("date", fmt(p.getStartDate(), DMY));
             m.put("datediff", daysFromNow(p.getStartDate()));
             m.put("startDate", fmt(p.getStartDate(), ISO));
@@ -224,6 +230,9 @@ public class SyncService {
             m.put("ecode", "P");
             m.put("meta", fmt(o.start(), DMY_HM));
             m.put("subtype", master.getType() != null ? master.getType().getCode() : null);
+            groupFields(m, master.getStatus(), master.getPriority(), master.getDepartment(), master.getType());
+
+            m.put("lastUpdated", fmt(master.getLastUpdated(), ISO));
             m.put("date", fmt(o.start(), DMY));
             m.put("datediff", daysFromNow(o.start()));
             m.put("startDate", fmt(o.start(), ISO));
@@ -251,6 +260,9 @@ public class SyncService {
             m.put("id", j.getId());
             m.put("ecode", "J");
             m.put("subtype", j.getType() != null ? j.getType().getCode() : null);
+            groupFields(m, null, j.getPriority(), j.getDepartment(), j.getType());
+
+            m.put("lastUpdated", fmt(j.getLastUpdated(), ISO));
             m.put("meta", fmt(j.getStartDate(), DMY_HM));
             m.put("startDate", fmt(j.getStartDate(), ISO));
             m.put("endDate", fmt(j.getEndDate(), ISO));
@@ -283,6 +295,9 @@ public class SyncService {
             m.put("summary", g.getSummary());
             m.put("description", br(g.getDescription()));
             m.put("completedOn", fmt(g.getCompletedOn(), DMY_HM));
+            groupFields(m, g.getStatus(), g.getPriority(), g.getDepartment(), g.getType());
+
+            m.put("lastUpdated", fmt(g.getLastUpdated(), ISO));
             out.add(m);
         }
         return out;
@@ -302,6 +317,9 @@ public class SyncService {
             m.put("nbFiles", n.getNbFiles());
             m.put("language", n.getLanguage());
             m.put("description", descPlusNotes(n.getDescription(), n.getNotes()));
+            groupFields(m, n.getStatus(), n.getPriority(), n.getDepartment(), n.getType());
+
+            m.put("lastUpdated", fmt(n.getLastUpdated(), ISO));
             out.add(m);
         }
         return out;
@@ -321,6 +339,9 @@ public class SyncService {
             m.put("filesList", w.getFilesList());
             m.put("nbFiles", w.getNbFiles());
             m.put("description", descPlusNotes(w.getDescription(), w.getNotes()));
+            groupFields(m, w.getStatus(), w.getPriority(), w.getDepartment(), w.getType());
+
+            m.put("lastUpdated", fmt(w.getLastUpdated(), ISO));
             out.add(m);
         }
         return out;
@@ -342,6 +363,9 @@ public class SyncService {
             m.put("nbFiles", b.getNbFiles());
             m.put("summary", b.getTitle());
             m.put("fullText", fullText);
+            groupFields(m, b.getStatus(), b.getPriority(), b.getDepartment(), b.getType());
+
+            m.put("lastUpdated", fmt(b.getLastUpdated(), ISO));
             m.put("description", b.getDescription() != null ? htmlBr(b.getDescription().trim()) : null);
             out.add(m);
         }
@@ -449,6 +473,18 @@ public class SyncService {
         m.put("context", lookupName(dtoValue(dto, "status")));
         m.put("color", "darkblue");
         m.put("bookmarked", Boolean.TRUE.equals(dtoValue(dto, "bookmarked")));
+        m.put("status", lookupName(dtoValue(dto, "status")));
+        m.put("typeName", lookupName(dtoValue(dto, "type")));
+        m.put("lastUpdated", fmt(asDateTime(dtoValue(dto, "lastUpdated")), ISO));
+        if (dtoValue(dto, "priority") instanceof Integer p) m.put("priority", p);
+        Object dep = dtoValue(dto, "department");
+        if (dep != null) {
+            Object code = dtoValue(dep, "code");
+            Object summary = dtoValue(dep, "summary");
+            if (summary == null) summary = dtoValue(dep, "name");
+            m.put("department", departmentLabel(code == null ? null : code.toString(),
+                    summary == null ? null : summary.toString()));
+        }
         return m;
     }
 
@@ -868,6 +904,28 @@ public class SyncService {
 
     private static String append(String current, String text) {
         return current == null || current.isBlank() ? text : current + "\n\n" + text;
+    }
+
+    /**
+     * The fields the phone groups and sorts a list by: status, priority, department and type, as
+     * plain values. {@code meta} already shows some of them, but as one display string; these are
+     * the same facts, one per key, so a client never has to parse that string.
+     */
+    private static void groupFields(Map<String, Object> m,
+                                    com.nibras.pim.domain.lookup.LookupEntity status, Integer priority,
+                                    Department department,
+                                    com.nibras.pim.domain.lookup.LookupEntity type) {
+        if (status != null) m.put("status", status.getName());
+        if (priority != null) m.put("priority", priority);
+        if (department != null) m.put("department", departmentLabel(department.getCode(), department.getSummary()));
+        if (type != null) m.put("typeName", type.getName());
+    }
+
+    /** "d12 Health": the code the phone already shows in {@code meta}, then the name. */
+    private static String departmentLabel(String code, String summary) {
+        String c = code == null || code.isBlank() ? "" : "d" + code;
+        String n = summary == null ? "" : summary.strip();
+        return (c + " " + n).strip();
     }
 
     private static String priority(Integer p) {

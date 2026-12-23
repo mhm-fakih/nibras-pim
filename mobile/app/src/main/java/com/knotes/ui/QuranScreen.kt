@@ -131,6 +131,7 @@ fun QuranScreen(baseUrl: String) {
                 } else {
                     SurahList(ov.surahs, pending.size, pending.count { it.error != null },
                         onOpen = { open = it },
+                        onOpenAya = { s, a -> openAya = a; open = s },
                         onBookmark = { n, on -> QuranStore.bookmarkSurah(context, n, on); com.knotes.nibras.PushCenter.drainAll(context) },
                         onDiscardRefused = { pending.filter { it.error != null }.forEach { QuranStore.discard(context, it.ref) } },
                         onSaveAll = { progress ->
@@ -173,6 +174,7 @@ private fun SurahList(
     pendingCount: Int,
     refusedCount: Int,
     onOpen: (Int) -> Unit,
+    onOpenAya: (Int, Int) -> Unit,
     onBookmark: (Int, Boolean) -> Unit,
     onDiscardRefused: () -> Unit,
     onSaveAll: ((Int, Int) -> Unit) -> Unit,
@@ -227,8 +229,22 @@ private fun SurahList(
         FilterChip(selected = revelation, onClick = { revelation = true }, label = { Text(stringResource(R.string.quran_order_revelation)) })
         FilterChip(selected = onlyMarked, onClick = { onlyMarked = !onlyMarked }, label = { Text(stringResource(R.string.quran_only_bookmarked)) })
     }
+    // Ayat holding the words, searched in the surahs saved on the phone — no network needed. Not
+    // for a number (that picks a surah) or a single letter.
+    val query = filter.trim()
+    val searchAyat = query.length >= 2 && query.any { !it.isDigit() }
+    var hits by remember { mutableStateOf<List<QuranStore.AyaHit>?>(null) }
+    LaunchedEffect(query, savedCount) {
+        if (!searchAyat) { hits = null; return@LaunchedEffect }
+        kotlinx.coroutines.delay(300)
+        hits = withContext(Dispatchers.IO) { QuranStore.searchAyat(context, query) }
+    }
+
     HorizontalDivider(Modifier.padding(top = 4.dp))
     LazyColumn(Modifier.fillMaxSize()) {
+        if (searchAyat && shown.isNotEmpty()) {
+            item { SectionLabel(stringResource(R.string.quran_surah_hits, shown.size)) }
+        }
         items(shown, key = { it.number }) { s ->
             Row(
                 Modifier.fillMaxWidth().clickable { onOpen(s.number) }.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -269,8 +285,63 @@ private fun SurahList(
             }
             HorizontalDivider()
         }
+        val found = hits
+        if (searchAyat) {
+            item {
+                SectionLabel(
+                    if (found == null) stringResource(R.string.quran_searching)
+                    else stringResource(R.string.quran_aya_hits, found.size, savedCount, surahs.size),
+                )
+                if (savedCount < surahs.size) {
+                    Text(
+                        stringResource(R.string.quran_search_save_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            items(found.orEmpty(), key = { "a${it.surah}:${it.aya}" }) { h ->
+                Column(
+                    Modifier.fillMaxWidth().clickable { onOpenAya(h.surah, h.aya) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        "${h.surahName} · ${h.aya}" + when (h.field) {
+                            "exegesis" -> " · " + stringResource(R.string.quran_hit_exegesis)
+                            "notes" -> " · " + stringResource(R.string.quran_hit_notes)
+                            else -> ""
+                        },
+                        style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Rtl),
+                        color = GREEN,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        h.text,
+                        fontSize = 18.sp,
+                        fontFamily = FontFamily.Serif,
+                        maxLines = 3,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Right,
+                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Rtl),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                HorizontalDivider()
+            }
+        }
         item { Spacer(Modifier.height(16.dp)) }
     }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 2.dp),
+    )
 }
 
 @Composable

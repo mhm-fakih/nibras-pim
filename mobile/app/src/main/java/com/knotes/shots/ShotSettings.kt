@@ -44,12 +44,19 @@ data class ShotSettings(
     val buttonSizeDp: Int = 48,
     val a11yButton: A11yButtonAction = A11yButtonAction.TOGGLE_BUTTON,
     val vibrate: Boolean = true,
+    /** The activity log: a silent screenshot every [logMinutes] while the phone is in use. */
+    val logEnabled: Boolean = false,
+    val logMinutes: Int = 5,
+    /** "/SLog" is read from the phone's storage root (/storage/emulated/0/SLog). */
+    val logDir: String = DEFAULT_LOG_DIR,
 ) {
     companion object {
         const val DEFAULT_TEMPLATE = "{stamp}_{n}"
         val TEMPLATES = listOf("{stamp}_{n}", "{date}_{time}", "{session}_{n}", "{session}_{stamp}", "shot_{date}_{time}")
         val SIZES = listOf(36, 48, 60, 72)
         val QUALITIES = listOf(80, 90, 100)
+        const val DEFAULT_LOG_DIR = "/SLog"
+        val LOG_MINUTES = listOf(1, 2, 5, 10, 15, 30)
 
         private const val PREFS = "knotes_shots"
 
@@ -68,6 +75,9 @@ data class ShotSettings(
                 buttonSizeDp = p.getInt("button_size", d.buttonSizeDp).coerceIn(28, 96),
                 a11yButton = enumOr(p.getString("a11y_button", null), d.a11yButton),
                 vibrate = p.getBoolean("vibrate", d.vibrate),
+                logEnabled = p.getBoolean("log_enabled", d.logEnabled),
+                logMinutes = p.getInt("log_minutes", d.logMinutes).coerceIn(1, 240),
+                logDir = p.getString("log_dir", null)?.takeIf { it.isNotBlank() } ?: d.logDir,
             )
         }
 
@@ -84,6 +94,9 @@ data class ShotSettings(
                 .putInt("button_size", s.buttonSizeDp)
                 .putString("a11y_button", s.a11yButton.name)
                 .putBoolean("vibrate", s.vibrate)
+                .putBoolean("log_enabled", s.logEnabled)
+                .putInt("log_minutes", s.logMinutes)
+                .putString("log_dir", s.logDir.trim())
                 .apply()
             Shots.settingsChanged(s)
         }

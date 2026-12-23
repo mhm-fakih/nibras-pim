@@ -694,6 +694,11 @@ class NibrasApi {
             recurrenceId = str("recurrenceId"),
             virtual = optBoolean("virtual", false),
             activeStatus = optBoolean("activeStatus", true),
+            status = str("status"),
+            priority = if (has("priority") && !isNull("priority")) optInt("priority") else null,
+            department = str("department"),
+            typeName = str("typeName"),
+            lastUpdated = str("lastUpdated"),
         )
     }
 

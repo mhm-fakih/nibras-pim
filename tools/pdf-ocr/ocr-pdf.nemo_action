@@ -1,0 +1,9 @@
+[Nemo Action]
+Name=OCR PDF (Arabic) — make highlightable
+Comment=Adds an Arabic OCR text layer (select / search / highlight) and writes FILE.pdf.ocr.txt; the original goes to the Trash
+Exec=<ocr-pdf-nemo.sh %F>
+Icon-Name=document-properties-symbolic
+Selection=notnone
+Extensions=pdf;
+Mimetypes=application/pdf;
+Quote=double

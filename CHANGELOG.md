@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Nibras Note — review window:** shows the file's full path; new **Copy path** and **Open folder**
+  buttons; one-letter keys for every button (O open · R reviewed, next · S skip · C copy path · F open
+  folder · Esc close), read off the physical key so they work on the Arabic layout.
+- **PDF OCR (tools/pdf-ocr):** `pdf-ocr.sh` makes scanned PDFs highlightable with an Arabic OCR text
+  layer (OCRmyPDF), writes `FILE.pdf.ocr.txt`, replaces the PDF in place with the original in the
+  Trash, and lifts open-without-password restriction flags; a Nemo action runs it on selected PDFs.
 - **Media download:** a download YouTube refuses with "HTTP Error 403" is tried once more with fresh
   links before it counts as failed (seen once on 2026-12-12; the same video went through on retry).
 - **Nibras Image Annotator:** registers itself as the default app for every image type it opens

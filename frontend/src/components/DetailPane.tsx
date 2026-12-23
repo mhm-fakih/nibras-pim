@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { format as formatDate } from 'date-fns';
+import { useEffect, useState, type ReactNode } from 'react';
 import { placePath } from '../util/storagePlace';
 import { useNavigate } from 'react-router-dom';
 import { linkProps } from '../util/links';
@@ -47,6 +48,7 @@ import {
   getSetting,
   listEntities,
   listRepoFiles,
+  getRepoFolderSizes,
   listTags,
   openRecordFolder,
   removeTagFromRecord,
@@ -60,11 +62,14 @@ import {
   addContactToRecord,
   removeContactFromRecord,
   getContactTasks,
+  linkRecord,
+  Lookup,
 } from '../api/client';
+import { dirOf } from '../util/rtl';
 import { EntityConfig, ENTITY_CLASS_BY_KEY } from '../config/entities';
 import { lookupStyle } from './statusStyle';
 import { HistoryPanel } from './HistoryPanel';
-import { RepoFilesPanel } from './RepoFilesPanel';
+import { RepoFilesPanel, formatSize } from './RepoFilesPanel';
 import { CatalogFilesPanel } from './CatalogFilesPanel';
 import { RelatedRecordsPanel } from './RelatedRecordsPanel';
 import { RecordLinksPanel } from './RecordLinksPanel';
@@ -390,6 +395,25 @@ export function DetailPane({ config, id, onEdit, onDeleted }: Props) {
           whole point of quick tagging. Present only for modules whose records carry contacts, and
           only while the Contacts module is switched on — turning it off has to take the tagging
           with it, or the toggle would leave half the feature on other modules' pages. */}
+      {/* The task's goal (its goal field): shown, opened, changed or cleared without the form. */}
+      {config.key === 'tasks' && (
+        <ParentLinker
+          module="tasks"
+          recordId={id}
+          field="goal"
+          current={record.goal as Lookup | undefined}
+          readOnly={!canWriteContent}
+          sx={{ mt: 1 }}
+        />
+      )}
+      {/* A journal / planner entry's parent task and goal (its task_id / goal_id). */}
+      {(config.key === 'journals' || config.key === 'planners') && (
+        <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+          <ParentLinker module={config.key} recordId={id} field="task" current={record.task as Lookup | undefined} readOnly={!canWriteContent} />
+          <ParentLinker module={config.key} recordId={id} field="goal" current={record.goal as Lookup | undefined} readOnly={!canWriteContent} />
+        </Stack>
+      )}
+
       {contactsOn && Array.isArray(record.contacts) && (
         <ContactEditor
           module={config.key}
@@ -415,7 +439,15 @@ export function DetailPane({ config, id, onEdit, onDeleted }: Props) {
       <Stack spacing={2}>
         {/* Same Settings → Features switches the form obeys, so a field turned off is off in both
             places. Nothing is deleted by hiding it — see FieldDef.feature. */}
-        {config.fields.filter((f) => featureOn(f.feature)).map((f) => (
+        {/* A field that only repeats the title (a summary or name the title is made from) is left
+            out: the heading above already shows it. Description and notes always stay, for their
+            append boxes. */}
+        {config.fields
+          .filter((f) => featureOn(f.feature))
+          // A task's goal is the 🎯 chip / picker above.
+          .filter((f) => !(config.key === 'tasks' && f.name === 'goal'))
+          .filter((f) => f.name === 'description' || f.name === 'notes' || !sameAsTitle(record[f.name], record.displayTitle))
+          .map((f) => (
           <Box key={f.name}>
             {/* The Highlight switch and the size slider sit right on top of the text they act on. */}
             {String(record[f.name] ?? '').trim() !== '' &&
@@ -478,9 +510,11 @@ export function DetailPane({ config, id, onEdit, onDeleted }: Props) {
         ))}
       </Stack>
 
-      {config.key === 'goals' && <GoalHabits goalId={id} goalTitle={record.displayTitle} />}
+      {config.key === 'goals' && <GoalTaskList goalId={id} />}
 
       {config.key === 'goals' && canWriteContent && <GoalQuickAddTask goalId={id} />}
+
+      {config.key === 'goals' && <GoalHabits goalId={id} goalTitle={record.displayTitle} />}
 
       <RecordLinksPanel module={config.key} id={id} />
 
@@ -600,6 +634,7 @@ function GoalQuickAddTask({ goalId }: { goalId: number }) {
     mutationFn: () => createEntity('tasks', { summary: summary.trim(), goalId }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['related', 'goals', goalId] });
+      qc.invalidateQueries({ queryKey: ['goal-tasks', goalId] });
       qc.invalidateQueries({ queryKey: ['list', 'tasks'] });
       setSummary('');
     },
@@ -628,12 +663,32 @@ function GoalQuickAddTask({ goalId }: { goalId: number }) {
   );
 }
 
+/** A field value that says exactly what the title says (spacing aside). */
+function sameAsTitle(value: unknown, title: unknown): boolean {
+  if (typeof value !== 'string' || typeof title !== 'string') return false;
+  const norm = (x: string) => x.replace(/\s+/g, ' ').trim();
+  return norm(value) !== '' && norm(value) === norm(title);
+}
+
+/** The default stamp pattern (date-fns tokens): "[2026-12-22 13:05]". Settings → Append to description. */
+export const DEFAULT_STAMP_FORMAT = '[yyyy-MM-dd HH:mm]';
+
+/** The stamp an appended entry opens with, in the configured pattern; a bad pattern uses the default. */
+export function appendStamp(pattern?: string, d = new Date()): string {
+  try {
+    return formatDate(d, pattern || DEFAULT_STAMP_FORMAT);
+  } catch {
+    return formatDate(d, DEFAULT_STAMP_FORMAT);
+  }
+}
+
 /**
  * Always-visible "append to description" field under the description field in the detail pane —
  * no button to reveal it first, focused as soon as the pane mounts (and again on switching to a
  * different record, via the `key={record.id}` on the call site). Wraps whatever is typed with a
  * configurable prefix/suffix (Settings → "Append to description") before appending — the default
  * prefix is a blank line, so a plain Enter starts a new paragraph rather than running text together.
+ * Each entry opens with a date-time stamp line.
  */
 function AppendToDescriptionBar({
   module,
@@ -657,6 +712,9 @@ function AppendToDescriptionBar({
     queryFn: async () => ({
       prefix: await getSetting('description.append.prefix', '\\n\\n'),
       suffix: await getSetting('description.append.suffix', ''),
+      stamp: await getSetting('description.append.stamp', DEFAULT_STAMP_FORMAT),
+      stampBefore: await getSetting('description.append.stampBefore', ''),
+      stampAfter: await getSetting('description.append.stampAfter', ''),
     }),
     staleTime: 300_000,
   });
@@ -682,7 +740,11 @@ function AppendToDescriptionBar({
       // milliseconds between this GET and the PUT below.
       const fresh = await getEntity(module, id);
       const current = String(fresh[field] ?? '');
-      const next = current + interp(wrap?.prefix ?? '') + text.trim() + interp(wrap?.suffix ?? '');
+      // Every appended entry starts with its own date-time line, "[yyyy-MM-dd HH:mm]" (the same
+      // stamp as the Quran page's aya notes). The separator goes only between entries: an empty
+      // field starts with the stamp, not with blank lines.
+      const entry = `${wrap?.stampBefore ?? ''}${appendStamp(wrap?.stamp)}${wrap?.stampAfter ?? ''}\n${text.trim()}`;
+      const next = (current.trim() ? current + interp(wrap?.prefix ?? '') : '') + entry + interp(wrap?.suffix ?? '');
       return updateEntity(module, id, { ...fresh, [field]: next });
     },
     onSuccess: () => {
@@ -747,6 +809,240 @@ function AppendToDescriptionBar({
  * list-row count and the phone's page, and re-deciding it in the browser is how three views of the
  * same thing start disagreeing.
  */
+/**
+ * A goal's tasks — every task whose goal field points here — open ones first, each one click from
+ * its own page, with a link to the same tasks in the Tasks list (filtered by this goal).
+ */
+function GoalTaskList({ goalId }: { goalId: number }) {
+  const navigate = useNavigate();
+  const { data, isLoading } = useQuery({
+    queryKey: ['goal-tasks', goalId],
+    queryFn: () => listEntities('tasks', { goalId, size: 500, sort: 'dateCreated,desc' }),
+  });
+  const tasks = data?.content ?? [];
+  // Open: no status, or one marked active — the same rule as the goal's count on its list row.
+  const isOpen = (t: EntityRecord) => !t.status || t.status.active !== false;
+  const open = tasks.filter(isOpen);
+  const closed = tasks.filter((t) => !isOpen(t));
+  const total = data?.totalElements ?? tasks.length;
+
+  const row = (t: EntityRecord, done: boolean) => {
+    const rtl = dirOf(t.displayTitle) === 'rtl';
+    return (
+      <Stack
+        key={t.id}
+        direction="row"
+        spacing={1}
+        alignItems="center"
+        {...linkProps(`/tasks?select=${t.id}`, () => navigate(`/tasks?select=${t.id}`))}
+        sx={{
+          px: 0.75,
+          py: 0.25,
+          borderRadius: 1,
+          cursor: 'pointer',
+          color: 'inherit',
+          textDecoration: 'none',
+          '&:hover': { bgcolor: 'action.hover' },
+        }}
+      >
+        {done ? (
+          <CheckCircle fontSize="small" color="success" sx={{ fontSize: 16 }} />
+        ) : (
+          <CheckCircleOutline fontSize="small" color="disabled" sx={{ fontSize: 16 }} />
+        )}
+        <Typography
+          variant="body2"
+          dir={rtl ? 'rtl' : 'ltr'}
+          noWrap
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            textAlign: rtl ? 'right' : 'left',
+            ...(done ? { color: 'text.secondary', textDecoration: 'line-through' } : {}),
+          }}
+        >
+          {t.bookmarked ? '★ ' : ''}
+          {t.displayTitle || '(untitled)'}
+        </Typography>
+        {t.priority != null && (
+          <Typography variant="caption" color="text.secondary">
+            p{String(t.priority)}
+          </Typography>
+        )}
+        {t.status && <Chip size="small" label={t.status.name} sx={{ height: 18, fontSize: 11, ...lookupStyle(t.status) }} />}
+      </Stack>
+    );
+  };
+
+  return (
+    <Box sx={{ mt: 2, p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, flex: 1 }}>
+          Tasks {total > 0 && `(${open.length} open of ${total})`}
+        </Typography>
+        {total > 0 && (
+          <Button
+            size="small"
+            {...linkProps(`/tasks?goalId=${goalId}`, () => navigate(`/tasks?goalId=${goalId}`))}
+          >
+            Show in Tasks
+          </Button>
+        )}
+      </Stack>
+      {isLoading && (
+        <Typography variant="caption" color="text.secondary">
+          Loading…
+        </Typography>
+      )}
+      {!isLoading && total === 0 && (
+        <Typography variant="caption" color="text.secondary">
+          No tasks linked to this goal yet (set a task's Goal field, or add one below).
+        </Typography>
+      )}
+      <Stack spacing={0}>
+        {open.map((t) => row(t, false))}
+        {closed.map((t) => row(t, true))}
+      </Stack>
+    </Box>
+  );
+}
+
+/**
+ * Link a record to its "parent" through one of its reference fields: a task's goal, or a journal /
+ * planner entry's task and goal. The menu offers the bookmarked targets (alphabetical) until two
+ * characters are typed; from then on it searches every one. Saves only that field (the /link
+ * endpoint), so it can't overwrite other fields.
+ */
+const PARENT_KIND = {
+  goal: { target: 'goals', icon: '🎯', noun: 'goal' },
+  task: { target: 'tasks', icon: '☑', noun: 'task' },
+} as const;
+
+function ParentLinker({
+  module,
+  recordId,
+  field,
+  current,
+  readOnly,
+  sx,
+}: {
+  module: string;
+  recordId: number;
+  field: keyof typeof PARENT_KIND;
+  current?: Lookup;
+  readOnly?: boolean;
+  sx?: object;
+}) {
+  const kind = PARENT_KIND[field];
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [input, setInput] = useState('');
+  const [term, setTerm] = useState('');
+  // Search after a short pause in typing, and only from two characters.
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(input.trim().length >= 2 ? input.trim() : ''), 250);
+    return () => clearTimeout(t);
+  }, [input]);
+
+  const { data: marked } = useQuery({
+    queryKey: ['bookmarked-parents', kind.target],
+    queryFn: () => listEntities(kind.target, { bookmarked: true, size: 300 }),
+    enabled: !readOnly,
+    staleTime: 60_000,
+  });
+  const { data: found, isFetching } = useQuery({
+    queryKey: ['parent-search', kind.target, term],
+    queryFn: () => listEntities(kind.target, { q: term, size: 40 }),
+    enabled: term.length >= 2,
+  });
+  const byName = (a: Lookup, b: Lookup) => (a.name ?? '').localeCompare(b.name ?? '');
+  const searching = input.trim().length >= 2;
+  const options: Lookup[] = ((searching ? found?.content : marked?.content) ?? [])
+    .map((g) => ({ id: g.id, name: g.displayTitle || `#${g.id}` }) as Lookup)
+    .filter((o) => o.id !== current?.id)
+    .sort(byName);
+
+  const link = useMutation({
+    mutationFn: (targetId?: number) => linkRecord(module, recordId, field, targetId),
+    onSuccess: (_d, targetId) => {
+      qc.invalidateQueries({ queryKey: ['record', module, recordId] });
+      qc.invalidateQueries({ queryKey: ['list'] });
+      qc.invalidateQueries({ queryKey: ['facets', module] });
+      qc.invalidateQueries({ queryKey: ['lookups', module] });
+      if (module === 'tasks') {
+        if (current) qc.invalidateQueries({ queryKey: ['goal-tasks', current.id] });
+        if (targetId) qc.invalidateQueries({ queryKey: ['goal-tasks', targetId] });
+      }
+      setInput('');
+    },
+  });
+
+  if (readOnly && !current) return null;
+  const name = current ? current.name || `#${current.id}` : '';
+  const here = module === 'tasks' ? 'This task' : 'This entry';
+
+  return (
+    <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="wrap" useFlexGap sx={sx}>
+      {current && (
+        <Tooltip title={`${here}'s ${kind.noun} — click to open it`}>
+          <Chip
+            size="small"
+            color={field === 'goal' ? 'secondary' : 'primary'}
+            variant={field === 'goal' ? 'filled' : 'outlined'}
+            label={`${kind.icon} ${name}`}
+            dir={dirOf(name)}
+            {...linkProps(`/${kind.target}?select=${current.id}`, () => navigate(`/${kind.target}?select=${current.id}`))}
+            clickable
+            // The chip is a link: stop the browser following it when the × is clicked.
+            onDelete={readOnly ? undefined : (e: React.SyntheticEvent) => { e.preventDefault(); link.mutate(undefined); }}
+            sx={{ maxWidth: 420 }}
+          />
+        </Tooltip>
+      )}
+      {!readOnly && (
+        <Autocomplete
+          size="small"
+          options={options}
+          value={null}
+          inputValue={input}
+          onInputChange={(_e, v, reason) => {
+            if (reason !== 'reset') setInput(v);
+          }}
+          onChange={(_e, v) => v && link.mutate(v.id)}
+          getOptionLabel={(o) => o.name ?? ''}
+          isOptionEqualToValue={(a, b) => a.id === b.id}
+          // The server already matched the search; don't filter its hits a second time.
+          filterOptions={searching ? (x) => x : undefined}
+          loading={searching && isFetching}
+          noOptionsText={searching ? `No ${kind.noun} matches` : `No bookmarked ${kind.noun}s — type 2+ letters to search all`}
+          renderOption={(props, o) => {
+            const rtl = dirOf(o.name) === 'rtl';
+            return (
+              <li {...props} key={o.id} dir={rtl ? 'rtl' : 'ltr'} style={{ textAlign: rtl ? 'right' : 'left' }}>
+                {o.name}
+              </li>
+            );
+          }}
+          sx={{ minWidth: 240, flex: '0 1 320px' }}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              variant="standard"
+              placeholder={`${kind.icon} ${current ? 'Change' : 'Link to a'} ${kind.noun}… (2+ letters searches all)`}
+              inputProps={{ ...params.inputProps, dir: 'auto' }}
+            />
+          )}
+        />
+      )}
+      {link.isError && (
+        <Typography variant="caption" color="error">
+          {errorDetail(link.error, `Could not link the ${kind.noun}.`)}
+        </Typography>
+      )}
+    </Stack>
+  );
+}
+
 function ContactTaskList({ id }: { id: number }) {
   const { data, isLoading } = useQuery({
     queryKey: ['contact-tasks', id],
@@ -964,6 +1260,12 @@ export function OpenFolderButtons({ module, id }: { module: string; id: number }
     queryFn: () => listRepoFiles(module, id),
   });
   const files = data ?? [];
+  // Whole-folder size per repo (nested files too). Keyed under 'repo-files' so whatever refreshes
+  // the file list (upload, transfer, delete) refreshes the sizes with it.
+  const { data: sizes } = useQuery({
+    queryKey: ['repo-files', module, id, 'sizes'],
+    queryFn: () => getRepoFolderSizes(module, id),
+  });
   // Repos 2 and 3 are hideable (Settings → Features). Repo 1 is not: it is where checkouts and
   // bookmarks live, so a record always has one. Hiding a button changes nothing on disk, and the
   // f→2 / f→3 shortcut still works — this is about a toolbar that fits, not about access.
@@ -977,10 +1279,12 @@ export function OpenFolderButtons({ module, id }: { module: string; id: number }
     <Stack direction="row" spacing={0.75} alignItems="center">
       {shown.map((r) => {
         const count = files.filter((f) => f.repo === r && !f.directory).length;
+        const bytes = sizes?.[r];
+        const size = bytes ? formatSize(bytes) : null;
         return (
           <Tooltip
             key={r}
-            title={`Open repository ${r} folder — ${count} file${count === 1 ? '' : 's'}  (f ${r})`}
+            title={`Open repository ${r} folder — ${count} file${count === 1 ? '' : 's'}${size ? `, ${size} in all` : ''}  (f ${r})`}
           >
             <Button
               size="small"
@@ -1006,6 +1310,11 @@ export function OpenFolderButtons({ module, id }: { module: string; id: number }
               >
                 {count}
               </Box>
+              {size && (
+                <Box component="span" sx={{ fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                  {size}
+                </Box>
+              )}
             </Button>
           </Tooltip>
         );
@@ -1072,6 +1381,10 @@ export function FieldView({
   // status/type/department/course/book/tags/recurrence are already shown as chips in the header.
   if (['status', 'type', 'department', 'course', 'book', 'tags', 'contacts', 'recurrence'].includes(type)) return null;
   if (value === null || value === undefined || value === '') return null;
+  // A linked record (an indicator's goal) arrives as {id, name}: show its name.
+  if (typeof value === 'object' && !Array.isArray(value) && value !== null && 'name' in value) {
+    value = (value as { name?: string }).name || `#${(value as { id?: number }).id ?? ''}`;
+  }
 
   // Direction follows the field's own content (not the language field, which may be wrong).
   const rtl = isRtlText(String(value));

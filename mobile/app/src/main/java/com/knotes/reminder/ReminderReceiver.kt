@@ -127,10 +127,32 @@ class ReminderReceiver : BroadcastReceiver() {
         }
 
         runCatching { NotificationManagerCompat.from(context).notify(NOTIF_ID, builder.rtlIfArabic(context).build()) }
+        if (SettingsStore(context).value.reminderWakeScreen) wakeScreen(context)
         // Read at fire time rather than baked into the alarm, so flipping the switch applies to
         // reminders already scheduled.
         val ignoreSilent = SettingsStore(context).value.reminderIgnoreSilent
         playSound(context, soundUri, loop = requireDismiss, repeatCount = repeatCount, ignoreSilent = ignoreSilent)
+    }
+
+    /**
+     * Lights the screen so the reminder shows on the lock screen. A notification alone — and the
+     * full-screen intent too, when the "full-screen notifications" access is off (Android 14+ turns
+     * it off for apps that aren't a clock or a phone) — sounds with the screen dark. The deprecated
+     * screen wake lock with ACQUIRE_CAUSES_WAKEUP still does this and needs only WAKE_LOCK; it is
+     * released on a timeout, so the screen then times out as usual.
+     */
+    @Suppress("DEPRECATION")
+    private fun wakeScreen(context: Context) {
+        val pm = context.getSystemService(android.os.PowerManager::class.java) ?: return
+        if (pm.isInteractive) return
+        runCatching {
+            pm.newWakeLock(
+                android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                    android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    android.os.PowerManager.ON_AFTER_RELEASE,
+                "knotes:reminder",
+            ).acquire(10_000L)
+        }
     }
 
     private fun ensureChannels(context: Context) {
@@ -165,6 +187,7 @@ class ReminderReceiver : BroadcastReceiver() {
         private var playsRemaining = 0
 
         private fun stopSound() {
+            generation++
             runCatching { player?.stop() }
             runCatching { player?.release() }
             player = null
@@ -183,23 +206,36 @@ class ReminderReceiver : BroadcastReceiver() {
             playsRemaining = repeatCount.coerceAtLeast(1)
             val uri: Uri = soundUri.takeIf { it.isNotBlank() }?.let(Uri::parse)
                 ?: RingtoneManager.getDefaultUri(if (loop) RingtoneManager.TYPE_ALARM else RingtoneManager.TYPE_NOTIFICATION)
+            val usage = if (loop || ignoreSilent) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION
+            playOnce(context.applicationContext, uri, usage, loop, generation)
+        }
+
+        /** Bumped by [stopSound], so a ring finishing after Dismiss doesn't start the next one. */
+        private var generation = 0
+
+        /**
+         * One ring, on a NEW MediaPlayer each time. Replaying the same player (seekTo(0) + start()
+         * after it completed) was silent on Samsung's player: the second ring ran its course with
+         * no audio reaching the speaker, so a count of 2 was heard as 1.
+         */
+        private fun playOnce(context: Context, uri: Uri, usage: Int, loop: Boolean, gen: Int) {
             runCatching {
                 player = MediaPlayer().apply {
                     setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(if (loop || ignoreSilent) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
+                            .setUsage(usage)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build(),
                     )
                     setDataSource(context, uri)
                     isLooping = loop
                     setOnPreparedListener { start() }
-                    setOnCompletionListener {
-                        if (loop) return@setOnCompletionListener
+                    setOnCompletionListener { mp ->
+                        if (loop || gen != generation) return@setOnCompletionListener
                         playsRemaining--
-                        // Replay in place rather than a fresh stopSound()+playSound() round-trip,
-                        // so a still-preparing MediaPlayer instance is never left dangling.
-                        if (playsRemaining > 0) { seekTo(0); start() } else stopSound()
+                        runCatching { mp.release() }
+                        if (player === mp) player = null
+                        if (playsRemaining > 0) playOnce(context, uri, usage, false, gen) else playsRemaining = 0
                     }
                     prepareAsync()
                 }

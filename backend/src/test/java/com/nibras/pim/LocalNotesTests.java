@@ -373,7 +373,7 @@ class LocalNotesTests extends AuthTestSupport {
         assertThat(created.id()).isNotNull();
 
         assertThat(folder.resolve("2026_09_20-110000~T~p3~D.md")).doesNotExist();
-        assertThat(folder.resolve("imported/2026_09_20-110000~T~p3~D.md")).exists();
+        assertThat(folder.resolve(".imported/2026_09_20-110000~T~p3~D.md")).exists();
         assertThat(notes.view().total()).isEqualTo(before - 1);
         // The archive is not rescanned as part of the folder — only the top level is listed.
         assertThat(notes.search("Block the mornings", 10)).isEmpty();
@@ -391,7 +391,7 @@ class LocalNotesTests extends AuthTestSupport {
         assertThatThrownBy(() -> importer.importOne("2026_09_22-100000~Q~p2~A.md", folder.toString(), null))
                 .isInstanceOf(ResponseStatusException.class);
         assertThat(folder.resolve("2026_09_22-100000~Q~p2~A.md")).exists();
-        assertThat(folder.resolve("imported/2026_09_22-100000~Q~p2~A.md")).doesNotExist();
+        assertThat(folder.resolve(".imported/2026_09_22-100000~Q~p2~A.md")).doesNotExist();
     }
 
     // ---- the other ways to file a note ------------------------------------------------
@@ -410,7 +410,7 @@ class LocalNotesTests extends AuthTestSupport {
         String text = String.valueOf(taskService.get(task.id()).description());
         assertThat(text).endsWith("\n\n[2026-09-24 16:30] Also block the evenings");
         assertThat(folder.resolve("2026_09_24-163000~N~p2~D.md")).doesNotExist();
-        assertThat(folder.resolve("imported/2026_09_24-163000~N~p2~D.md")).exists();
+        assertThat(folder.resolve(".imported/2026_09_24-163000~N~p2~D.md")).exists();
 
         // A resend (the same block again) changes nothing.
         taskService.appendText(task.id(), "[2026-09-24 16:30] Also block the evenings");
@@ -428,7 +428,7 @@ class LocalNotesTests extends AuthTestSupport {
         var day = journalService.get(res.id());
         assertThat(day.startDate().toLocalDate()).isEqualTo(java.time.LocalDate.of(2026, 9, 23));
         assertThat(String.valueOf(day.description())).endsWith("[07:15] Woke early, read Baqara");
-        assertThat(folder.resolve("imported/2026_09_23-071500~J~p2~A.md")).exists();
+        assertThat(folder.resolve(".imported/2026_09_23-071500~J~p2~A.md")).exists();
     }
 
     @Test
@@ -449,7 +449,7 @@ class LocalNotesTests extends AuthTestSupport {
             assertThat(into.resolve("2026_09_25-100000~N~p2~A.d/board.jpg")).exists();
             assertThat(Path.of(res.path())).isEqualTo(into.resolve("2026_09_25-100000~N~p2~A.md"));
             assertThat(folder.resolve("2026_09_25-100000~N~p2~A.md")).doesNotExist();
-            assertThat(folder.resolve("imported/2026_09_25-100000~N~p2~A.md")).doesNotExist();
+            assertThat(folder.resolve(".imported/2026_09_25-100000~N~p2~A.md")).doesNotExist();
 
             // Filing a second note of the same name does not overwrite the first.
             write("2026_09_25-100000~N~p2~A.md", "again\n");

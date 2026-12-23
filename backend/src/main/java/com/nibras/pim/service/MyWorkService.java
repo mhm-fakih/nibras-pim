@@ -272,6 +272,7 @@ public class MyWorkService {
         if (setGoal) {
             t.setGoal(goalId == null ? null
                     : goals.findById(goalId).orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "No goal " + goalId + ".")));
+            t.inheritFromGoal();
         }
         tasks.saveAndFlush(t);
     }

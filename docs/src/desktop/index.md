@@ -135,7 +135,7 @@ Press **F1** at any time for the list of [keyboard shortcuts](keyboard-shortcuts
 | Your notes | Plain `.md` files in each note folder |
 | Attached files | A `<note name>.d/` folder next to each note — see [Attached files](attached-files.md) |
 | Deleted and merged notes | Hidden `.deleted/` and `.merged/` folders inside the note folder |
-| Notes imported into a Nibras server | An `imported/` folder inside the note folder |
+| Notes imported into a Nibras server | An `.imported/` folder inside the note folder |
 | Quick notes and quick tasks | `quick-notes.md` and `quick-tasks.md` at the top of the note folder |
 | Per-folder tag options | A hidden `.knotes.json` inside each note folder |
 | App settings | `config.json` next to the program |

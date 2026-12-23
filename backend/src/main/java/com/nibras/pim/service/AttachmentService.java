@@ -66,6 +66,14 @@ public class AttachmentService {
         return repositories.listFiles(module, id, typeCode(module, id));
     }
 
+    /** Bytes held by the record's folder in each of repositories 1/2/3 (nested files included). */
+    public java.util.Map<Integer, Long> folderSizes(String module, long id) {
+        String type = typeCode(module, id);
+        var out = new java.util.LinkedHashMap<Integer, Long>();
+        for (int repo = 1; repo <= 3; repo++) out.put(repo, repositories.folderSize(repo, module, id, type));
+        return out;
+    }
+
     /** Store an uploaded file in the record's folder in repository {@code repo} (created if needed).
      * A name collision doesn't overwrite the existing file — the new upload gets a
      * {@code <stem>.<yyyyMMdd-HHmmss>[.n]<ext>} suffix instead (same convention as

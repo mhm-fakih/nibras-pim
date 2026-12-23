@@ -118,6 +118,44 @@ public class RepositoryService {
         }
     }
 
+    /**
+     * Total bytes of the files in the record's folder in {@code repo}, nested ones included
+     * (symlinked files count their target's size; symlinked folders are not entered); 0 when the
+     * folder doesn't exist or can't be read.
+     */
+    public long folderSize(int repo, String moduleKey, long id, String typeCode) {
+        Path dir;
+        try {
+            dir = folder(repo, moduleKey, id, typeCode);
+        } catch (RuntimeException unresolved) {
+            return 0;
+        }
+        if (!Files.isDirectory(dir)) return 0;
+        long[] total = {0};
+        try {
+            Files.walkFileTree(dir, new java.nio.file.SimpleFileVisitor<>() {
+                @Override
+                public java.nio.file.FileVisitResult visitFile(Path p, java.nio.file.attribute.BasicFileAttributes a) {
+                    try {
+                        if (a.isRegularFile()) total[0] += a.size();
+                        else if (a.isSymbolicLink() && Files.isRegularFile(p)) total[0] += Files.size(p);
+                    } catch (IOException ignored) {
+                        // dangling or unreadable link: counts as 0
+                    }
+                    return java.nio.file.FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public java.nio.file.FileVisitResult visitFileFailed(Path p, IOException e) {
+                    return java.nio.file.FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException e) {
+            return total[0];
+        }
+        return total[0];
+    }
+
     private static RepoFile toRepoFile(int repo, Path p) {
         try {
             var a = Files.readAttributes(p, java.nio.file.attribute.BasicFileAttributes.class);

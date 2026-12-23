@@ -157,8 +157,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
     override fun onStop() {
         super.onStop()
+        visible = false
         // Leaving the app (Back from a screenshot, or Home): the floating button comes back.
         com.knotes.shots.Shots.setAnnotating(false)
     }
@@ -184,6 +190,13 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /**
+         * True while the app is on screen (started). A screenshot taken then was taken OF the app,
+         * so closing its annotator must leave the app showing rather than send it to the back.
+         */
+        @Volatile
+        var visible = false
+
         /** Intent extra carrying a rail destination code a widget wants opened. */
         const val EXTRA_DEST = "knotes.open_dest"
 
@@ -601,7 +614,11 @@ private fun AppShell(
 
     // When the mini player is shown it carries the navigation-bar inset, so the content above it
     // consumes that inset to avoid the inner screens padding for the same bar twice.
-    val showMini = player.currentFile != null
+    // The calendar's full-screen mode drops the rail and the mini player while it is showing.
+    val calendarFull by com.knotes.ui.CalendarChrome.fullScreen.collectAsState()
+    val bare = calendarFull && dest == CALENDAR_DEST
+    // The player is an icon on the rail now, not a bar along the bottom.
+    val showMini = false
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -609,7 +626,7 @@ private fun AppShell(
                 .fillMaxWidth()
                 .then(if (showMini) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
         ) {
-            AppRail(
+            if (!bare) AppRail(
                 selected = dest,
                 counts = counts,
                 prayerEnabled = settings.prayerEnabled,
@@ -629,6 +646,9 @@ private fun AppShell(
                 onVideos = { onDest(VIDEOS_DEST) },
                 onCalendar = { onDest(CALENDAR_DEST) },
                 onPrayer = { onDest(PRAYER_DEST) },
+                playerLoaded = player.currentFile != null,
+                playerPlaying = player.isPlaying,
+                onPlayer = onExpandPlayer,
                 onFlashcards = { onDest(FLASHCARDS_DEST) },
                 onHighlights = { onDest(HIGHLIGHTS_DEST) },
                 onContacts = { onDest(CONTACTS_DEST) },
@@ -654,7 +674,7 @@ private fun AppShell(
                 onSearch = { onDest(SEARCH_DEST) },
                 onType = { onDest(it) },
             )
-            VerticalDivider()
+            if (!bare) VerticalDivider()
             // Retains each destination's saved UI state (scroll position, opened record, collapsed
             // groups, search text) while it's off-screen, so returning to a page restores it.
             val stateHolder = rememberSaveableStateHolder()
@@ -823,6 +843,9 @@ private fun AppShell(
                         CALENDAR_DEST -> CalendarScreen(
                             startHour = settings.calendarStartHour,
                             endHour = settings.calendarEndHour,
+                            onHoursChange = { s, e ->
+                                vm.settingsStore.save(settings.copy(calendarStartHour = s, calendarEndHour = e))
+                            },
                             baseUrl = settings.nibrasBaseUrl,
                             username = settings.nibrasUsername,
                             miniCalendarVisible = settings.calendarEnabled,
@@ -842,8 +865,6 @@ private fun AppShell(
                 }
             }
         }
-        // Persistent mini player (only visible once something is loaded), tap to reopen the player.
-        MiniPlayerBar(player, onExpand = onExpandPlayer)
     }
 }
 

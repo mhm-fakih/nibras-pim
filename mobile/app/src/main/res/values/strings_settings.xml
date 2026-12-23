@@ -238,4 +238,8 @@
     <string name="settings_second_url_hint">The same server and account at another address, e.g. Tailscale. Used when the address above cannot be reached; the first is tried again every few minutes.</string>
     <string name="settings_first_url_in_use">Now using: the first address</string>
     <string name="settings_second_url_in_use">Now using: the second address</string>
+    <string name="settings_reminder_test">Test reminder</string>
+    <string name="settings_reminder_test_title">Test reminder</string>
+    <string name="settings_reminder_wake_screen_title">Turn the screen on</string>
+    <string name="settings_reminder_wake_screen_desc">Light the screen for a few seconds when a reminder fires, so it shows on the lock screen.</string>
 </resources>

@@ -178,11 +178,15 @@ notes from another machine. **Ctrl+R** (or the refresh button) re-reads the fold
 The **review** button on the toolbar (a clock on a page) works through the *unreviewed backlog* the
 [Window Dashboard](https://github.com/mhm-fakih/nibras-pim/tree/main/window-tracker) counts: every
 file in `~/new/knotes` — notes and the files in their folders — not changed since it arrived,
-oldest first. A small window names the file and its age:
+oldest first. A small window names the file, its full path and its age. Each button has a one-letter key, which
+works on the Arabic layout too:
 
-- **Open** shows it: a note on the board in the editor pane, any other file in its default app.
-- **Reviewed — next** marks it reviewed — its modification time becomes now, nothing in it
+- **Open** (O) shows it: a note on the board in the editor pane, any other file in its default app.
+- **Reviewed — next** (R) marks it reviewed — its modification time becomes now, nothing in it
   changes — so it leaves the dashboard's count, and shows the next one.
-- **Skip** moves on and leaves it in the backlog.
+- **Skip** (S) moves on and leaves it in the backlog.
+- **Copy path** (C) puts the full path on the clipboard.
+- **Open folder** (F) shows the file in the file manager.
+- **Esc** closes the window.
 
 The **dashboard** button next to it opens the Window Dashboard in a terminal.

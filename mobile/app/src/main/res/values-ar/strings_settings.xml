@@ -258,4 +258,8 @@
     <string name="settings_second_url_hint">الخادم نفسه والحساب نفسه على عنوان آخر، مثل Tailscale. يُستعمل حين يتعذّر الوصول إلى العنوان أعلاه، ويُعاد تجريب الأول كل بضع دقائق.</string>
     <string name="settings_first_url_in_use">المستعمل الآن: العنوان الأول</string>
     <string name="settings_second_url_in_use">المستعمل الآن: العنوان الثاني</string>
+    <string name="settings_reminder_test">تجربة التذكير</string>
+    <string name="settings_reminder_test_title">تذكير تجريبي</string>
+    <string name="settings_reminder_wake_screen_title">تشغيل الشاشة</string>
+    <string name="settings_reminder_wake_screen_desc">إضاءة الشاشة لبضع ثوانٍ عند حلول التذكير، ليظهر على شاشة القفل.</string>
 </resources>

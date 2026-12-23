@@ -114,6 +114,10 @@ object SyncCenter {
         }
 
         val ok = fetched.get() > 0
+        // The widget's upcoming plans and the plan reminders read their own list, not this cache:
+        // rebuild it now, or a plan added on the web reached the calendar page but not the widget
+        // and never rang until the app was next started.
+        if (ok) runCatching { com.knotes.reminder.PlansRepository.refresh(context, settings) }
         when {
             unauthorized.get() && !ok ->
                 toast(context, R.string.server_sync_signin_failed)

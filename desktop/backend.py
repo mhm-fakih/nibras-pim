@@ -13,7 +13,7 @@ Endpoints (see the backend):
 
 The one exception to "codes only" is import_note(): an explicit, user-triggered push of a single
 note. The backend reads the file straight from disk (so it must see the same folder — i.e. run on
-this machine) and moves it into that folder's imported/ archive.
+this machine) and moves it into that folder's .imported/ archive.
 """
 
 from __future__ import annotations

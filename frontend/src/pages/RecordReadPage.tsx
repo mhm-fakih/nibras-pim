@@ -122,6 +122,14 @@ export function RecordReadPage() {
           />
         )}
         {record.book && <Chip size="small" label={`📖 ${record.book.name}`} />}
+        {/* The entry's parent task / goal (a task's goal too). */}
+        {(record.task as { id: number; name?: string } | undefined) && (() => {
+          const t = record.task as { id: number; name?: string };
+          return <Chip size="small" color="primary" variant="outlined" component="a" clickable href={`/tasks?select=${t.id}`} label={`☑ ${t.name || '#' + t.id}`} dir="auto" />;
+        })()}
+        {record.goal && (
+          <Chip size="small" color="secondary" component="a" clickable href={`/goals?select=${record.goal.id}`} label={`🎯 ${record.goal.name || '#' + record.goal.id}`} dir="auto" />
+        )}
         <Chip size="small" variant="outlined" label={`Created ${new Date(record.dateCreated).toLocaleString()}`} />
       </Stack>
 

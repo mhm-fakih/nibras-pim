@@ -90,6 +90,71 @@ public class UrlScrapeService {
         return parse(fetch(uri), uri);
     }
 
+    /**
+     * The same extraction over a page the user already has: HTML they saved or copied in their own
+     * browser, or its plain text. For sites that refuse this server's fetch (a Cloudflare rule, a
+     * login wall) — nothing is requested from the site here, so no address check is needed; the
+     * URL is only checked to be http(s), since it becomes the record's link and the base that
+     * relative image links resolve against. With no URL given, the page's own canonical link is used.
+     */
+    public Scraped scrapePasted(String rawUrl, String html, String text) {
+        boolean hasHtml = html != null && !html.isBlank();
+        if (!hasHtml && (text == null || text.isBlank())) {
+            throw new IllegalArgumentException("Nothing was pasted.");
+        }
+        if ((hasHtml ? html.length() : text.length()) > MAX_BODY_BYTES) {
+            throw new IllegalArgumentException("That page is too large (over 5 MB).");
+        }
+        Document doc = hasHtml ? Jsoup.parse(html) : textDocument(text);
+        String url = rawUrl == null ? "" : rawUrl.trim();
+        if (url.isEmpty()) {
+            url = firstNonBlank(
+                    attr(doc.selectFirst("link[rel=canonical]"), "href"),
+                    meta(doc, "meta[property=og:url]"));
+            url = url == null ? "" : url.trim();
+        }
+        if (url.isEmpty()) {
+            throw new IllegalArgumentException("Give the page's URL as well — it is the resource's link.");
+        }
+        URI uri;
+        try {
+            uri = URI.create(url);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("That is not a valid URL.");
+        }
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        if (!(scheme.equals("http") || scheme.equals("https")) || uri.getHost() == null) {
+            throw new IllegalArgumentException("The URL must be an http or https link.");
+        }
+        doc.setBaseUri(uri.toString());
+        return parse(doc, uri);
+    }
+
+    /**
+     * Plain text (a page copied with Ctrl+A, Ctrl+C where the clipboard kept no HTML) as a document:
+     * its first line the title, each further line a paragraph, so articleText reads it like a page.
+     */
+    static Document textDocument(String text) {
+        String[] lines = text.replace("\r", "").split("\n");
+        Document doc = Document.createShell("");
+        Element article = doc.body().appendElement("article");
+        String title = null;
+        for (String raw : lines) {
+            String line = raw.strip();
+            if (line.isEmpty()) {
+                continue;
+            }
+            if (title == null) {
+                title = line;
+                doc.title(line);
+                article.appendElement("h1").text(line);
+                continue;
+            }
+            article.appendElement("p").text(line);
+        }
+        return doc;
+    }
+
     private Document fetch(URI uri) {
         Document doc;
         try {
@@ -124,7 +189,12 @@ public class UrlScrapeService {
                 meta(doc, "meta[name=author]"),
                 meta(doc, "meta[property=article:author]"),
                 meta(doc, "meta[name=byl]"),
-                text(doc.selectFirst("[rel=author], .author, .byline, [itemprop=author]")));
+                text(doc.selectFirst("[rel=author], [itemprop=author]")),
+                // A link to the writer's profile page names them; a ".byline" can be a tagline
+                // ("Views on the United States, Israel, …" on washingtoninstitute.org).
+                text(doc.selectFirst("a[href*=/author/], a[href*=/authors/], a[href*=/experts/], a[href*=/writers/]")),
+                byLine(doc),
+                text(doc.selectFirst(".author, .byline")));
 
         String publisher = firstNonBlank(
                 meta(doc, "meta[property=og:site_name]"),
@@ -690,6 +760,22 @@ public class UrlScrapeService {
         }
         Matcher m = YEAR.matcher(raw);
         return m.find() ? m.group() : "";
+    }
+
+    /** "by Jane Doe" in a short element near the top — the name after the "by". */
+    private static String byLine(Document doc) {
+        Pattern by = Pattern.compile("^(?:by|By|BY)\\s+(.{2,80})$");
+        for (Element el : doc.select("div, p, span")) {
+            String t = el.text().strip();
+            if (t.length() > 90) {
+                continue;
+            }
+            Matcher m = by.matcher(t);
+            if (m.matches()) {
+                return m.group(1);
+            }
+        }
+        return null;
     }
 
     private static String firstNonBlank(String... values) {

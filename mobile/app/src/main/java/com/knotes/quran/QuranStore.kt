@@ -74,6 +74,70 @@ object QuranStore {
     fun savedAt(context: Context, number: Int): Long? =
         File(dir(context), "surah-$number.json").takeIf { it.exists() }?.lastModified()
 
+    // ---- searching the ayat, offline ---------------------------------------------------------
+
+    /** One aya matching a search: [field] is where the words were found ("text", "exegesis", "notes"). */
+    data class AyaHit(val surah: Int, val surahName: String, val aya: Int, val text: String, val field: String)
+
+    private class Indexed(val surah: Int, val name: String, val aya: Int, val text: String,
+                          val plain: String, val exegesis: String, val notes: String)
+
+    @Volatile private var index: List<Indexed>? = null
+    @Volatile private var indexVersion = -1
+
+    /**
+     * Ayat of the surahs saved on this phone holding [q] — in the text (vocalized or not; Arabic
+     * diacritics, tatweel and alef / ya / ta-marbuta forms are ignored), the exegesis or the notes.
+     * No network: only saved surahs are searched, and the screen says how many those are. Call off
+     * the main thread — the first search after a change reads the saved surahs.
+     */
+    fun searchAyat(context: Context, q: String, limit: Int = 200): List<AyaHit> {
+        val needle = normalize(q)
+        if (needle.length < 2) return emptyList()
+        val idx = index?.takeIf { indexVersion == _version.value } ?: buildIndex(context)
+        val out = ArrayList<AyaHit>()
+        for (a in idx) {
+            val field = when {
+                a.plain.contains(needle) -> "text"
+                a.exegesis.contains(needle) -> "exegesis"
+                a.notes.contains(needle) -> "notes"
+                else -> continue
+            }
+            out += AyaHit(a.surah, a.name, a.aya, a.text, field)
+            if (out.size >= limit) break
+        }
+        return out
+    }
+
+    @Synchronized
+    private fun buildIndex(context: Context): List<Indexed> {
+        val v = _version.value
+        index?.takeIf { indexVersion == v }?.let { return it }
+        val list = ArrayList<Indexed>(6300)
+        for (n in savedSurahs(context).sorted()) {
+            val s = cachedSurah(context, n) ?: continue
+            for (a in s.ayat) {
+                val shown = a.vocalized.ifBlank { a.text }
+                list += Indexed(n, s.name, a.number, shown, normalize(a.text + " " + a.vocalized),
+                    normalize(a.exegesis), normalize(a.notes + " " + a.pendingNotes.joinToString(" ")))
+            }
+        }
+        index = list
+        indexVersion = v
+        return list
+    }
+
+    private val MARKS = Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]")
+
+    /** Arabic folded for matching: no diacritics / Quranic marks / tatweel; one alef, ya and ha. */
+    fun normalize(s: String): String = MARKS.replace(s, "")
+        .replace(Regex("[\\u0622\\u0623\\u0625\\u0671]"), "\u0627")
+        .replace('\u0649', '\u064A')
+        .replace('\u0629', '\u0647')
+        .replace(Regex("\\s+"), " ")
+        .lowercase()
+        .trim()
+
     /** Which surahs are saved for reading offline. */
     fun savedSurahs(context: Context): Set<Int> =
         dir(context).list().orEmpty().mapNotNull { Regex("^surah-(\\d+)\\.json$").find(it)?.groupValues?.get(1)?.toIntOrNull() }.toSet()

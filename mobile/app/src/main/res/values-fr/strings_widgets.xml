@@ -191,6 +191,7 @@
     </plurals>
     <string name="widgets_collect_range_since_last">Depuis la dernière copie</string>
     <string name="widgets_collect_range_today">Aujourd\'hui</string>
+    <string name="widgets_collect_range_2">2 derniers jours</string>
     <string name="widgets_collect_range_7">7 derniers jours</string>
     <string name="widgets_collect_range_30">30 derniers jours</string>
     <string name="widgets_collect_range_all">Tout</string>

@@ -101,6 +101,16 @@ data class NibrasRecord(
     val virtual: Boolean = false,
     /** Tasks: no status or an active one (the server's TaskOverdue). True when an older server omits it. */
     val activeStatus: Boolean = true,
+    /** Status name (Active, Done…), blank when the module has none or the server is older. */
+    val status: String = "",
+    /** Priority number, null when unset. */
+    val priority: Int? = null,
+    /** Department as "d12 Health", blank when unset. */
+    val department: String = "",
+    /** The record's type name (resource type, planner type…), blank when none. */
+    val typeName: String = "",
+    /** When the record last changed on the server, ISO (yyyy-MM-ddTHH:mm:ss); blank when unknown. */
+    val lastUpdated: String = "",
 ) {
     /** Stable key for local read/bookmark tracking. */
     val key: String get() = "$type:$id"

@@ -166,4 +166,20 @@ public class Task extends BaseEntity implements SyncMutable, Taggable, ContactTa
     public String feedDescription() {
         return description;
     }
+
+    /**
+     * Linking a goal brings its topic: an empty course and department are taken from the goal.
+     * A course or department already set on the task is never overwritten.
+     */
+    public void inheritFromGoal() {
+        if (goal == null) {
+            return;
+        }
+        if (course == null) {
+            course = goal.getCourse();
+        }
+        if (department == null) {
+            department = goal.getDepartment();
+        }
+    }
 }

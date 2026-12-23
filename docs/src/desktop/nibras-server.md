@@ -54,7 +54,7 @@ When a note is ready to become a record on the server:
 3. Confirm **Import this note into the backend as a …?** — the dialog names the record type (from
    the note's type code), shows the note's title and the server's address.
 
-The server creates the record, and the note file moves into the folder's `imported/` archive, so
+The server creates the record, and the note file moves into the folder's `.imported/` archive, so
 the card leaves the board. The status bar confirms it with **Imported →**, the module and the new
 record's number. Its attached files are copied to the record as its attachments.
 

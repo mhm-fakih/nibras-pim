@@ -10,7 +10,8 @@ import { dirOf } from '../util/rtl';
 export function RelatedRecordsPanel({ module, id }: { module: string; id: number }) {
   const navigate = useNavigate();
   const { data } = useQuery({ queryKey: ['related', module, id], queryFn: () => getRelated(module, id) });
-  const groups = (data ?? []).filter((g) => g.count > 0);
+  // A goal's tasks have their own list in the detail pane (GoalTaskList); not listed twice.
+  const groups = (data ?? []).filter((g) => g.count > 0 && !(module === 'goals' && g.module === 'tasks'));
   if (groups.length === 0) return null;
 
   return (

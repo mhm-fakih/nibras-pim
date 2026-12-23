@@ -46,6 +46,8 @@ import { dirOf } from '../util/rtl';
  */
 
 const ID = /^[A-Za-z0-9_-]{11}$/;
+/** A bare playlist id (PL…, UU…, OL…, RD…): the server takes it as the playlist's link. */
+const LIST_ID = /^(PL|UU|LL|FL|OL|RD|UL|EL)[A-Za-z0-9_-]{10,}$/;
 
 /** The YouTube id of a bare id or a youtube.com / youtu.be link, else null. */
 export function youtubeId(s: string): string | null {
@@ -166,7 +168,7 @@ export function MediaDownloadPage() {
   });
 
   const items = useMemo(() => words(links), [links]);
-  const bad = items.filter((w) => !ID.test(w) && !/^https?:\/\/\S+$/i.test(w));
+  const bad = items.filter((w) => !ID.test(w) && !LIST_ID.test(w) && !/^https?:\/\/\S+$/i.test(w));
   const problem = state.data?.problem;
 
   return (
@@ -184,14 +186,14 @@ export function MediaDownloadPage() {
           <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
             <TextField
               label="YouTube video ids or links"
-              placeholder={'dQw4w9WgXcQ\nhttps://www.youtube.com/watch?v=…'}
+              placeholder={'dQw4w9WgXcQ\nhttps://www.youtube.com/watch?v=…\nPL… (a playlist id or link: every video in it)'}
               multiline
               minRows={2}
               fullWidth
               value={links}
               onChange={(e) => setLinks(e.target.value)}
               error={bad.length > 0}
-              helperText={bad.length ? `Not an id or a link: ${bad.join(', ')}` : 'One or more, separated by spaces or new lines. Other sites yt-dlp reads work too.'}
+              helperText={bad.length ? `Not an id or a link: ${bad.join(', ')}` : 'One or more, separated by spaces or new lines. A playlist id or link downloads the whole list into one record. Other sites yt-dlp reads work too.'}
             />
             {items.some((w) => youtubeId(w)) && (
               <Stack direction="row" spacing={1} sx={{ mt: 1, overflowX: 'auto' }}>
@@ -295,7 +297,7 @@ export function MediaDownloadPage() {
               <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
                 {saveAs === 'note'
                   ? 'Kept as a local note in the capture notes folder; import it later if you like.'
-                  : 'Imported as a Resource of this type when done, the media in its Repo 1 folder.'}
+                  : 'Downloaded to a local temporary folder (not the synced notes folder), then imported as a Resource of this type, the media in its Repo 1 folder.'}
               </Typography>
             </Stack>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2 }}>

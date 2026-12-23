@@ -43,7 +43,7 @@
     <string name="shots_toast_not_saved">تعذّر حفظ اللقطة</string>
     <string name="shots_toast_failed">فشلت اللقطة</string>
     <string name="shots_toast_too_soon">بعد السابقة بوقت قصير جدًا: أعد المحاولة</string>
-    <string name="shots_a11y_description">تلتقط ما تطلبه من لقطات — بالزر العائم أو زر إمكانية الوصول أو مربع الإعدادات السريعة — في ملاحظة الجلسة. لا تقرأ شيئًا على الشاشة ولا ترسل شيئًا إلى أي مكان.</string>
+    <string name="shots_a11y_description">تلتقط ما تطلبه من لقطات — بالزر العائم أو زر إمكانية الوصول أو مربع الإعدادات السريعة — في ملاحظة الجلسة. ومع تشغيل سجل النشاط تلتقط لقطة كل بضع دقائق وتسجّل التطبيق الظاهر (وأن الهاتف لُمس)، لا غير. لا تقرأ شيئًا على الشاشة ولا ترسل شيئًا إلى أي مكان.</string>
     <string name="shots_tile">لقطة شاشة</string>
     <plurals name="shots_n">
         <item quantity="zero">لا لقطات</item>
@@ -54,4 +54,10 @@
         <item quantity="other">%d لقطة</item>
     </plurals>
     <string name="shots_a11y_label">لقطات نبراس</string>
+    <string name="shots_log">سجل النشاط</string>
+    <string name="shots_log_help">لقطة شاشة صامتة كل بضع دقائق أثناء استخدام الهاتف، لمعرفة أين يذهب الوقت. لا تُلتقط والشاشة مطفأة أو مقفلة، ولا إن تُركت الشاشة مضاءة دون لمس ودون تغيّر. لكل يوم مجلد فيه الصور (WebP صغيرة) وملف log.tsv: الوقت والتطبيق الظاهر. التطبيقات التي تمنع لقطات الشاشة تُسجَّل بسطر دون صورة. تحتاج إلى تشغيل خدمة لقطات الشاشة.</string>
+    <string name="shots_log_every">كل</string>
+    <string name="shots_log_minutes">%d د</string>
+    <string name="shots_log_folder">المجلد (من جذر التخزين)</string>
+    <string name="shots_log_no_storage">لا يملك نبراس إذن الوصول إلى كل الملفات، فلا يمكن الكتابة في المجلد. اسمح به من إعدادات أندرويد ← التطبيقات ← نبراس ← الملفات.</string>
 </resources>

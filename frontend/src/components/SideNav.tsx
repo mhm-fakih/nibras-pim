@@ -1,4 +1,5 @@
 import EditNote from '@mui/icons-material/EditNote';
+import TouchApp from '@mui/icons-material/TouchApp';
 import AddTask from '@mui/icons-material/AddTask';
 import Inbox from '@mui/icons-material/Inbox';
 import { OPEN_CAPTURE_EVENT } from './CaptureDialog';
@@ -160,6 +161,7 @@ export const TOOLS: {
   { path: '/sites', label: 'Static website', icon: Public, group: 'io', perm: 'content.write' },
   { path: '/parameters', label: 'Parameters', icon: Tune, group: 'admin', perm: 'params.write' },
   { path: '/admin', label: 'Admin', icon: AdminPanelSettings, group: 'admin', perm: 'tools.admin' },
+  { path: '/usage', label: 'Web usage', icon: TouchApp, group: 'admin' },
   { path: '/maintenance', label: 'Maintenance', icon: Storage, group: 'admin', perm: 'content.write' },
   { path: '/audit', label: 'Audit log', icon: History, group: 'admin', perm: 'tools.audit' },
   { path: '/trash', label: 'Trash', icon: DeleteOutline, group: 'admin', perm: 'content.write' },
