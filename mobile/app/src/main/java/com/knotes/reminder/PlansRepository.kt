@@ -82,6 +82,9 @@ object PlansRepository {
 
     private fun NibrasRecord.toPlanItem(): PlanItem? {
         val start = parseServerDateTime(startDate) ?: return null
+        // A date-only journal (00:00, no end — the day's Board, the browser journal) is a page of
+        // that day, not an event: no row under Upcoming plans and no reminder (server Journal.isDateOnly).
+        if (type == "J" && parseServerDateTime(endDate) == null && start.toLocalTime() == java.time.LocalTime.MIDNIGHT) return null
         val end = parseServerDateTime(endDate) ?: start.plusHours(1)
         val zone = ZoneId.systemDefault()
         return PlanItem(

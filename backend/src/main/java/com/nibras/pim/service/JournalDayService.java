@@ -61,7 +61,9 @@ public class JournalDayService {
             throw new ResponseStatusException(BAD_REQUEST, "Nothing to add.");
         }
         String entry = "[" + now.format(HM) + "] " + text.strip().replace("\r\n", "\n");
-        return appendToDayJournal(BOARD, "Board", "Board", now.toLocalDate(), entry);
+        // Date-only (00:00, no end), like the browser journal: the day's board is a page of the day,
+        // not an event at noon — at noon it showed on the phone's "Upcoming plans" and could remind.
+        return appendToDayJournal(BOARD, "Board", "Board", now.toLocalDate(), entry, true);
     }
 
     /**

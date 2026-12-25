@@ -18,7 +18,7 @@ data class PrayerSlot(
     val adjustmentMin: Int,
 )
 
-/** The six times for one civil day, plus the Islamic date that day falls on. */
+/** The times for one civil day, plus the Islamic date that day falls on. */
 data class PrayerDay(
     val date: LocalDate,
     val hijri: HijriDate,
@@ -72,7 +72,9 @@ object PrayerCalendar {
         )
 
         val slots = Prayer.entries.map { prayer ->
-            val adjust = settings.adjustmentOf(prayer)
+            // Imsak follows Fajr: Fajr's own adjustment moves it too, then its own on top.
+            val adjust = settings.adjustmentOf(prayer) +
+                if (prayer == Prayer.IMSAK) settings.adjustmentOf(Prayer.FAJR) else 0
             val base = instantOf(date, hours.getValue(prayer), zone)
             PrayerSlot(prayer, base?.plus(adjust * 60_000L), adjust)
         }

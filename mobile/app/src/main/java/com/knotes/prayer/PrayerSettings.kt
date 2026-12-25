@@ -31,7 +31,7 @@ data class PrayerSettings(
 
     // ---- which ----
     /** Rows shown on the page and in the widget, and what the pre-prayer reminder covers. */
-    val visible: Set<Prayer> = Prayer.entries.toSet(),
+    val visible: Set<Prayer> = Prayer.entries.filterNot { it.isMarker }.toSet(),
     /** Minutes added to (or taken off) each computed time, to match the local mosque. */
     val adjustments: Map<Prayer, Int> = emptyMap(),
 

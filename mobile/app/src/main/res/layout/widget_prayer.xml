@@ -42,10 +42,21 @@
          center_horizontal because the columns size to their content now rather than dividing the
          width; without it they would bunch against the leading edge with all the slack at the far
          end. -->
+    <!-- Two rows of times since Imsak and the middle of the night can join the six: the first
+         half of the day's times on top, the rest below (PrayerWidget.build splits them). -->
     <LinearLayout
         android:id="@+id/pw_columns"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="bottom|center_horizontal"
+        android:orientation="horizontal" />
+
+    <LinearLayout
+        android:id="@+id/pw_columns2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
         android:baselineAligned="false"
         android:gravity="bottom|center_horizontal"
         android:orientation="horizontal" />

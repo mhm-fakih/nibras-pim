@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Prayer names -->
+    <string name="prayer_name_imsak">الإمساك</string>
     <string name="prayer_name_fajr">الفجر</string>
     <string name="prayer_name_sunrise">الشروق</string>
     <string name="prayer_name_dhuhr">الظهر</string>
     <string name="prayer_name_asr">العصر</string>
     <string name="prayer_name_maghrib">المغرب</string>
     <string name="prayer_name_isha">العشاء</string>
+    <string name="prayer_name_midnight">منتصف الليل</string>
 
     <!-- Asr schools -->
     <string name="prayer_asr_standard">الجمهور (الشافعي / الجعفري)</string>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { EntityRecord, updateEntity } from '../api/client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { EntityRecord, getLookups, updateEntity } from '../api/client';
 import { ENTITY_BY_KEY } from '../config/entities';
 import { appendHighlight, removeHighlight, toggleRange } from '../util/highlights';
 
@@ -37,6 +37,15 @@ export function useRecordHighlight(entity: string | undefined, id: number, recor
   // The details panel stays mounted as the selection moves; the mode belongs to one record.
   useEffect(() => setHighlighting(false), [entity, id]);
 
+  // Resources: the "Read" status, set when a sentence is highlighted (as on the phone, below).
+  const { data: lookups } = useQuery({
+    queryKey: ['lookups', entity],
+    queryFn: () => getLookups(entity!),
+    enabled: entity === 'resources',
+    staleTime: 600_000,
+  });
+  const readStatusId = (lookups?.statuses ?? []).find((s) => s.code === 'read')?.id;
+
   // Toggling a highlight rewrites two fields at once: the body (== markers) and the highlights
   // collector. Sent as a full-record PUT — the generic endpoint applies every DTO field, so a
   // partial body would null out everything else.
@@ -52,10 +61,23 @@ export function useRecordHighlight(entity: string | undefined, id: number, recor
       let tgt = (record?.[fields!.target] as string | null | undefined) ?? '';
       for (const t of result.removed) tgt = removeHighlight(tgt, t);
       for (const t of result.added) tgt = appendHighlight(tgt, t);
+      // A new highlight on a resource means it has been read, as the phone does (SyncService
+      // .pushHighlights unbookmarks it; the phone marks it read): unbookmark, mark read, set the
+      // read date once, and the "Read" status. Removing a highlight changes none of these.
+      const readNow =
+        entity === 'resources' && result.added.length > 0
+          ? {
+              bookmarked: false,
+              isRead: true,
+              readOn: record?.readOn ?? new Date().toISOString().slice(0, 19),
+              ...(readStatusId != null ? { statusId: readStatusId, status: undefined } : {}),
+            }
+          : {};
       return updateEntity(entity!, id, {
         ...record,
         [fields!.source]: result.source,
         [fields!.target]: tgt,
+        ...readNow,
       });
     },
     onSuccess: () => {

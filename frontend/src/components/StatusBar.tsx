@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, CircularProgress, Link as MuiLink, Tooltip, Typography } from '@mui/material';
-import { checkUpdates, getInfo, UpdateInfo } from '../api/client';
+import { checkUpdates, getInfo, listEntities, UpdateInfo } from '../api/client';
 import { useFeature } from '../hooks/useFeature';
 import { useTitleMarks } from '../hooks/useTitleMarks';
 import { JOURNAL_MARK, TIMER_MARK } from '../util/documentTitle';
@@ -15,6 +15,14 @@ export function StatusBar() {
   // quote when something is wrong, so it stays. The same switch governs the sidebar header, so the
   // two places that carry it agree.
   const showCodename = useFeature('codename');
+  // Overdue tasks: the backend's one definition (TaskOverdue — past due, active status, bookmarked),
+  // the same count as the Overdue list with "Active only"; size 1 because only the total is needed.
+  const overdue = useQuery({
+    queryKey: ['statusbar', 'tasks-overdue'],
+    queryFn: () => listEntities('tasks', { overdue: true, size: 1 }),
+    refetchInterval: 120_000,
+  });
+  const overdueN = overdue.data?.totalElements;
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [checking, setChecking] = useState(false);
 
@@ -80,6 +88,20 @@ export function StatusBar() {
       </Typography>
 
       <Box sx={{ flex: 1 }} />
+
+      {overdueN != null && (
+        <Tooltip title="Active overdue tasks (bookmarked, past due, not finished)">
+          <MuiLink
+            component={RouterLink}
+            to="/tasks?overdue=true"
+            underline="hover"
+            sx={{ fontSize: 11, mr: 2, whiteSpace: 'nowrap', fontWeight: overdueN > 0 ? 600 : 400,
+                  color: overdueN > 0 ? 'error.main' : 'text.secondary' }}
+          >
+            Overdue tasks: {overdueN}
+          </MuiLink>
+        </Tooltip>
+      )}
 
       {(marks.journal || marks.timer) && (
         <Typography variant="caption" sx={{ fontSize: 11, color: 'error.main', fontWeight: 600, mr: 2 }} noWrap>

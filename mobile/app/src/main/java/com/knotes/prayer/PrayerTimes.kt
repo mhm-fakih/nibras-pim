@@ -13,14 +13,20 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 
-/** The six daily times, in the order they occur. */
+/**
+ * The daily times, in the order they occur: the six of the strip, plus Imsak (just before Fajr)
+ * and the middle of the night (after Isha). Those two are times to know, not prayers — no athan,
+ * no reminder — and they are shown only when chosen under "Which times".
+ */
 enum class Prayer(val label: String, val arabic: String) {
+    IMSAK("Imsak", "الإمساك"),
     FAJR("Fajr", "الفجر"),
     SUNRISE("Shurooq", "الشروق"),
     DHUHR("Dhuhr", "الظهر"),
     ASR("Asr", "العصر"),
     MAGHRIB("Maghrib", "المغرب"),
     ISHA("Isha", "العشاء"),
+    MIDNIGHT("Midnight", "منتصف الليل"),
     ;
 
     /**
@@ -35,16 +41,21 @@ enum class Prayer(val label: String, val arabic: String) {
     /** The name in the UI language. [label] stays as the English name for code that compares it. */
     @get:StringRes
     val labelRes: Int get() = when (this) {
+        IMSAK -> R.string.prayer_name_imsak
         FAJR -> R.string.prayer_name_fajr
         SUNRISE -> R.string.prayer_name_sunrise
         DHUHR -> R.string.prayer_name_dhuhr
         ASR -> R.string.prayer_name_asr
         MAGHRIB -> R.string.prayer_name_maghrib
         ISHA -> R.string.prayer_name_isha
+        MIDNIGHT -> R.string.prayer_name_midnight
     }
 
+    /** Imsak and the middle of the night: times to know, not prayers or sunrise — no alerts. */
+    val isMarker: Boolean get() = this == IMSAK || this == MIDNIGHT
+
     /** Shurooq is sunrise, not a prayer — nothing is prayed at it and no athan is called for it. */
-    val isPrayer: Boolean get() = this != SUNRISE
+    val isPrayer: Boolean get() = this != SUNRISE && !isMarker
 
     companion object {
         fun of(name: String?): Prayer? = entries.firstOrNull { it.name == name }
@@ -253,15 +264,26 @@ object PrayerTimes {
             isha = maghrib + minutes / 60.0
         }
 
+        // The middle of the night (Jaʿfari reckoning): halfway from sunset to the next Fajr. Fajr
+        // moves by under a minute a day, so tonight's is taken as tomorrow's. Over 24 when it
+        // falls after 00:00 — PrayerCalendar rolls it onto the next date.
+        val nextFajr = fajr + 24.0
+        val midnight = if (sunset.isNaN() || fajr.isNaN()) Double.NaN else (sunset + nextFajr) / 2.0
+
         return linkedMapOf(
+            Prayer.IMSAK to fajr - IMSAK_BEFORE_FAJR_MIN / 60.0,
             Prayer.FAJR to fajr,
             Prayer.SUNRISE to sunrise,
             Prayer.DHUHR to dhuhr,
             Prayer.ASR to asrT,
             Prayer.MAGHRIB to maghrib,
             Prayer.ISHA to isha,
+            Prayer.MIDNIGHT to midnight,
         )
     }
+
+    /** Imsak = this many minutes before Fajr (as Lebanese calendars print it: 05:13 for 05:21). */
+    const val IMSAK_BEFORE_FAJR_MIN = 8
 
     // ---- sun position -------------------------------------------------------------------------
 

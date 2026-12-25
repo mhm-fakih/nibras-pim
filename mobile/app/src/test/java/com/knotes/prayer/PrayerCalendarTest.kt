@@ -22,9 +22,9 @@ class PrayerCalendarTest {
             .toLocalTime().toString().take(5)
 
     @Test
-    fun aDayResolvesToSixSlotsOnTheWallClock() {
+    fun aDayResolvesToEightSlotsOnTheWallClock() {
         val day = PrayerCalendar.dayOf(settings, LocalDate.of(2026, 9, 4), beirut)
-        assertEquals(6, day.slots.size)
+        assertEquals(8, day.slots.size) // the six + Imsak and the middle of the night
         assertEquals("12:37", clock(day.timeOf(Prayer.DHUHR)!!))
         assertEquals("19:00", clock(day.timeOf(Prayer.MAGHRIB)!!))
     }
@@ -97,7 +97,7 @@ class PrayerCalendarTest {
             Prayer.MAGHRIB,
             PrayerCalendar.nextPrayer(hidden, beirut, at(2026, 9, 4, 13, 0))!!.prayer,
         )
-        assertEquals(6, PrayerCalendar.dayOf(hidden, LocalDate.of(2026, 9, 4), beirut).slots.size)
+        assertEquals(8, PrayerCalendar.dayOf(hidden, LocalDate.of(2026, 9, 4), beirut).slots.size)
         assertEquals(
             4,
             PrayerCalendar.dayOf(hidden, LocalDate.of(2026, 9, 4), beirut).visibleSlots(hidden).size,

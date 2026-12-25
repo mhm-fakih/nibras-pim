@@ -60,6 +60,7 @@ class PrayerWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_prayer)
             WidgetFont.apply(context, views, R.layout.widget_prayer, WidgetFont.Widget.PRAYER)
             views.removeAllViews(R.id.pw_columns)
+            views.removeAllViews(R.id.pw_columns2)
 
             val settings = PrayerSettingsStore(context).value
             val zone = ZoneId.systemDefault()
@@ -99,7 +100,9 @@ class PrayerWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.pw_empty, "لا أوقات معروضة — اخترها من صفحة الصلاة.")
             } else {
                 views.setViewVisibility(R.id.pw_empty, View.GONE)
-                rows.forEach { slot ->
+                // Two rows: the first half of the day's times on top, the rest below.
+                val topCount = (rows.size + 1) / 2
+                rows.forEachIndexed { index, slot ->
                     // The highlight follows whatever the countdown is counting to — including
                     // tomorrow's Fajr once the day is spent. Restricting it to today left the strip
                     // with nothing marked all evening while the header still named a prayer, which
@@ -108,18 +111,32 @@ class PrayerWidget : AppWidgetProvider() {
                     // Dimmed only when it has gone AND is not what we are now counting towards.
                     val passed = !isNext && slot.atMillis != null && slot.atMillis < now
                     val col = RemoteViews(context.packageName, R.layout.widget_prayer_col)
-                    sizeText(col, rows.size, WidgetFont.scale(context, WidgetFont.Widget.PRAYER))
-                    col.setTextViewText(R.id.pw_col_name, slot.prayer.arabicShort)
-                    col.setTextViewText(R.id.pw_col_time, slot.atMillis?.let(::clock) ?: "—")
-                    col.setTextColor(R.id.pw_col_name, if (isNext) PLAIN else NAME)
+                    sizeText(col, topCount, WidgetFont.scale(context, WidgetFont.Widget.PRAYER))
+                    // Only the next time is bold (a span: RemoteViews can't set a typeface); the
+                    // rest are regular weight.
+                    val timeText = slot.atMillis?.let(::clock) ?: "—"
+                    col.setTextViewText(
+                        R.id.pw_col_time,
+                        if (isNext) android.text.SpannableString(timeText).apply {
+                            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, length, 0)
+                        } else timeText,
+                    )
+                    // The next time: name AND time on the amber pill, both bold.
+                    col.setTextViewText(
+                        R.id.pw_col_name,
+                        if (isNext) android.text.SpannableString(slot.prayer.arabicShort).apply {
+                            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, length, 0)
+                        } else slot.prayer.arabicShort,
+                    )
+                    col.setTextColor(R.id.pw_col_name, if (isNext) ON_PILL else NAME)
                     markSettings(col, settings, slot.prayer)
                     if (isNext) {
-                        col.setInt(R.id.pw_col_time, "setBackgroundResource", R.drawable.widget_pill)
+                        col.setInt(R.id.pw_col_root, "setBackgroundResource", R.drawable.widget_pill)
                         col.setTextColor(R.id.pw_col_time, ON_PILL)
                     } else {
                         col.setTextColor(R.id.pw_col_time, if (passed) PASSED else PLAIN)
                     }
-                    views.addView(R.id.pw_columns, col)
+                    views.addView(if (index < topCount) R.id.pw_columns else R.id.pw_columns2, col)
                 }
             }
 
@@ -149,21 +166,14 @@ class PrayerWidget : AppWidgetProvider() {
          * cannot know the count, and a single size that fits six would leave four looking timid at
          * exactly the moment there is room to be read across a room.
          */
+        /** [columns] = entries on one row (the top row, which has the most). */
         private fun sizeText(col: RemoteViews, columns: Int, scale: Float) {
             val time: Float
             val name: Float
             when {
-                // These now decide whether the row FITS, not just how it looks: the columns size to
-                // their content instead of dividing the width, so nothing stops them running past
-                // the edge. The budget, measured on a 720px screen: ~323dp of usable strip after
-                // the root padding, and a name+time block at 18/16sp measures ~74dp.
-                //
-                // The Arabic name gains what the clock gives up — 4 columns come to ~313dp with the
-                // 6dp gaps, inside the budget with a little to spare.
-                columns <= 4 -> { name = 18f; time = 16f }
-                columns == 5 -> { name = 14f; time = 13f }
-                // Six on a four-cell widget was always going to be small; this is what fits.
-                else -> { name = 11f; time = 10f }
+                columns <= 3 -> { name = 15f; time = 16f }
+                columns == 4 -> { name = 13f; time = 14f }
+                else -> { name = 11f; time = 12f }
             }
             col.setTextViewTextSize(R.id.pw_col_time, TypedValue.COMPLEX_UNIT_SP, time * scale)
             col.setTextViewTextSize(R.id.pw_col_name, TypedValue.COMPLEX_UNIT_SP, name * scale)

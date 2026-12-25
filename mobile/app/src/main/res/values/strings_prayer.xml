@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Prayer names -->
+    <string name="prayer_name_imsak">Imsak</string>
     <string name="prayer_name_fajr">Fajr</string>
     <string name="prayer_name_sunrise">Shurooq</string>
     <string name="prayer_name_dhuhr">Dhuhr</string>
     <string name="prayer_name_asr">Asr</string>
     <string name="prayer_name_maghrib">Maghrib</string>
     <string name="prayer_name_isha">Isha</string>
+    <string name="prayer_name_midnight">Midnight</string>
 
     <!-- Asr schools -->
     <string name="prayer_asr_standard">Standard (Shafiʿi / Jaʿfari)</string>

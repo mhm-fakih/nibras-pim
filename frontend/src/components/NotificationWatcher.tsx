@@ -96,12 +96,6 @@ export function NotificationWatcher() {
     enabled: active,
     refetchInterval: active ? POLL_MS : false,
   });
-  const overduePlanners = useQuery({
-    queryKey: ['notify', 'planners-overdue'],
-    queryFn: () => listEntities('planners', { overdue: true, size: 50 }),
-    enabled: active,
-    refetchInterval: active ? POLL_MS : false,
-  });
   const dueSoonPlanners = useQuery({
     queryKey: ['notify', 'planners-due-soon'],
     queryFn: () => listEntities('planners', { dueSoon: true, size: 50 }),
@@ -111,12 +105,13 @@ export function NotificationWatcher() {
 
   useEffect(() => {
     if (!active) return;
-    if (!overdueTasks.data || !dueSoonTasks.data || !overduePlanners.data || !dueSoonPlanners.data) return;
+    if (!overdueTasks.data || !dueSoonTasks.data || !dueSoonPlanners.data) return;
 
-    const overdue = [
-      ...overdueTasks.data.content.map((r) => ({ key: `tasks:${r.id}` })),
-      ...overduePlanners.data.content.map((r) => ({ key: `planners:${r.id}` })),
-    ];
+    // Overdue = tasks only, by the backend's one definition (TaskOverdue: bookmarked, active status,
+    // past due), so the count matches the Overdue list and the status bar. Plans are left out: for a
+    // plan "overdue" only means its end time has passed, which is every past calendar event.
+    const overdue = overdueTasks.data.content.map((r) => ({ key: `tasks:${r.id}` }));
+    const overdueCount = overdueTasks.data.totalElements;
     const dueSoon = [
       ...dueSoonTasks.data.content.map((r) => ({ key: `tasks:${r.id}` })),
       ...dueSoonPlanners.data.content.map((r) => ({ key: `planners:${r.id}` })),
@@ -129,8 +124,8 @@ export function NotificationWatcher() {
     if (overdue.length > 0) {
       const urgentNote = urgentCount > 0 ? ` (${urgentCount} urgent)` : '';
       notifyDesktop(
-        `Nibras — ${overdue.length} overdue${urgentNote}`,
-        'Open Nibras to review overdue tasks and plans.',
+        `Nibras — ${overdueCount} overdue task${overdueCount === 1 ? '' : 's'}${urgentNote}`,
+        'Open Nibras to review overdue tasks.',
         'nibras-overdue',
       );
     } else if (dueSoon.length > 0) {
@@ -147,7 +142,6 @@ export function NotificationWatcher() {
     active,
     overdueTasks.data,
     dueSoonTasks.data,
-    overduePlanners.data,
     dueSoonPlanners.data,
     overdueUrgentTasks.data,
   ]);

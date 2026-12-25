@@ -73,7 +73,7 @@ object PrayerEvents {
             val prayer = slot.prayer
 
             // The pre-prayer nudge covers the rows the user actually keeps on screen.
-            if (settings.reminderEnabled && prayer in settings.visible) {
+            if (settings.reminderEnabled && prayer in settings.visible && !prayer.isMarker) {
                 val lead = settings.reminderLeadMin.coerceIn(PrayerSettings.MIN_LEAD, PrayerSettings.MAX_LEAD)
                 events += PrayerEvent(PrayerEventKind.REMINDER, prayer, at - lead * 60_000L)
             }
