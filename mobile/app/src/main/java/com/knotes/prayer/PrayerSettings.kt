@@ -146,7 +146,26 @@ data class PrayerSettings(
      * a short countdown mark, not a piece of music.
      */
     val beepSoundUri: String = "",
+
+    // ---- beeps before Imsak ----
+    /**
+     * Two countdowns of beeps before Imsak — the end of suhoor — each with its own lead; a lead of
+     * 0 turns that one off. Same sound, count and volume as the Shurooq beeps. Only while Imsak is
+     * one of the shown times, so they never sound for a time the user has not asked to see.
+     */
+    val imsakBeepsEnabled: Boolean = true,
+    val imsakBeepsLead1Min: Int = 20,
+    val imsakBeepsLead2Min: Int = 2,
 ) {
+    /** The Imsak beep leads in effect: on, Imsak shown, 0 dropped, one per distinct minute. */
+    val imsakBeepLeads: List<Int>
+        get() = if (!imsakBeepsEnabled || Prayer.IMSAK !in visible) emptyList()
+        else listOf(imsakBeepsLead1Min, imsakBeepsLead2Min)
+            .map { it.coerceIn(0, MAX_LEAD) }.filter { it > 0 }.distinct()
+
+    /** Whether any beeps are scheduled at all — the sound settings matter only then. */
+    val anyBeeps: Boolean get() = beepsEnabled || imsakBeepLeads.isNotEmpty()
+
     /** Every prayer that actually calls an athan (Shurooq can never, whatever is stored). */
     val effectiveAthan: Set<Prayer> get() = athanPrayers.filter { it.isPrayer }.toSet()
 
@@ -299,6 +318,9 @@ class PrayerSettingsStore(context: Context) {
             beepCount = prefs.getInt(K_BEEP_COUNT, d.beepCount),
             beepVolume = prefs.getInt(K_BEEP_VOLUME, d.beepVolume),
             beepSoundUri = prefs.getString(K_BEEP_SOUND, "") ?: "",
+            imsakBeepsEnabled = prefs.getBoolean(K_IMSAK_BEEP_ON, d.imsakBeepsEnabled),
+            imsakBeepsLead1Min = prefs.getInt(K_IMSAK_BEEP_LEAD1, d.imsakBeepsLead1Min).coerceIn(0, PrayerSettings.MAX_LEAD),
+            imsakBeepsLead2Min = prefs.getInt(K_IMSAK_BEEP_LEAD2, d.imsakBeepsLead2Min).coerceIn(0, PrayerSettings.MAX_LEAD),
         )
     }
 
@@ -355,6 +377,9 @@ class PrayerSettingsStore(context: Context) {
             .putInt(K_BEEP_COUNT, s.beepCount.coerceIn(PrayerSettings.MIN_BEEPS, PrayerSettings.MAX_BEEPS))
             .putInt(K_BEEP_VOLUME, s.beepVolume.coerceIn(PrayerSettings.MIN_BEEP_VOLUME, PrayerSettings.MAX_VOLUME))
             .putString(K_BEEP_SOUND, s.beepSoundUri.trim())
+            .putBoolean(K_IMSAK_BEEP_ON, s.imsakBeepsEnabled)
+            .putInt(K_IMSAK_BEEP_LEAD1, s.imsakBeepsLead1Min.coerceIn(0, PrayerSettings.MAX_LEAD))
+            .putInt(K_IMSAK_BEEP_LEAD2, s.imsakBeepsLead2Min.coerceIn(0, PrayerSettings.MAX_LEAD))
             .apply()
         _state.value = load()
     }
@@ -398,6 +423,9 @@ class PrayerSettingsStore(context: Context) {
         private const val K_BEEP_COUNT = "beep_count"
         private const val K_BEEP_VOLUME = "beep_volume"
         private const val K_BEEP_SOUND = "beep_sound_uri"
+        private const val K_IMSAK_BEEP_ON = "imsak_beeps_enabled"
+        private const val K_IMSAK_BEEP_LEAD1 = "imsak_beeps_lead1_min"
+        private const val K_IMSAK_BEEP_LEAD2 = "imsak_beeps_lead2_min"
 
         /**
          * An empty set encodes as "", which must round-trip back to an EMPTY set rather than to the

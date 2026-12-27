@@ -61,6 +61,8 @@ public class PlannerService extends AbstractCrudService<Planner, PlannerDto> {
                 p.getGoal() == null ? null : p.getGoal().getId(),
                 p.getTask() == null ? null : recordLookup(p.getTask().getId(), p.getTask().feedTitle()),
                 p.getGoal() == null ? null : recordLookup(p.getGoal().getId(), p.getGoal().feedTitle()),
+                p.getBook() == null ? null : p.getBook().getId(),
+                p.getBook() == null ? null : recordLookup(p.getBook().getId(), p.getBook().feedTitle()),
                 coverExists(p.getId()), p.getDateCreated(), p.getLastUpdated());
     }
 
@@ -101,6 +103,9 @@ public class PlannerService extends AbstractCrudService<Planner, PlannerDto> {
         }
         if (dto.goalId() != null) {
             p.setGoal(ref(com.nibras.pim.domain.Goal.class, dto.goalId()));
+        }
+        if (dto.bookId() != null) {
+            p.setBook(ref(com.nibras.pim.domain.Book.class, dto.bookId()));
         }
     }
 

@@ -246,7 +246,7 @@ export function CalendarPage() {
     [qc],
   );
 
-  // Drop a goal / task on a slot: the usual new-entry form for an hour there, linked to it (and,
+  // Drop a goal / task / resource on a slot: the usual new-entry form for an hour there, linked to it (and,
   // for a task, to the task's goal).
   const rowAt = (e: React.DragEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -670,7 +670,7 @@ export function CalendarPage() {
               sx={{ width: 290, flexShrink: 0 }}
             />
             {!isFeed && canWriteContent && (
-              <CalendarParentPalette />
+              <CalendarParentPalette recent={prefs.recentResources ?? 7} onRecent={(n) => update({ recentResources: n })} />
             )}
           </Box>
         </Box>
@@ -943,7 +943,8 @@ const AR_DIGITS = (n: number) => String(n).replace(/[0-9]/g, (c) => '٠١٢٣٤�
 
 /**
  * Under a day's number: its Shamsi date (Persian) and Hijri date (Arabic), then Iran's official
- * occasions for the day — each in Persian with the Arabic beneath. A holiday's are in red. When the
+ * occasions for the day — in Arabic (Persian when there is no Arabic), with the Persian in the
+ * tooltip. A holiday's are in red. When the
  * official Hijri date differs from the arithmetic one shown, it is given in the tooltip.
  */
 function DayDates({ day }: { day: CalDay }) {
@@ -959,7 +960,7 @@ function DayDates({ day }: { day: CalDay }) {
         </Typography>
       </Tooltip>
       {day.occasions.map((oc, i) => (
-        <Tooltip key={i} title={<Box dir="rtl" sx={{ textAlign: 'right' }}><div>{oc.fa}</div>{oc.ar && <div>{oc.ar}</div>}</Box>}>
+        <Tooltip key={i} title={<Box dir="rtl" sx={{ textAlign: 'right' }}>{oc.fa}</Box>}>
           <Box
             dir="rtl"
             sx={{
@@ -978,8 +979,7 @@ function DayDates({ day }: { day: CalDay }) {
               WebkitBoxOrient: 'vertical',
             }}
           >
-            {oc.fa}
-            {oc.ar && <Box component="span" sx={{ display: 'block', opacity: 0.8 }}>{oc.ar}</Box>}
+            {oc.ar || oc.fa}
           </Box>
         </Tooltip>
       ))}

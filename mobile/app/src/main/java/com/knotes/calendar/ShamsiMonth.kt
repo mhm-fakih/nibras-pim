@@ -173,7 +173,7 @@ private fun DayCell(
     }
 }
 
-/** A day's three dates and its occasions, Persian then Arabic, right-aligned. */
+/** A day's three dates and its occasions, Arabic then the Persian beneath, right-aligned. */
 @Composable
 fun DayDetails(date: LocalDate, hijriOffset: Int, official: OfficialDay?) {
     val s = Shamsi.of(date)
@@ -209,10 +209,10 @@ fun DayDetails(date: LocalDate, hijriOffset: Int, official: OfficialDay?) {
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         occ.forEach { o ->
-            Text(o.fa, style = rtl, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            Text(o.shown, style = rtl, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 color = if (o.holiday) HOLIDAY else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
             if (o.ar.isNotBlank()) {
-                Text(o.ar, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl),
+                Text(o.fa, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl),
                     textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

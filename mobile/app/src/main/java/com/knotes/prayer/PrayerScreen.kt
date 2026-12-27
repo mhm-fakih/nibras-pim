@@ -809,6 +809,39 @@ private fun SoundPanel(settings: PrayerSettings, update: ((PrayerSettings) -> Pr
         Spacer(Modifier.height(16.dp))
         HorizontalDivider()
         Spacer(Modifier.height(10.dp))
+        // Imsak first: it comes before Shurooq. Two countdowns of beeps, an early and a last one.
+        Text(
+            stringResource(R.string.prayer_before_imsak),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        ToggleRow(
+            stringResource(R.string.prayer_imsak_beeps),
+            stringResource(
+                if (Prayer.IMSAK in settings.visible) R.string.prayer_imsak_beeps_note
+                else R.string.prayer_imsak_beeps_hidden_note,
+            ),
+            settings.imsakBeepsEnabled,
+        ) { on -> update { it.copy(imsakBeepsEnabled = on) } }
+        if (settings.imsakBeepsEnabled) {
+            StepSlider(
+                stringResource(R.string.prayer_imsak_beep_first, settings.imsakBeepsLead1Min),
+                settings.imsakBeepsLead1Min.toFloat(),
+                0f,
+                PrayerSettings.MAX_LEAD.toFloat(),
+                1f,
+            ) { v -> update { it.copy(imsakBeepsLead1Min = v.toInt()) } }
+            StepSlider(
+                stringResource(R.string.prayer_imsak_beep_second, settings.imsakBeepsLead2Min),
+                settings.imsakBeepsLead2Min.toFloat(),
+                0f,
+                PrayerSettings.MAX_LEAD.toFloat(),
+                1f,
+            ) { v -> update { it.copy(imsakBeepsLead2Min = v.toInt()) } }
+        }
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(10.dp))
         // Everything about Shurooq together, in the order it happens: the beeps, then the last call.
         Text(
             stringResource(R.string.prayer_before_shurooq),
@@ -828,6 +861,33 @@ private fun SoundPanel(settings: PrayerSettings, update: ((PrayerSettings) -> Pr
                 PrayerSettings.MAX_LEAD.toFloat(),
                 1f,
             ) { v -> update { it.copy(beepsLeadMin = v.toInt()) } }
+        }
+        Spacer(Modifier.height(10.dp))
+        ToggleRow(
+            stringResource(R.string.prayer_sunrise_reminder),
+            stringResource(R.string.prayer_sunrise_reminder_note),
+            settings.sunriseReminderEnabled,
+        ) { on -> update { it.copy(sunriseReminderEnabled = on) } }
+        if (settings.sunriseReminderEnabled) {
+            StepSlider(
+                stringResource(R.string.prayer_min_before, settings.sunriseReminderLeadMin),
+                settings.sunriseReminderLeadMin.toFloat(),
+                PrayerSettings.MIN_LEAD.toFloat(),
+                PrayerSettings.MAX_LEAD.toFloat(),
+                1f,
+            ) { v -> update { it.copy(sunriseReminderLeadMin = v.toInt()) } }
+        }
+
+        // One sound for every beep, Shurooq's and Imsak's alike.
+        if (settings.anyBeeps) {
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(10.dp))
+            Text(
+                stringResource(R.string.prayer_beeps_sound_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
             StepSlider(
                 pluralStringResource(R.plurals.prayer_beeps_count, settings.beepCount, settings.beepCount),
                 settings.beepCount.toFloat(),
@@ -886,21 +946,6 @@ private fun SoundPanel(settings: PrayerSettings, update: ((PrayerSettings) -> Pr
                 TextButton(onClick = { PrayerReceiver.stopSound() }) { Text(stringResource(R.string.prayer_stop)) }
             }
             Note(stringResource(R.string.prayer_beep_tone_note))
-        }
-        Spacer(Modifier.height(10.dp))
-        ToggleRow(
-            stringResource(R.string.prayer_sunrise_reminder),
-            stringResource(R.string.prayer_sunrise_reminder_note),
-            settings.sunriseReminderEnabled,
-        ) { on -> update { it.copy(sunriseReminderEnabled = on) } }
-        if (settings.sunriseReminderEnabled) {
-            StepSlider(
-                stringResource(R.string.prayer_min_before, settings.sunriseReminderLeadMin),
-                settings.sunriseReminderLeadMin.toFloat(),
-                PrayerSettings.MIN_LEAD.toFloat(),
-                PrayerSettings.MAX_LEAD.toFloat(),
-                1f,
-            ) { v -> update { it.copy(sunriseReminderLeadMin = v.toInt()) } }
         }
 
         Spacer(Modifier.height(16.dp))

@@ -13,7 +13,7 @@ import {
 } from '@mui/material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { createEntity, getLookups, getSettingsMulti, listEntities } from '../api/client';
-import type { ParentDrag } from './CalendarParentPalette';
+import { PARENT_ICON, type ParentDrag } from './CalendarParentPalette';
 
 /** The parameter table name behind each module's "type" lookup — matches
  * LookupDefaultsService's `lookup.default.<table>` setting keys on the backend. */
@@ -28,7 +28,7 @@ interface Props {
   end: Date;
   onClose: () => void;
   onCreated: () => void;
-  /** A goal / task dropped on the slot: pre-linked, and lends an empty course / department. */
+  /** A goal / task / resource dropped on the slot: pre-linked, and lends an empty course / department. */
   parent?: ParentDrag | null;
 }
 
@@ -64,6 +64,7 @@ export function EventDialog({ open, start, end, onClose, onCreated, parent }: Pr
   const [endStr, setEndStr] = useState(toLocalInput(end));
   const [goalId, setGoalId] = useState<number | null>(null);
   const [taskId, setTaskId] = useState<number | null>(null);
+  const [bookId, setBookId] = useState<number | null>(null);
   const [typeId, setTypeId] = useState<number | null>(null);
 
   // Re-seed times whenever the dialog opens on a new slot (module is deliberately left alone —
@@ -76,6 +77,7 @@ export function EventDialog({ open, start, end, onClose, onCreated, parent }: Pr
       setDescription('');
       setGoalId(parent ? (parent.kind === 'goal' ? parent.id : parent.goalId ?? null) : null);
       setTaskId(parent?.kind === 'task' ? parent.id : null);
+      setBookId(parent?.kind === 'resource' ? parent.id : null);
       setTypeId(null);
     }
   }, [open, start, end, parent]);
@@ -120,6 +122,14 @@ export function EventDialog({ open, start, end, onClose, onCreated, parent }: Pr
     staleTime: 60_000,
   });
 
+  // The 20 most recently updated bookmarked resources (legacy book_id).
+  const resources = useQuery({
+    queryKey: ['bookmarked', 'resources', 'recent20'],
+    queryFn: () => listEntities('resources', { bookmarked: true, size: 20, sort: 'lastUpdated,desc' }),
+    enabled: open,
+    staleTime: 60_000,
+  });
+
   // The bookmarked ones, plus the dropped goal / task (and a task's goal) when not bookmarked.
   const withExtra = (rows: { id: number; title: string }[], extra?: { id: number; title: string } | null) =>
     extra && !rows.some((r) => r.id === extra.id) ? [extra, ...rows] : rows;
@@ -131,6 +141,11 @@ export function EventDialog({ open, start, end, onClose, onCreated, parent }: Pr
   const taskOptions = withExtra(
     (tasks.data?.content ?? []).map((t) => ({ id: t.id, title: t.displayTitle || `#${t.id}` })),
     parent?.kind === 'task' ? { id: parent.id, title: parent.title } : null,
+  );
+
+  const resourceOptions = withExtra(
+    (resources.data?.content ?? []).map((r) => ({ id: r.id, title: r.displayTitle || `#${r.id}` })),
+    parent?.kind === 'resource' ? { id: parent.id, title: parent.title } : null,
   );
 
   const create = useMutation({
@@ -147,6 +162,7 @@ export function EventDialog({ open, start, end, onClose, onCreated, parent }: Pr
         bookmarked: true,
         goalId: goalId ?? undefined,
         taskId: taskId ?? undefined,
+        bookId: bookId ?? undefined,
         courseId: parent?.courseId,
         departmentId: parent?.departmentId,
       });
@@ -162,7 +178,7 @@ export function EventDialog({ open, start, end, onClose, onCreated, parent }: Pr
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle dir="auto">New calendar entry{parent ? ` — ${parent.kind === "goal" ? "🎯" : "☑"} ${parent.title}` : ""}</DialogTitle>
+      <DialogTitle dir="auto">New calendar entry{parent ? ` — ${PARENT_ICON[parent.kind]} ${parent.title}` : ""}</DialogTitle>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -254,6 +270,16 @@ export function EventDialog({ open, start, end, onClose, onCreated, parent }: Pr
               onChange={(_, o) => setTaskId(o ? o.id : null)}
               renderOption={(props, o) => <li {...props} key={o.id} dir="auto">{o.title}</li>}
               renderInput={(p) => <TextField {...p} label="Link to task (bookmarked, optional)" inputProps={{ ...p.inputProps, dir: 'auto' }} />}
+            />
+            <Autocomplete
+              size="small"
+              options={resourceOptions}
+              value={resourceOptions.find((o) => o.id === bookId) ?? null}
+              getOptionLabel={(o) => o.title}
+              isOptionEqualToValue={(a, b) => a.id === b.id}
+              onChange={(_, o) => setBookId(o ? o.id : null)}
+              renderOption={(props, o) => <li {...props} key={o.id} dir="auto">{o.title}</li>}
+              renderInput={(p) => <TextField {...p} label="Link to resource (recent bookmarked, optional)" inputProps={{ ...p.inputProps, dir: 'auto' }} />}
             />
           </Stack>
         </DialogContent>

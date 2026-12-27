@@ -10,7 +10,6 @@ import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.widget.RemoteViews
 import com.knotes.MainActivity
@@ -92,7 +91,7 @@ class DatesWidget : AppWidgetProvider() {
             return views
         }
 
-        /** "امروز: occasion — its Arabic · next…", holidays in red; "—" for a day with none. */
+        /** "امروز: occasion (in Arabic, Persian when it has none) · next…", holidays in red; "—" for a day with none. */
         private fun dayLine(label: String, day: OfficialDay?): CharSequence {
             val b = SpannableStringBuilder()
             b.append(label, ForegroundColorSpan(LABEL), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -110,14 +109,8 @@ class DatesWidget : AppWidgetProvider() {
             occ.forEachIndexed { i, o ->
                 if (i > 0) b.append("\n")
                 val start = b.length
-                b.append(o.fa)
+                b.append(o.shown)
                 if (o.holiday) b.setSpan(ForegroundColorSpan(HOLIDAY), start, b.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                if (o.ar.isNotBlank()) {
-                    b.append("\n")
-                    val a = b.length
-                    b.append(o.ar)
-                    b.setSpan(RelativeSizeSpan(0.88f), a, b.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                }
             }
             return b
         }

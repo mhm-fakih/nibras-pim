@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Box, Paper, Snackbar } from '@mui/material';
 import { QuickNoteBar } from './QuickNoteBar';
@@ -36,14 +36,36 @@ export function useOwnQuickNote(active: boolean): void {
 /** Pages shown without the app around them: no quick add there. */
 const BARE = [/^\/read\//, /^\/slides/, /^\/checklists\/view/];
 
+/** CSS variable with the space the corner bar covers at the bottom of the window (its height + the
+ *  16px gap; 0px when there is none), so a page can pad its end and its last line scroll clear of it. */
+export const QUICK_NOTE_SPACE = 'var(--quick-note-space, 0px)';
+
 export function GlobalQuickNote() {
   const pageHasOwn = useSyncExternalStore(subscribe, () => owners > 0);
   const { pathname } = useLocation();
   const [toast, setToast] = useState<string | null>(null);
-  if (pageHasOwn || BARE.some((r) => r.test(pathname))) return null;
+  const shown = !(pageHasOwn || BARE.some((r) => r.test(pathname)));
+  const paperRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const el = paperRef.current;
+    if (!shown || !el) {
+      root.setProperty('--quick-note-space', '0px');
+      return;
+    }
+    // Follows the bar as it opens, minimises or grows with its text.
+    const ro = new ResizeObserver(() => root.setProperty('--quick-note-space', `${el.offsetHeight + 16}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.setProperty('--quick-note-space', '0px');
+    };
+  }, [shown]);
+  if (!shown) return null;
   return (
     <>
       <Paper
+        ref={paperRef}
         elevation={6}
         sx={{
           position: 'fixed',

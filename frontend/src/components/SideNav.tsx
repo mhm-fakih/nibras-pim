@@ -148,6 +148,7 @@ export const TOOLS: {
   { path: '/local-notes', label: 'Local notes', icon: NotesIcon, group: 'library' },
   { path: '/videos', label: 'Videos', icon: VideoLibrary, group: 'library' },
   { path: '/excerpt-library', label: 'Excerpt library', icon: AutoStories, group: 'library' },
+  { path: '/book', label: 'Book (reading index)', icon: MenuBook, group: 'library' },
   { path: '/catalog', label: 'Disk catalogue', icon: Storage, group: 'library' },
   { path: '/checklists', label: 'Checklists', icon: ChecklistIcon, group: 'library' },
   // A full-screen wall view, so it opens in its own tab rather than replacing this one.

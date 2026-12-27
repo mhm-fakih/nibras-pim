@@ -56,6 +56,8 @@ public class JournalService extends AbstractCrudService<Journal, JournalDto> {
                 j.getGoal() == null ? null : j.getGoal().getId(),
                 j.getTask() == null ? null : recordLookup(j.getTask().getId(), j.getTask().feedTitle()),
                 j.getGoal() == null ? null : recordLookup(j.getGoal().getId(), j.getGoal().feedTitle()),
+                j.getBook() == null ? null : j.getBook().getId(),
+                j.getBook() == null ? null : recordLookup(j.getBook().getId(), j.getBook().feedTitle()),
                 coverExists(j.getId()), j.getDateCreated(), j.getLastUpdated());
     }
 
@@ -94,6 +96,9 @@ public class JournalService extends AbstractCrudService<Journal, JournalDto> {
         }
         if (dto.goalId() != null) {
             j.setGoal(ref(com.nibras.pim.domain.Goal.class, dto.goalId()));
+        }
+        if (dto.bookId() != null) {
+            j.setBook(ref(com.nibras.pim.domain.Book.class, dto.bookId()));
         }
     }
 

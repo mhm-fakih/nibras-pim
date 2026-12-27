@@ -186,8 +186,8 @@ class PrayerWidget : AppWidgetProvider() {
          * athan and one that will pass unannounced — which is exactly the thing you want to check
          * at a glance, and otherwise have to open the app and a settings panel to find out.
          *
-         * Beeps belong to Shurooq alone: they mark the closing of the window in which Fajr can
-         * still be prayed, so they are a property of sunrise rather than a per-prayer choice.
+         * Beeps belong to Shurooq (the close of Fajr's window) and Imsak (the end of suhoor),
+         * not to any per-prayer choice.
          */
         private fun markSettings(col: RemoteViews, settings: PrayerSettings, prayer: Prayer) {
             fun show(id: Int, on: Boolean) {
@@ -195,7 +195,11 @@ class PrayerWidget : AppWidgetProvider() {
             }
             show(R.id.pw_col_athan, prayer in settings.effectiveAthan)
             show(R.id.pw_col_silence, settings.silenceEnabled && prayer in settings.effectiveSilence)
-            show(R.id.pw_col_beeps, settings.beepsEnabled && prayer == Prayer.SUNRISE)
+            show(
+                R.id.pw_col_beeps,
+                (settings.beepsEnabled && prayer == Prayer.SUNRISE) ||
+                    (prayer == Prayer.IMSAK && settings.imsakBeepLeads.isNotEmpty()),
+            )
         }
 
         /**

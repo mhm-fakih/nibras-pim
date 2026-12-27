@@ -8,6 +8,7 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 import { SideNav } from '../components/SideNav';
 import { DiaryDay, coverUrl, exportFulltext, getDiary, getDiaryPage, saveDiaryPage } from '../api/client';
 import { AuthImage } from '../components/AuthImage';
+import { QUICK_NOTE_SPACE } from '../components/GlobalQuickNote';
 import { errorDetail } from '../util/errors';
 import { dirOf } from '../util/rtl';
 
@@ -222,6 +223,7 @@ function DiaryEditor({ date, month }: { date: string; month: [string, string] })
   const timer = useRef<number | undefined>(undefined);
   const chain = useRef<Promise<void>>(Promise.resolve());
   const areaRef = useRef<HTMLTextAreaElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
 
   // Take the page as loaded — once; later refetches don't overwrite what is being typed.
   useEffect(() => {
@@ -301,9 +303,14 @@ function DiaryEditor({ date, month }: { date: string; month: [string, string] })
     if (!a) return;
     // At least the column's height (so a click anywhere below the text lands in it), and no more
     // than the text needs — so an empty or short page shows no scrollbar.
-    const column = a.parentElement?.clientHeight ?? 0;
+    // The 'auto' reset briefly shrinks the column's content, which clamps its scroll to the top —
+    // typing at the bottom of a long page jumped to its start. Keep the scroll position across it.
+    const scroller = a.parentElement;
+    const column = (scroller?.clientHeight ?? 0) - (spacerRef.current?.offsetHeight ?? 0);
+    const top = scroller?.scrollTop ?? 0;
     a.style.height = 'auto';
     a.style.height = `${Math.max(a.scrollHeight, column)}px`;
+    if (scroller) scroller.scrollTop = top;
   }, [text]);
 
   const reload = async () => {
@@ -379,7 +386,7 @@ function DiaryEditor({ date, month }: { date: string; month: [string, string] })
           </Tooltip>
         )}
       </Box>
-      <Box sx={{ flex: 1, overflowY: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}
+      <Box sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
           onClick={(e) => { if (e.target === e.currentTarget) areaRef.current?.focus(); }}>
         <Box
           component="textarea"
@@ -400,6 +407,7 @@ function DiaryEditor({ date, month }: { date: string; month: [string, string] })
           sx={{
             width: '100%',
             maxWidth: 820,
+            flexShrink: 0,
             boxSizing: 'border-box',
             overflow: 'hidden',
             display: 'block',
@@ -418,6 +426,9 @@ function DiaryEditor({ date, month }: { date: string; month: [string, string] })
             '&::placeholder': { color: 'text.disabled' },
           }}
         />
+        {/* Room under the last line for the corner quick-add bar (open or minimised), so the end of
+            the page can scroll clear of it; a sibling, so the textarea's own sizing is untouched. */}
+        <Box ref={spacerRef} aria-hidden sx={{ flexShrink: 0, height: QUICK_NOTE_SPACE }} />
       </Box>
     </>
   );

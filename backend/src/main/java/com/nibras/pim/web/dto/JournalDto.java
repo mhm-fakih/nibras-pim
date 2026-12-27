@@ -30,6 +30,9 @@ public record JournalDto(
         Long goalId,
         LookupDto task,
         LookupDto goal,
+        /** The resource ("resources" = book table) this entry is about (legacy book_id). Null-guarded on save. */
+        Long bookId,
+        LookupDto book,
         Boolean hasCover,
         LocalDateTime dateCreated,
         LocalDateTime lastUpdated) implements Versioned {

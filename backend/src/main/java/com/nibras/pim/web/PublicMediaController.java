@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,9 +36,11 @@ public class PublicMediaController {
     private final MediaLinkService links;
     private final VideoService videos;
     private final SlideService slides;
+    private final DocsController docs;
 
-    public PublicMediaController(MediaLinkService links, VideoService videos, SlideService slides) {
+    public PublicMediaController(MediaLinkService links, VideoService videos, SlideService slides, DocsController docs) {
         this.links = links;
+        this.docs = docs;
         this.videos = videos;
         this.slides = slides;
     }
@@ -57,6 +60,32 @@ public class PublicMediaController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, d.toString())
                 .contentType(type != null ? MediaType.parseMediaType(type) : MediaType.APPLICATION_OCTET_STREAM)
+                .body(new FileSystemResource(f));
+    }
+
+    /**
+     * A file inside the book folder ({@link DocsController}), through a signed folder link, so the
+     * reading index's links into the book resolve. Inline, so HTML opens as a page.
+     */
+    @GetMapping("/dir/{e}/{s}/**")
+    public ResponseEntity<Resource> inFolder(@PathVariable long e, @PathVariable String s,
+                                             jakarta.servlet.http.HttpServletRequest request) {
+        String uri = java.net.URLDecoder.decode(request.getRequestURI(), java.nio.charset.StandardCharsets.UTF_8);
+        String marker = "/dir/" + e + "/" + s + "/";
+        int at = uri.indexOf(marker);
+        String rel = at < 0 ? "" : uri.substring(at + marker.length());
+        Path f = links.verifyInFolder(docs.folder(), e, s, rel);
+        String name = f.getFileName().toString().toLowerCase();
+        MediaType type;
+        if (name.endsWith(".html") || name.endsWith(".htm")) type = MediaType.parseMediaType("text/html;charset=UTF-8");
+        else if (name.endsWith(".md")) type = MediaType.parseMediaType("text/plain;charset=UTF-8");
+        else {
+            String t;
+            try { t = Files.probeContentType(f); } catch (IOException ex) { t = null; }
+            type = t != null ? MediaType.parseMediaType(t) : MediaType.APPLICATION_OCTET_STREAM;
+        }
+        return ResponseEntity.ok().contentType(type)
+                .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(new FileSystemResource(f));
     }
 

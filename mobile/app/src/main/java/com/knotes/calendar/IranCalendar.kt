@@ -10,7 +10,10 @@ import java.io.File
 import java.time.LocalDate
 
 /** One occasion of Iran's official calendar, in the original Persian and in Arabic. */
-data class Occasion(val fa: String, val ar: String, val holiday: Boolean)
+data class Occasion(val fa: String, val ar: String, val holiday: Boolean) {
+    /** What headers and widgets show: the Arabic, or the Persian when there is no Arabic. */
+    val shown: String get() = ar.ifBlank { fa }
+}
 
 /** What the official calendar says about a day: the sighted Hijri date, holiday, occasions. */
 data class OfficialDay(

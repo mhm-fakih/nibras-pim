@@ -194,6 +194,18 @@ public class NoteImportService {
      */
     @Transactional
     public CreatedRecord importOne(String filename, String dir, Long resourceTypeId) {
+        return importOne(filename, dir, resourceTypeId, null);
+    }
+
+    /**
+     * As {@link #importOne(String, String, Long)}, plus {@code command}: metadata tokens in the
+     * batch-edit grammar ({@code * dD p3 ! #type ?status @context (date )date}) applied to the new
+     * record after the defaults. The terminal's {@code +} line sends the tokens it peeled off the
+     * front of the note here, so "+ * dd Some task" arrives bookmarked in department D. Strict: an
+     * unknown token is a 400 and nothing is created (the note file stays where it is).
+     */
+    @Transactional
+    public CreatedRecord importOne(String filename, String dir, Long resourceTypeId, String command) {
         Path base = dirOrDefault(dir);
         Path file = safeFile(filename, base);
         if (!Files.isRegularFile(file)) {
@@ -216,6 +228,12 @@ public class NoteImportService {
         // than going via that service, so without this call an imported record arrives untyped: a
         // 'J' knote became a Journal with no type at all, invisible to every type filter.
         lookupDefaults.applyDefaults(entity);
+        if (command != null && !command.isBlank()) {
+            CommandParser.Parsed parsed = commands.parse(command, service(draft.moduleKey()).lookups(),
+                    entity.getClass(), false);
+            org.springframework.beans.BeanWrapper bw = new org.springframework.beans.BeanWrapperImpl(entity);
+            parsed.assignments().forEach(op -> op.applyTo(bw, em));
+        }
         em.persist(entity);
         em.flush();   // assign id + fire the audit listener before we move the file
 

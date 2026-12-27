@@ -265,4 +265,11 @@
     <string name="prayer_stop_recital">إيقاف التلاوة</string>
     <string name="prayer_stop_recital_athan">إيقاف التلاوة والأذان</string>
     <string name="prayer_athan_skipped_with_recital">لم يُرفع: أُوقف مع التلاوة</string>
+    <string name="prayer_before_imsak">قبل الإمساك</string>
+    <string name="prayer_imsak_beeps">تنبيهات صوتية قبل الإمساك</string>
+    <string name="prayer_imsak_beeps_note">الإمساك ينهي وقت السحور: عدّ تنازلي مبكر وآخر أخير، بنفس صوت وعدد وارتفاع تنبيهات الشروق. اجعل المدة 0 لإيقاف أحدهما.</string>
+    <string name="prayer_imsak_beeps_hidden_note">لا تعمل إلا إذا كان الإمساك من الأوقات المعروضة — فعّله في الأوقات المعروضة.</string>
+    <string name="prayer_imsak_beep_first">التنبيه الأول: قبل %1$d د (0 = إيقاف)</string>
+    <string name="prayer_imsak_beep_second">التنبيه الأخير: قبل %1$d د (0 = إيقاف)</string>
+    <string name="prayer_beeps_sound_title">صوت التنبيهات</string>
 </resources>

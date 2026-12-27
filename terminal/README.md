@@ -75,6 +75,28 @@ using the same endpoint the web **Import notes** page uses (`POST /api/import/no
 creates the record and moves the file into the repo's `imported/` subfolder. Requires being logged in
 (`/login`) and the repo's `path` to be that backend's import folder. e.g. `+ s t3d some note`.
 
+**Metadata after `+`** — a leading run of tokens (the backend's batch-edit grammar) sets fields on the
+new record; the first ordinary word starts the title, so nothing later in the line is eaten:
+
+| Token | Sets |
+|---|---|
+| `*` / `*-` | bookmarked / not |
+| `!` / `!-` | urgent / not |
+| `p3` | priority |
+| `dX` | department X (e.g. `dd` → D) |
+| `#code` `?code` `@code` `=code` | type, status, context, code |
+| `(DATE` `)DATE` | start / end date |
+
+`+ * dd Capacitor of energy …` → a bookmarked department-D task (the type comes from the sticky
+triple, `T` here). Tokens may also follow the repo + triple: `+ s t3d * dd …`. Department and
+priority go into the note's filename; the rest is sent with the push and applied by the backend
+(an unknown token → HTTP 400, the note stays in the repo).
+
+**Saved prefix** — a `+` line's tokens are remembered (in `config.json`, shown in the status bar) and
+reused by every later `+` line that has none of its own; a `+` line with new tokens replaces them.
+`/prefix` shows it, `/prefix clear` drops it, `/prefix * dd` sets it. Watch for a title starting
+with a word like `do` (read as department O).
+
 **Commands** — a line starting with `/`:
 
 | Command | Action |

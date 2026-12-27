@@ -163,7 +163,9 @@ public class JournalDayService {
         } else {
             j = new Journal();
             journalTypes.findFirstByCode("smm").ifPresent(j::setType);
-            j.setStartDate(date.atTime(12, 0));         // noon — unambiguously on the day
+            // Date-only (00:00, no end), like the Board and browser journals: the day's summary is a
+            // page of the day, not an event — at noon the phone reminded about it as one.
+            j.setStartDate(date.atStartOfDay());
             j.setSummary("ملخص اليوم " + date.format(DMY));
             j.setBookmarked(false);
             journals.save(j);

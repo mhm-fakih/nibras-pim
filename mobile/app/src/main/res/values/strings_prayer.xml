@@ -257,4 +257,11 @@
     <string name="prayer_stop_recital">Stop recital</string>
     <string name="prayer_stop_recital_athan">Stop recital + athan</string>
     <string name="prayer_athan_skipped_with_recital">not played: stopped with the recital</string>
+    <string name="prayer_before_imsak">Before Imsak</string>
+    <string name="prayer_imsak_beeps">Beeps before Imsak</string>
+    <string name="prayer_imsak_beeps_note">Imsak ends suhoor: an early and a last countdown of beeps, with the same sound, count and volume as before Shurooq. Set a lead to 0 to turn that one off.</string>
+    <string name="prayer_imsak_beeps_hidden_note">Only sound while Imsak is one of the shown times — turn it on under Which times to show.</string>
+    <string name="prayer_imsak_beep_first">First beeps: %1$d min before (0 = off)</string>
+    <string name="prayer_imsak_beep_second">Last beeps: %1$d min before (0 = off)</string>
+    <string name="prayer_beeps_sound_title">Beep sound</string>
 </resources>

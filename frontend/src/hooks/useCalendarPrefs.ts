@@ -12,10 +12,12 @@ export interface CalendarPrefs {
   threeCalendars: boolean;
   /** Modules left out of the Feed view. */
   feedHidden: string[];
+  /** How many recently updated bookmarked resources the drag palette lists. */
+  recentResources: number;
 }
 
 const KEY = 'nibras.calendarPrefs';
-const DEFAULTS: CalendarPrefs = { slotMinutes: 30, startHour: 7, endHour: 21, view: 'week', threeCalendars: true, feedHidden: [] };
+const DEFAULTS: CalendarPrefs = { slotMinutes: 30, startHour: 7, endHour: 21, view: 'week', threeCalendars: true, feedHidden: [], recentResources: 7 };
 
 function load(): CalendarPrefs {
   try {

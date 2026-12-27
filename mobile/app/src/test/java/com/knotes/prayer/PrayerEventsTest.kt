@@ -349,4 +349,18 @@ class PrayerEventsTest {
         assertEquals(PrayerEventKind.ATHAN, next.kind)
         assertEquals(dhuhr, next.atMillis)
     }
+
+    @Test
+    fun imsakBeepsAt20And2MinutesOnlyWhileImsakIsShown() {
+        // Off while Imsak is hidden (the default), whatever the switch says.
+        assertTrue(events(base()).none { it.prayer == Prayer.IMSAK })
+        val s = base().copy(visible = base().visible + Prayer.IMSAK)
+        val imsak = PrayerCalendar.dayOf(s, date, beirut).timeOf(Prayer.IMSAK)!!
+        val beeps = events(s).filter { it.kind == PrayerEventKind.BEEPS && it.prayer == Prayer.IMSAK }
+        assertEquals(listOf(imsak - 20 * 60_000L, imsak - 2 * 60_000L), beeps.map { it.atMillis })
+        // A lead of 0 drops that one; equal leads sound once.
+        assertEquals(1, events(s.copy(imsakBeepsLead1Min = 0)).count { it.prayer == Prayer.IMSAK })
+        assertEquals(1, events(s.copy(imsakBeepsLead1Min = 2)).count { it.prayer == Prayer.IMSAK })
+        assertTrue(events(s.copy(imsakBeepsEnabled = false)).none { it.prayer == Prayer.IMSAK })
+    }
 }

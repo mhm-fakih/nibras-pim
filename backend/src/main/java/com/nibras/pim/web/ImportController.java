@@ -43,7 +43,7 @@ public class ImportController {
      */
     @PostMapping
     public CreatedRecord importOne(@RequestBody ImportRequest request) {
-        return service.importOne(request.filename(), request.dir(), request.resourceTypeId());
+        return service.importOne(request.filename(), request.dir(), request.resourceTypeId(), request.command());
     }
 
     /** Add the note to the end of an existing record's text. */
@@ -89,7 +89,7 @@ public class ImportController {
     }
 
     /** {@code resourceTypeId} applies to 'R' notes only (type-bucketed repo folder). */
-    public record ImportRequest(String filename, String dir, Long resourceTypeId) {
+    public record ImportRequest(String filename, String dir, Long resourceTypeId, String command) {
     }
 
     public record DirRequest(String dir) {

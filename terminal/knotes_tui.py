@@ -152,6 +152,10 @@ def save_tokens(tokens: dict) -> None:
 # e.g. "s t3d some note" → repo s, type t, priority 3, subject d, body "some note".
 # Both the repo letter and the 3-char meta are optional; each is consumed only if it matches.
 META_RE = re.compile(r"[A-Za-z][0-9][A-Za-z]")
+# '+' line metadata tokens (the backend's batch-edit grammar): * / *- bookmark, ! / !- urgent, p3
+# priority, dX department, #type ?status @context =code, (date )date. Only a LEADING run of them is
+# read — the first ordinary word starts the title — so prose later in the line is never eaten.
+PUSH_TOKEN_RE = re.compile(r"\*-?|!-?|[pP]\d+|[dD][A-Za-z]|[#?@=]\S+|[()]\S+")
 
 # --- Arabic shaping (OFF by default; modern terminals shape+bidi Arabic themselves, so pre-shaping
 # would double-process it into garbled text. Set NIBRAS_RESHAPE=1 for terminals that don't shape) ---
@@ -178,7 +182,7 @@ MODULES = ("tasks", "goals", "journals", "planners", "resources", "notes", "writ
 
 # Inline suggestions for '/' commands (accept the ghost text with the → / End key). Bare note text
 # matches nothing here, so it isn't interfered with. Order matters — the first prefix match wins.
-COMMAND_SUGGESTIONS = ["/login ", "/heartbeat", *(f"/{m}" for m in MODULES), "/repos", "/theme ", "/help", "/quit"]
+COMMAND_SUGGESTIONS = ["/login ", "/heartbeat", *(f"/{m}" for m in MODULES), "/repos", "/prefix ", "/theme ", "/help", "/quit"]
 
 
 class KnotesTUI(App):
@@ -234,6 +238,8 @@ class KnotesTUI(App):
         self.def_type = self.config.get("default_type") or None
         self.def_prio = int(self.config.get("default_priority", 2))
         self.def_cat = self.config.get("default_subject") or None
+        # Saved '+' prefix: the tokens of the last '+' line that had any, reused by later '+' lines.
+        self.push_prefix: list[str] = list(self.config.get("push_prefix") or [])
         self.preview_chars = int(self.config.get("preview_chars", 60))
         self.ts_format = TS_FORMAT
         self._last_rtl = False     # last input direction, so we only re-align on transitions
@@ -241,7 +247,7 @@ class KnotesTUI(App):
         self._online = False       # current repo's backend reachable? (status-bar colour)
         self._history: list[str] = []          # submitted lines, for Up/Down recall
         self._hist_pos = 0
-        self._pending_push: list[tuple[str, str, str]] = []  # (backend, repo_path, filename) not yet pushed
+        self._pending_push: list[tuple] = []  # (backend, repo_path, filename, command) not yet pushed
         self._start = time.monotonic()
 
     def compose(self) -> ComposeResult:
@@ -290,9 +296,10 @@ class KnotesTUI(App):
         meta = f"{self.def_type or '·'}{self.def_prio}{self.def_cat or '·'}"
         dot = "$text-success" if self._online else "$text-error"
         backend = self._backend()
+        prefix = f"   [dim]·[/dim] [b]+ {' '.join(self.push_prefix)}[/b]" if self.push_prefix else ""
         self.query_one("#statusbar", Static).update(
             f"[{dot}]●[/{dot}] [{'$text-success' if self._online else 'dim'}]{backend}[/]"
-            f"   [dim]·[/dim] [b]{self.default_repo} {meta}[/b]"
+            f"   [dim]·[/dim] [b]{self.default_repo} {meta}[/b]{prefix}"
             f"   [dim]·   up {h}:{m:02d}:{sec:02d}   ·   {notes} note{'' if notes == 1 else 's'} this session[/dim]")
 
     def _note_preview(self, content: str) -> str:
@@ -447,10 +454,11 @@ class KnotesTUI(App):
             return repo, tok[0].upper(), int(tok[1]), tok[2].upper(), " ".join(parts[i + 1:])
         return self.default_repo, self.def_type, self.def_prio, self.def_cat, text
 
-    def _write_note(self, text: str):
+    def _write_note(self, text: str, parsed=None):
         """Parse a note line, apply the sticky repo/triple defaults, and save the file. Returns
-        (repo, type_, prio, cat, body, path) or None if there was nothing to save / a save error."""
-        repo, type_, prio, cat, body = self._parse_note(text)
+        (repo, type_, prio, cat, body, path) or None if there was nothing to save / a save error.
+        {parsed} (optional) replaces the parse — the '+' line's prefix tokens adjust it first."""
+        repo, type_, prio, cat, body = parsed or self._parse_note(text)
         if not body.strip():
             self.write("[yellow]nothing to save (empty note body)[/yellow]")
             return None
@@ -489,34 +497,77 @@ class KnotesTUI(App):
         """'+' prefix: ALWAYS save the note in the repo first (so it's never lost), then create a
         backend record via the SAME endpoint the web Import-notes page uses (POST /api/import/notes).
         If not logged in, the note is queued and auto-pushed after /login."""
-        r = self._write_note(text)   # save locally first — never lose the note
+        # Leading metadata tokens, before and/or after the optional repo + triple:
+        #   "+ * dd Some task"  → bookmarked, department D.  They become the saved prefix, reused by
+        #   every later '+' line that has none of its own (/prefix shows it, /prefix clear drops it).
+        tokens, rest = self._peel_tokens(text)
+        repo, type_, prio, cat, body = self._parse_note(rest)
+        more, body = self._peel_tokens(body)
+        tokens += more
+        if tokens:
+            if tokens != self.push_prefix:
+                self.push_prefix = tokens
+                self._persist_push_prefix()
+        else:
+            tokens = list(self.push_prefix)
+        # Department and priority ride in the filename (the importer already reads them there);
+        # the rest go to the backend as a command applied to the new record.
+        command = []
+        for t in tokens:
+            if t[0] in "dD" and len(t) == 2:
+                cat = t[1].upper()
+            elif t[0] in "pP" and t[1:].isdigit():
+                prio = int(t[1:])
+            else:
+                command.append(t)
+        command = " ".join(command)
+        r = self._write_note(rest, (repo, type_, prio, cat, body))   # save locally first — never lose it
         if r is None:
             return
         repo, type_, prio, cat, body, path = r
+        if tokens:
+            self.write(f"[dim]+ {' '.join(tokens)} → {type_ or '·'} p{prio} {cat or '·'}"
+                       + (f"  {command}" if command else "") + "[/dim]")
         backend = self._backend()
         repo_path = self.repos[repo]["path"]
         filename = os.path.basename(path)
         if not self.tokens.get(backend):
-            self._pending_push.append((backend, repo_path, filename))
+            self._pending_push.append((backend, repo_path, filename, command))
             self.write(f"[yellow]saved {filename} locally — queued to push to {backend} after /login[/yellow]")
         else:
-            await self._import_one(backend, repo_path, filename)
+            await self._import_one(backend, repo_path, filename, command)
         self._refresh_dashboard()
         self._update_statusbar()
 
-    async def _import_one(self, backend: str, repo_path: str, filename: str) -> None:
+    @staticmethod
+    def _peel_tokens(text: str) -> tuple[list[str], str]:
+        """Split a leading run of '+' metadata tokens off the text: ("* dd G Capacitor…") →
+        (["*", "dD"], "G Capacitor…"). Department letters are upper-cased."""
+        parts = text.split()
+        tokens = []
+        while parts and PUSH_TOKEN_RE.fullmatch(parts[0]):
+            t = parts.pop(0)
+            tokens.append(t[0] + t[1].upper() if t[0] in "dD" and len(t) == 2 else t)
+        return tokens, " ".join(parts)
+
+    def _persist_push_prefix(self) -> None:
+        self.config["push_prefix"] = self.push_prefix
+        save_config(self.config)
+
+    async def _import_one(self, backend: str, repo_path: str, filename: str, command: str = "") -> None:
         """Push one already-saved note file: point the backend's importer at this repo's folder, then
         import the file (creates the record + archives it to imported/)."""
         token = self.tokens.get(backend)
         if not token:
-            self._pending_push.append((backend, repo_path, filename))
+            self._pending_push.append((backend, repo_path, filename, command))
             return
         auth = {"Authorization": f"Bearer {token}"}
         try:
             # The repo's folder rides along per request — no global import-dir flip (the old
             # PUT /dir dance failed silently and the import then scanned the wrong folder).
             resp = await self.client.post(f"{backend}/api/import/notes", headers=auth,
-                                          json={"filename": filename, "dir": repo_path})
+                                          json={"filename": filename, "dir": repo_path,
+                                                **({"command": command} if command else {})})
             if resp.status_code == 200:
                 rec = resp.json()
                 self.write(f"[green]✓ pushed[/green] {filename} → "
@@ -524,7 +575,7 @@ class KnotesTUI(App):
             elif resp.status_code in (401, 403):
                 self.tokens.pop(backend, None)
                 save_tokens(self.tokens)
-                self._pending_push.append((backend, repo_path, filename))
+                self._pending_push.append((backend, repo_path, filename, command))
                 self.write("[yellow]session expired — note re-queued; /login again[/yellow]")
             else:
                 self.write(f"[red]push failed[/red] {filename} (HTTP {resp.status_code}): "
@@ -545,13 +596,13 @@ class KnotesTUI(App):
 
     async def _drain_pending(self, backend: str) -> None:
         """After a login, push any notes that were queued for that backend."""
-        queued = [(rp, f) for (b, rp, f) in self._pending_push if b == backend]
+        queued = [q[1:] for q in self._pending_push if q[0] == backend]
         if not queued:
             return
-        self._pending_push = [(b, rp, f) for (b, rp, f) in self._pending_push if b != backend]
+        self._pending_push = [q for q in self._pending_push if q[0] != backend]
         self.write(f"[dim]pushing {len(queued)} queued note(s)…[/dim]")
-        for repo_path, filename in queued:
-            await self._import_one(backend, repo_path, filename)
+        for repo_path, filename, command in queued:
+            await self._import_one(backend, repo_path, filename, command)
 
     # --- commands ----------------------------------------------------------------------------------
     async def command(self, cmd: str) -> None:
@@ -566,10 +617,26 @@ class KnotesTUI(App):
             self.write("[b]note[/b]: [<repo>] <type><prio><subject> <body>  e.g. [i]s t3d some note[/i]  "
                        "(repo optional; an explicit repo becomes the sticky default)")
             self.write("[b]+[/b] prefix: save the note AND push it to the repo's backend as a record (→ imported/)")
+            self.write("  leading tokens after + : [b]*[/b] bookmark · [b]![/b] urgent · [b]p3[/b] · [b]dX[/b] department · "
+                       "#type ?status @context (date )date — e.g. [i]+ * dd Read chapter 2[/i]; they are saved "
+                       "and reused by later + lines (/prefix · /prefix clear · /prefix <tokens>)")
             self.write("/repos · /login <u> <p> · /heartbeat · " + " · ".join(f"/{m}" for m in MODULES)
                        + " · /theme <light|dark> · /quit")
         elif name in ("repos", "repo"):
             self._refresh_dashboard()
+        elif name == "prefix":
+            if args and args[0].lower() in ("clear", "off", "none", "-"):
+                self.push_prefix = []
+            elif args:
+                tokens, rest = self._peel_tokens(" ".join(args))
+                if rest:
+                    self.write(f"[red]not prefix tokens:[/red] {rest}")
+                    return
+                self.push_prefix = tokens
+            if args:
+                self._persist_push_prefix()
+                self._update_statusbar()
+            self.write(f"+ prefix: [b]{' '.join(self.push_prefix) or '(none)'}[/b]")
         elif name == "theme":
             self.switch_theme(args[0] if args else "")
         elif name == "heartbeat":

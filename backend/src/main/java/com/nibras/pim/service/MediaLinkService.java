@@ -46,6 +46,33 @@ public class MediaLinkService {
         return "api/public/media/" + kind + "?p=" + enc(p) + "&e=" + e + "&s=" + sign(kind, p, e);
     }
 
+    /**
+     * {@code api/public/media/dir/<e>/<s>/} — a signed base for a whole folder, so a page served from
+     * it keeps working relative links to its neighbours (an index linking into a book, its images).
+     * The folder itself is not in the link: the server knows it, and the signature is over it.
+     */
+    public String folderLink(Path dir) {
+        String p = dir.toAbsolutePath().normalize().toString();
+        long e = Instant.now().plus(TTL).getEpochSecond();
+        return "api/public/media/dir/" + e + "/" + sign("dir", p, e) + "/";
+    }
+
+    /** {@code rel} inside {@code dir}, once the folder link's signature and expiry check out. */
+    public Path verifyInFolder(Path dir, long e, String s, String rel) {
+        if (dir == null) throw new ResponseStatusException(NOT_FOUND, "No folder is set.");
+        String p = dir.toAbsolutePath().normalize().toString();
+        if (s == null || Instant.now().getEpochSecond() > e) {
+            throw new ResponseStatusException(FORBIDDEN, "This link has expired; open it again from the app.");
+        }
+        if (!MessageDigest.isEqual(sign("dir", p, e).getBytes(StandardCharsets.US_ASCII), s.getBytes(StandardCharsets.US_ASCII))) {
+            throw new ResponseStatusException(FORBIDDEN, "Bad link.");
+        }
+        Path root = Paths.get(p);
+        Path file = root.resolve(rel == null ? "" : rel).normalize();
+        if (!file.startsWith(root) || !Files.isRegularFile(file)) throw new ResponseStatusException(NOT_FOUND, "File not found.");
+        return file;
+    }
+
     /** The file a link names, once its signature and expiry check out. */
     public Path verify(String kind, String p, long e, String s) {
         if (p == null || s == null || Instant.now().getEpochSecond() > e) {

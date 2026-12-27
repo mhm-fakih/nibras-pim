@@ -259,4 +259,11 @@
     <string name="prayer_stop_recital">Arrêter la récitation</string>
     <string name="prayer_stop_recital_athan">Arrêter récitation + adhan</string>
     <string name="prayer_athan_skipped_with_recital">non joué : arrêté avec la récitation</string>
+    <string name="prayer_before_imsak">Avant l’Imsak</string>
+    <string name="prayer_imsak_beeps">Bips avant l’Imsak</string>
+    <string name="prayer_imsak_beeps_note">L’Imsak met fin au suhour : un compte à rebours de bips tôt et un dernier, avec le même son, nombre et volume qu’avant le Chourouq. Mettez un délai à 0 pour en couper un.</string>
+    <string name="prayer_imsak_beeps_hidden_note">Ne sonnent que si l’Imsak fait partie des heures affichées — activez-le sous Horaires à afficher.</string>
+    <string name="prayer_imsak_beep_first">Premiers bips : %1$d min avant (0 = off)</string>
+    <string name="prayer_imsak_beep_second">Derniers bips : %1$d min avant (0 = off)</string>
+    <string name="prayer_beeps_sound_title">Son des bips</string>
 </resources>

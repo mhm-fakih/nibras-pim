@@ -99,7 +99,13 @@ def load_config():
 # ---- recording (unchanged behaviour: default input device, Enter stops) ----------------------
 
 def record_audio(config):
-    """Record from the default mic. Space pauses/resumes, Enter stops (Ctrl+C stops too)."""
+    """Record from the default mic. Space pauses/resumes, Enter stops (Ctrl+C stops too).
+
+    The USB mic's hardware mute button pauses too: it sends no key or mixer event, the mic just
+    turns its signal into a flat line (2 sample values, ±3 in 16-bit), which no live mic produces
+    even in a silent room (that peaks in the hundreds). A flat stretch of `mute_detect_sec` is
+    treated like Space: the muted time is left out and the transcript starts a new line after it;
+    speech resumes it the moment the signal moves. `mic_mute_pauses: false` in the config turns it off."""
     import numpy as np
     import select
     import sounddevice as sd
@@ -112,15 +118,43 @@ def record_audio(config):
     path = os.path.join(config["audio_dir"], f"audio_{stamp}.wav")
     rate = config["sample_rate"]
     frames, stop, paused = [], threading.Event(), threading.Event()
+    pauses = []   # sample offsets where Space paused: each starts a new line in the transcript
+    detect_mute = config.get("mic_mute_pauses", True)
+    flat_limit = 16 / 32768                                    # peak-to-peak of a muted (flat) signal
+    hold_needed = int(rate * float(config.get("mute_detect_sec", 0.3)))
+    held = []                    # flat blocks not yet judged: a mute, or a blip of a live signal?
+    muted = threading.Event()    # the mic's hardware mute is on
 
     def callback(indata, frame_count, t, status):
-        if not stop.is_set() and not paused.is_set():
-            frames.append(indata.copy())
+        if stop.is_set() or paused.is_set():
+            return
+        block = indata.copy()
+        if detect_mute and float(block.max() - block.min()) < flat_limit:
+            if muted.is_set():
+                return
+            held.append(block)
+            if sum(len(b) for b in held) >= hold_needed:      # flat long enough: it's the mute
+                held.clear()
+                muted.set()
+                pauses.append(sum(len(f) for f in frames))
+            return
+        muted.clear()
+        if held:                                               # a blip, not a mute: keep it
+            frames.extend(held)
+            held.clear()
+        frames.append(block)
+
+    red, yellow, dim, reset = "\033[1;31m", "\033[1;33m", "\033[2m", "\033[0m"
 
     def status():
         secs = sum(len(f) for f in frames) / rate
-        state = "PAUSED  (Space resumes)" if paused.is_set() else "recording (Space pauses)"
-        sys.stdout.write(f"\r● {state} · {secs:5.0f}s · Enter stops   ")
+        if paused.is_set():
+            state = f"{yellow}PAUSED{reset}  (Space resumes)"
+        elif muted.is_set():
+            state = f"{yellow}MIC MUTED{reset}  (unmute to resume)"
+        else:
+            state = f"{red}● recording{reset} (Space pauses)"
+        sys.stdout.write(f"\r{state} · {secs:5.0f}s · Enter stops\033[K")
         sys.stdout.flush()
 
     fd = sys.stdin.fileno()
@@ -133,7 +167,11 @@ def record_audio(config):
                 if select.select([sys.stdin], [], [], 0.5)[0]:
                     key = sys.stdin.read(1)
                     if key == " ":
-                        paused.clear() if paused.is_set() else paused.set()
+                        if paused.is_set():
+                            paused.clear()
+                        else:
+                            paused.set()
+                            pauses.append(sum(len(f) for f in frames))
                     elif key in ("\n", "\r"):
                         stop.set()
     except KeyboardInterrupt:
@@ -144,9 +182,10 @@ def record_audio(config):
     if not frames:
         print("No audio recorded.")
         return None
+    total = sum(len(f) for f in frames)
     write(path, rate, np.concatenate(frames, axis=0))
-    print(f"Saved {path} ({sum(len(f) for f in frames) / rate:.0f}s)")
-    return path
+    print(f"Saved {path} ({total / rate:.0f}s)")
+    return path, sorted({p for p in pauses if 0 < p < total})
 
 
 # ---- transcription -------------------------------------------------------------------------
@@ -165,25 +204,41 @@ def get_model(config):
     return _model
 
 
-def transcribe(path, config, language):
+def transcribe(path, config, language, pauses=()):
+    """`pauses`: sample offsets where the recording was paused with Space. The paused-out time
+    leaves no silence in the file, so each part between pauses is transcribed on its own and
+    always starts a new line; within a part, a silence of pause_newline_sec does too."""
     t = time.time()
-    segments, info = get_model(config).transcribe(
-        path, language=language, beam_size=1, condition_on_previous_text=False, vad_filter=True)
-    # A pause of at least pause_newline_sec between two segments starts a new line (timestamps
-    # stay on the original timeline with vad_filter, so the gap is the real silence).
+    model = get_model(config)
+    if pauses:
+        from scipy.io.wavfile import read
+        rate, audio = read(path)
+        audio = audio.astype("float32") / (32768.0 if audio.dtype.kind == "i" else 1.0)
+        if audio.ndim > 1:
+            audio = audio.mean(axis=1)
+        cuts = [0, *pauses, len(audio)]
+        parts = [audio[a:b] for a, b in zip(cuts, cuts[1:]) if b - a > rate // 4]
+    else:
+        parts = [path]
     gap = float(config.get("pause_newline_sec", 1.0))
-    lines, prev_end = [], None
-    for s in segments:                                           # the generator runs here
-        piece = s.text.strip()
-        if not piece:
-            continue
-        if lines and prev_end is not None and s.start - prev_end < gap:
-            lines[-1] += " " + piece
-        else:
-            lines.append(piece)
-        prev_end = s.end
+    lines, duration = [], 0.0
+    for part in parts:
+        segments, info = model.transcribe(
+            part, language=language, beam_size=1, condition_on_previous_text=False, vad_filter=True)
+        duration += info.duration
+        # Timestamps stay on the original timeline with vad_filter, so the gap is the real silence.
+        start_new, prev_end = True, None
+        for s in segments:                                       # the generator runs here
+            piece = s.text.strip()
+            if not piece:
+                continue
+            if not start_new and s.start - prev_end < gap:
+                lines[-1] += " " + piece
+            else:
+                lines.append(piece)
+            start_new, prev_end = False, s.end
     text = "\n".join(lines).strip()
-    return text, info.duration, time.time() - t
+    return text, duration, time.time() - t
 
 
 # ---- Claude clean-up -----------------------------------------------------------------------
@@ -386,11 +441,11 @@ def save(path, language, raw, duration, secs, enhanced, note, config):
     return out
 
 
-def process(path, config, language, do_enhance, do_journal, transcript=None):
+def process(path, config, language, do_enhance, do_journal, transcript=None, pauses=()):
     """Transcribe (or take `transcript`), clean up, save; returns the journal error, if any."""
     if transcript is None:
         print(f"\nTranscribing {os.path.basename(path)} ({language})…")
-        raw, duration, secs = transcribe(path, config, language)
+        raw, duration, secs = transcribe(path, config, language, pauses)
         print(f"{duration:.0f}s of audio in {secs:.0f}s\n\n{raw}\n")
     else:
         raw, duration, secs = transcript.strip(), audio_seconds(path), 0
@@ -398,6 +453,9 @@ def process(path, config, language, do_enhance, do_journal, transcript=None):
     enhanced, note = (None, "disabled") if not do_enhance else enhance(raw, config, language)
     if enhanced:
         print(f"Enhanced:\n{enhanced}\n")
+        n_raw, n_enh = len(raw.splitlines()), len(enhanced.splitlines())
+        if n_raw != n_enh:
+            print(f"(note: Claude returned {n_enh} lines for the transcript's {n_raw})")
     elif do_enhance:
         print(f"(not enhanced: {note})")
     print(f"Saved to {save(path, language, raw, duration, secs, enhanced, note, config)}")
@@ -449,9 +507,10 @@ def main():
         choice = input(f"Language [ar/en/fr, Enter = {language}]: ").strip().lower()
         if choice in LANG_NAMES:
             language = choice
-        path = record_audio(config)
-        if path:
-            process(path, config, language, do_enhance, do_journal)
+        rec = record_audio(config)
+        if rec:
+            path, pauses = rec
+            process(path, config, language, do_enhance, do_journal, pauses=pauses)
         if input("\nRecord another? [Y/n]: ").strip().lower().startswith("n"):
             break
 

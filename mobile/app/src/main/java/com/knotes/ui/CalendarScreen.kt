@@ -295,7 +295,7 @@ fun CalendarScreen(
                         )
                         if (!headerCollapsed) off?.occasions?.take(2)?.forEach { o ->
                             Text(
-                                o.fa,
+                                o.shown,
                                 style = MaterialTheme.typography.labelSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl),
                                 fontSize = 10.sp, maxLines = 2, lineHeight = 12.sp,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Right,

@@ -21,7 +21,7 @@ enum class PrayerEventKind {
     /** Put the ringer back where it was. */
     SILENCE_END,
 
-    /** A short countdown of beeps before sunrise closes the window for Fajr. */
+    /** A short countdown of beeps before sunrise closes the window for Fajr, or before Imsak. */
     BEEPS,
 
     /** The second, last-call reminder before Shurooq ([PrayerSettings.sunriseReminderLeadMin]). */
@@ -128,6 +128,13 @@ object PrayerEvents {
             day.timeOf(Prayer.SUNRISE)?.let { sunrise ->
                 val lead = settings.beepsLeadMin.coerceIn(PrayerSettings.MIN_LEAD, PrayerSettings.MAX_LEAD)
                 events += PrayerEvent(PrayerEventKind.BEEPS, Prayer.SUNRISE, sunrise - lead * 60_000L)
+            }
+        }
+
+        // Imsak ends suhoor: an early warning and a last one, each its own countdown of beeps.
+        settings.imsakBeepLeads.takeIf { it.isNotEmpty() }?.let { leads ->
+            day.timeOf(Prayer.IMSAK)?.let { imsak ->
+                leads.forEach { lead -> events += PrayerEvent(PrayerEventKind.BEEPS, Prayer.IMSAK, imsak - lead * 60_000L) }
             }
         }
 
