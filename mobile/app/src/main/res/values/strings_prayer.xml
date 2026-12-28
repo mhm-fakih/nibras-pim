@@ -264,4 +264,14 @@
     <string name="prayer_imsak_beep_first">First beeps: %1$d min before (0 = off)</string>
     <string name="prayer_imsak_beep_second">Last beeps: %1$d min before (0 = off)</string>
     <string name="prayer_beeps_sound_title">Beep sound</string>
+    <string name="prayer_recital_play_title">Play a part now</string>
+    <string name="prayer_recital_play_note">Any of the folder’s %1$d parts (files, in name order), at any time — apart from the recital before the athan, whose place it leaves alone. Each play is logged with its time and number.</string>
+    <string name="prayer_recital_play_random">Random part</string>
+    <string name="prayer_recital_play_number">Part (1–%1$d)</string>
+    <string name="prayer_recital_play_it">Play</string>
+    <string name="prayer_recital_playing">Playing part %1$d of %2$d: %3$s</string>
+    <string name="prayer_log_recital_manual">Quran · played by hand</string>
+    <string name="prayer_log_part">part %1$d</string>
+    <string name="prayer_log_part_of">part %1$d/%2$d</string>
+    <string name="prayer_log_played_at">played %1$s</string>
 </resources>

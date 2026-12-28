@@ -85,7 +85,7 @@ fun HighlightsScreen(store: FlashcardStore, baseUrl: String) {
     var items by remember { mutableStateOf<List<Highlight>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var offlineSince by remember { mutableStateOf<Long?>(null) }
-    var fontScale by remember { mutableStateOf(store.highlightFontScale) }
+    val fontScale = remember { store.highlightFontScale }
 
     val tick by com.knotes.nibras.ServerRefresh.tick.collectAsState()
     LaunchedEffect(baseUrl, tick) {
@@ -153,18 +153,10 @@ fun HighlightsScreen(store: FlashcardStore, baseUrl: String) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(
-                onClick = { fontScale = (fontScale - 0.1f).coerceAtLeast(FlashcardStore.MIN_FONT).also { store.highlightFontScale = it } },
-                enabled = fontScale > FlashcardStore.MIN_FONT,
-                modifier = Modifier.size(30.dp),
-            ) { Icon(Icons.Filled.Remove, stringResource(R.string.server_text_smaller), modifier = Modifier.size(17.dp)) }
-            Text("A", style = MaterialTheme.typography.labelMedium)
-            IconButton(
-                onClick = { fontScale = (fontScale + 0.1f).coerceAtMost(FlashcardStore.MAX_FONT).also { store.highlightFontScale = it } },
-                enabled = fontScale < FlashcardStore.MAX_FONT,
-                modifier = Modifier.size(30.dp),
-            ) { Icon(Icons.Filled.Add, stringResource(R.string.server_text_larger), modifier = Modifier.size(17.dp)) }
         }
+        // The reading panes' shared zoom, in place of the old A−/A+ buttons; the size those
+        // buttons saved stays as this page's starting size.
+        ReadingZoom.Slider(Modifier.padding(horizontal = 12.dp))
         HorizontalDivider()
 
         if (list.isEmpty()) {
@@ -275,8 +267,8 @@ private fun HighlightFace(item: Highlight, fontScale: Float) {
                             markdownStyled(bullet),
                             style = body.copy(
                                 textDirection = TextDirection.Content,
-                                fontSize = body.fontSize * fontScale,
-                                lineHeight = body.fontSize * fontScale * 1.6f,
+                                fontSize = body.fontSize * fontScale * ReadingZoom.factor,
+                                lineHeight = body.fontSize * fontScale * ReadingZoom.factor * 1.6f,
                             ),
                             modifier = Modifier.weight(1f, fill = false),
                         )

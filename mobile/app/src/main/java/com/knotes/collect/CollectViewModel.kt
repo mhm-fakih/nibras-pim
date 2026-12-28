@@ -119,7 +119,7 @@ class CollectViewModel(app: Application) : AndroidViewModel(app) {
             val (target, results) = withContext(Dispatchers.IO) {
                 FileCollector.collect(
                     toCollect, newDir, format, type, priority, category,
-                    description = if (whatsApp) WhatsAppCollect.NOTE_TITLE else description,
+                    description = if (whatsApp) description.ifBlank { WhatsAppCollect.NOTE_TITLE } else description,
                     heading = heading,
                     copy = whatsApp,
                 )

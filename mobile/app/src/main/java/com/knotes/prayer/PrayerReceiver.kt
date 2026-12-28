@@ -133,10 +133,13 @@ class PrayerReceiver : BroadcastReceiver() {
         if (!recitalPlaying) playOnce(context, "", AudioAttributes.USAGE_NOTIFICATION, RingtoneManager.TYPE_NOTIFICATION)
     }
 
-    private fun log(context: Context, event: PrayerEvent, received: Long, played: Boolean, note: String?) {
+    private fun log(
+        context: Context, event: PrayerEvent, received: Long, played: Boolean, note: String?,
+        part: Int? = null, parts: Int? = null,
+    ) {
         runCatching {
             PrayerLog.add(context, PrayerFiring(event.kind, event.prayer, event.atMillis, received,
-                if (played) System.currentTimeMillis() else null, note))
+                if (played) System.currentTimeMillis() else null, note, part, parts))
         }.onFailure { Log.w(TAG, "athan log not written", it) }
     }
 
@@ -149,7 +152,8 @@ class PrayerReceiver : BroadcastReceiver() {
         // bad file costs a skip rather than a silent recital. Each one tried moves the place on, so
         // the same bad file is not tried first again next time. Bounded by the folder's size and by
         // time: the alarm's receiver has seconds, and a long run of blank files must not exhaust them.
-        val count = recitalFiles(context, settings.recitalFolderUri).size
+        val all = recitalFiles(context, settings.recitalFolderUri)
+        val count = all.size
         if (count == 0) {
             log(context, event, received, false, context.getString(R.string.prayer_recital_none))
             return
@@ -196,7 +200,8 @@ class PrayerReceiver : BroadcastReceiver() {
             .addAction(0, context.getString(R.string.prayer_stop_recital_athan), stopBoth)
         // The athan's own notification id, so the athan replaces this one when it comes.
         runCatching { NotificationManagerCompat.from(context).notify(NOTIF_ATHAN, builder.rtlIfArabic(context).build()) }
-        log(context, event, received, true, file.second + skippedNote)
+        val part = all.indexOfFirst { it.second == file.second }.takeIf { it >= 0 }?.plus(1)
+        log(context, event, received, true, file.second + skippedNote, part, count)
     }
 
     private fun athan(context: Context, settings: PrayerSettings, prayer: Prayer, at: Long): Boolean {
@@ -342,6 +347,27 @@ class PrayerReceiver : BroadcastReceiver() {
             val started = player != null
             recitalPlaying = started
             return started
+        }
+
+        /**
+         * Part [part] (1-based, in name order) of the recital folder, played by hand: at the athan's
+         * volume like the "hear it" button, without moving the before-athan sequence on, and logged
+         * with its time and number. Returns the part played and its file name, or null.
+         */
+        fun playRecitalPart(context: Context, settings: PrayerSettings, part: Int): Pair<Int, String>? {
+            val files = recitalFiles(context, settings.recitalFolderUri)
+            if (part !in 1..files.size) return null
+            val (uri, name) = files[part - 1]
+            val prayer = settings.recitalPrayers.firstOrNull { it.isPrayer } ?: Prayer.DHUHR
+            val started = soundRecital(context, settings, prayer, uri)
+            val now = System.currentTimeMillis()
+            runCatching {
+                PrayerLog.add(context, PrayerFiring(
+                    PrayerEventKind.RECITAL, prayer, now, now, if (started) now else null,
+                    name, part, files.size, manual = true,
+                ))
+            }.onFailure { Log.w(TAG, "recital log not written", it) }
+            return if (started) part to name else null
         }
 
         /** The audio files in the recital folder, by name. Empty when it cannot be read. */

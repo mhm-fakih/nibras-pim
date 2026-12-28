@@ -272,4 +272,14 @@
     <string name="prayer_imsak_beep_first">التنبيه الأول: قبل %1$d د (0 = إيقاف)</string>
     <string name="prayer_imsak_beep_second">التنبيه الأخير: قبل %1$d د (0 = إيقاف)</string>
     <string name="prayer_beeps_sound_title">صوت التنبيهات</string>
+    <string name="prayer_recital_play_title">تشغيل جزء الآن</string>
+    <string name="prayer_recital_play_note">أيّ جزء من أجزاء المجلد الـ%1$d (الملفات بترتيب أسمائها)، في أي وقت — بمعزل عن التلاوة قبل الأذان، فلا يغيّر موضعها. يُسجَّل كل تشغيل بوقته ورقمه.</string>
+    <string name="prayer_recital_play_random">جزء عشوائي</string>
+    <string name="prayer_recital_play_number">الجزء (1–%1$d)</string>
+    <string name="prayer_recital_play_it">تشغيل</string>
+    <string name="prayer_recital_playing">يُتلى الجزء %1$d من %2$d: %3$s</string>
+    <string name="prayer_log_recital_manual">قرآن · تشغيل يدوي</string>
+    <string name="prayer_log_part">الجزء %1$d</string>
+    <string name="prayer_log_part_of">الجزء %1$d/%2$d</string>
+    <string name="prayer_log_played_at">شُغّل %1$s</string>
 </resources>

@@ -247,4 +247,9 @@
     <string name="settings_reminder_test_title">Rappel de test</string>
     <string name="settings_reminder_wake_screen_title">Allumer l\'écran</string>
     <string name="settings_reminder_wake_screen_desc">Allume l\'écran quelques secondes quand un rappel se déclenche, pour qu\'il s\'affiche sur l\'écran verrouillé.</string>
+    <string name="reading_zoom">Zoom du texte</string>
+    <string name="settings_reading_header">Texte de lecture</string>
+    <string name="settings_reading_desc">La taille de départ du texte dans les volets de lecture. Le curseur de zoom en haut de chaque volet l’agrandit ou le réduit jusqu’à la fermeture de l’app. Plus grande par défaut sur tablette.</string>
+    <string name="settings_reading_size">Notes, réponses IA %1$s×</string>
+    <string name="settings_reading_records_size">Texte intégral des ressources %1$s×</string>
 </resources>

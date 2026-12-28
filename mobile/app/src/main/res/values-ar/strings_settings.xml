@@ -262,4 +262,9 @@
     <string name="settings_reminder_test_title">تذكير تجريبي</string>
     <string name="settings_reminder_wake_screen_title">تشغيل الشاشة</string>
     <string name="settings_reminder_wake_screen_desc">إضاءة الشاشة لبضع ثوانٍ عند حلول التذكير، ليظهر على شاشة القفل.</string>
+    <string name="reading_zoom">تكبير النص</string>
+    <string name="settings_reading_header">نص القراءة</string>
+    <string name="settings_reading_desc">حجم النص الابتدائي في نوافذ القراءة. شريط التكبير أعلى كل نافذة يكبّره أو يصغّره حتى إغلاق التطبيق. أكبر افتراضياً على الأجهزة اللوحية.</string>
+    <string name="settings_reading_size">الملاحظات وأجوبة الذكاء %1$s×</string>
+    <string name="settings_reading_records_size">النص الكامل للمصادر %1$s×</string>
 </resources>

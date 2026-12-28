@@ -943,6 +943,16 @@ class Note:
         return time.strftime("%Y-%m-%d %H:%M", time.localtime(self.mtime))
 
 
+def _follow_bookmarks(old: str, new: str) -> None:
+    """Keep an app-level bookmark (bookmarks.py) on a note the repository just renamed or moved.
+    Best-effort: a bookmark list that can't be written must never fail the rename itself."""
+    try:
+        import bookmarks
+        bookmarks.follow({old: new})
+    except Exception:
+        pass
+
+
 class NoteRepository:
     """Reads and writes notes as plain-text files in one directory."""
 
@@ -1104,6 +1114,7 @@ class NoteRepository:
                 counter += 1
             os.rename(note.path, target)
             self._relocate_companion(note.path, target)  # keep the files folder next to the note
+            _follow_bookmarks(note.path, target)
         with open(target, "w", encoding="utf-8") as f:
             f.write(_with_trailing_newline(text))
         return target
@@ -1145,6 +1156,7 @@ class NoteRepository:
             new_path = self.save_new(original_name + "\n", type_, priority, category, fmt)
             target_dir = companion_dir(new_path)
             os.rename(note.path, target_dir)  # target_dir can't already exist: new_path is fresh
+            _follow_bookmarks(note.path, new_path)
             return new_path
 
         original_name = os.path.basename(note.path)
@@ -1160,10 +1172,12 @@ class NoteRepository:
             folder = companion_dir(target)
             os.makedirs(folder, exist_ok=True)
             os.rename(note.path, os.path.join(folder, original_name))
+            _follow_bookmarks(note.path, target)
             return target
 
         new_body = original_name + "\n" + note.content
         os.rename(note.path, target)
+        _follow_bookmarks(note.path, target)
         with open(target, "w", encoding="utf-8") as f:
             f.write(_with_trailing_newline(new_body))
         return target
@@ -1181,6 +1195,7 @@ class NoteRepository:
         target = self._free_path(os.path.dirname(path), token, p.type, priority, p.category)
         os.rename(path, target)
         self._relocate_companion(path, target)
+        _follow_bookmarks(path, target)
         return target
 
     def _relocate_companion(self, old_note_path: str, new_note_path: str) -> list[str]:
@@ -1302,6 +1317,7 @@ class NoteRepository:
                 counter += 1
             os.rename(note.path, target)
             self._relocate_companion(note.path, target)  # the files go to Deleted/ with the note
+            _follow_bookmarks(note.path, target)
             return True
         except OSError:
             return False
@@ -1349,6 +1365,7 @@ class NoteRepository:
                     target = os.path.join(merged_dir, f"{stem}-{counter}{ext}")
                     counter += 1
                 os.rename(note.path, target)
+                _follow_bookmarks(note.path, survivor.path)   # its text now lives in the survivor
             return survivor.path
         except OSError:
             return None

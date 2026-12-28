@@ -1346,11 +1346,15 @@ private fun RecitalSection(settings: PrayerSettings, update: ((PrayerSettings) -
             30f,
             1f,
         ) { v -> update { it.copy(recitalLeadMin = v.toInt()) } }
+    }
 
-        Spacer(Modifier.height(6.dp))
+    // The folder and the player below it work with the before-athan recital off too: a part can be
+    // played at any time.
+    Spacer(Modifier.height(6.dp))
+    run {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = { folderPicker.launch(null) }) { Text(stringResource(R.string.prayer_recital_folder)) }
-            if (next != null) {
+            if (next != null && settings.recitalEnabled) {
                 TextButton(onClick = {
                     val p = settings.recitalPrayers.firstOrNull { it.isPrayer } ?: Prayer.DHUHR
                     PrayerReceiver.soundRecital(context, settings, p, next.first)
@@ -1372,7 +1376,72 @@ private fun RecitalSection(settings: PrayerSettings, update: ((PrayerSettings) -
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        Note(stringResource(R.string.prayer_recital_volume_note))
+        if (settings.recitalEnabled) Note(stringResource(R.string.prayer_recital_volume_note))
+        if (files.isNotEmpty()) RecitalPlayer(settings, files.size)
+    }
+}
+
+/**
+ * Play one part of the recital folder now — a random one, or the number typed — apart from the
+ * recital before the athan, whose place in the folder it leaves alone. Each play is logged with
+ * its time and number.
+ */
+@Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun RecitalPlayer(settings: PrayerSettings, count: Int) {
+    val context = LocalContext.current
+    var number by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var playing by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    fun play(part: Int) {
+        val r = PrayerReceiver.playRecitalPart(context, settings, part)
+        playing = r
+        failed = r == null
+    }
+    val picked = number.trim().toIntOrNull()?.takeIf { it in 1..count }
+
+    Spacer(Modifier.height(10.dp))
+    Text(stringResource(R.string.prayer_recital_play_title), style = MaterialTheme.typography.titleSmall)
+    Note(stringResource(R.string.prayer_recital_play_note, count))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Button(onClick = { play(kotlin.random.Random.nextInt(1, count + 1)) }) {
+            Text(stringResource(R.string.prayer_recital_play_random))
+        }
+        androidx.compose.material3.OutlinedTextField(
+            value = number,
+            onValueChange = { v -> number = v.filter { it.isDigit() }.take(5) },
+            label = { Text(stringResource(R.string.prayer_recital_play_number, count)) },
+            singleLine = true,
+            isError = number.isNotBlank() && picked == null,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                imeAction = androidx.compose.ui.text.input.ImeAction.Go,
+            ),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { picked?.let(::play) }),
+            modifier = Modifier.width(150.dp),
+        )
+        Button(onClick = { picked?.let(::play) }, enabled = picked != null) {
+            Text(stringResource(R.string.prayer_recital_play_it))
+        }
+        if (playing != null) {
+            TextButton(onClick = { PrayerReceiver.stopSound(); playing = null }) { Text(stringResource(R.string.prayer_stop)) }
+        }
+    }
+    playing?.let { (part, name) ->
+        Text(
+            stringResource(R.string.prayer_recital_playing, part, count, name),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    if (failed) {
+        Text(stringResource(R.string.prayer_recital_unplayable), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -1400,9 +1469,13 @@ private fun AthanLog(minute: Long) {
         Note(stringResource(R.string.prayer_log_note))
         (if (showAll) entries else entries.take(12)).forEach { f ->
             val late = f.delayMillis >= 60_000L
-            val what = stringResource(f.prayer.labelRes) + " · " + stringResource(
+            val partText = f.part?.let { n ->
+                " · " + (f.parts?.let { stringResource(R.string.prayer_log_part_of, n, it) } ?: stringResource(R.string.prayer_log_part, n))
+            } ?: ""
+            val what = (if (f.manual) stringResource(R.string.prayer_log_recital_manual)
+            else stringResource(f.prayer.labelRes) + " · " + stringResource(
                 if (f.kind == PrayerEventKind.RECITAL) R.string.prayer_log_recital else R.string.prayer_log_athan,
-            )
+            )) + partText
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -1411,7 +1484,7 @@ private fun AthanLog(minute: Long) {
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(
+                    if (!f.manual) Text(
                         delayLabel(f.delayMillis),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
@@ -1419,11 +1492,12 @@ private fun AthanLog(minute: Long) {
                     )
                 }
                 Text(
-                    stringResource(
+                    (if (f.manual) stringResource(R.string.prayer_log_played_at, time.format(java.util.Date(f.firedMillis)))
+                    else stringResource(
                         R.string.prayer_log_times,
                         time.format(java.util.Date(f.dueMillis)),
                         time.format(java.util.Date(f.firedMillis)),
-                    ) + (f.soundMillis?.let { "" } ?: (" · " + stringResource(R.string.prayer_log_no_sound))),
+                    )) + (f.soundMillis?.let { "" } ?: (" · " + stringResource(R.string.prayer_log_no_sound))),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -156,8 +156,10 @@ fun NoteReadScreen(
 
     // No direction/alignment on the base style: each line carries its own (see Bidi), and a style
     // set here would be the one that wins for lines the paragraph styles don't cover.
+    // Settings' reading size, times the zoom slider below the hints.
     val base = MaterialTheme.typography.bodyLarge
-    val style = base.copy(lineHeight = base.fontSize * 1.7f)
+    val scale = settings.readingScale * ReadingZoom.factor
+    val style = base.copy(fontSize = base.fontSize * scale, lineHeight = base.fontSize * scale * 1.7f)
 
     Scaffold(
         topBar = {
@@ -237,6 +239,7 @@ fun NoteReadScreen(
                 source = source,
                 onChange = { source = it },
                 onCommit = { onSave(source) },
+                scale = scale,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
@@ -282,7 +285,7 @@ fun NoteReadScreen(
                     )
                 }
             }
-            Spacer(Modifier.size(6.dp))
+            ReadingZoom.Slider()
             HorizontalDivider()
             Spacer(Modifier.size(10.dp))
 
@@ -357,6 +360,8 @@ private fun NoteEditor(
     onChange: (String) -> Unit,
     onCommit: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The reader's text size (reading size × zoom), so switching to Edit keeps the same size. */
+    scale: Float = 1f,
 ) {
     // Always the LATEST commit lambda, never the one captured when these effects started.
     //
@@ -383,7 +388,8 @@ private fun NoteEditor(
         onValueChange = onChange,
         modifier = modifier,
         textStyle = MaterialTheme.typography.bodyLarge.copy(
-            lineHeight = MaterialTheme.typography.bodyLarge.fontSize * 1.5f,
+            fontSize = MaterialTheme.typography.bodyLarge.fontSize * scale,
+            lineHeight = MaterialTheme.typography.bodyLarge.fontSize * scale * 1.5f,
             // Each line (paragraph) takes its own direction from its first strong letter.
             textDirection = androidx.compose.ui.text.style.TextDirection.Content,
             textAlign = androidx.compose.ui.text.style.TextAlign.Start,

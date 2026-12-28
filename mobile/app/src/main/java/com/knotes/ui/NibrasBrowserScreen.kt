@@ -837,10 +837,12 @@ private fun ResourcesHighlighter(vm: NibrasViewModel, record: NibrasRecord, base
     val legacyClauses = remember(plain) { Clauses.clauseSpans(plain) }
     if (sentences.isEmpty()) return
     val base = MaterialTheme.typography.bodyMedium
+    // The Resources font size from Settings, times the reading panes' zoom slider.
+    val scale = fulltextScale * ReadingZoom.factor
     val fullStyle = base.copy(
-        fontSize = base.fontSize * fulltextScale,
+        fontSize = base.fontSize * scale,
         // Roomier line spacing (1.6×) for comfortable long-form reading.
-        lineHeight = base.fontSize * fulltextScale * 1.6f,
+        lineHeight = base.fontSize * scale * 1.6f,
     )
     val highlightColor = MaterialTheme.colorScheme.tertiaryContainer
 
@@ -871,7 +873,7 @@ private fun ResourcesHighlighter(vm: NibrasViewModel, record: NibrasRecord, base
     HorizontalDivider()
     Spacer(Modifier.size(6.dp))
     Text(stringResource(R.string.server_browser_fulltext_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-    Spacer(Modifier.size(4.dp))
+    ReadingZoom.Slider(Modifier.padding(horizontal = 12.dp))
     Text(
         text = annotated,
         style = fullStyle,

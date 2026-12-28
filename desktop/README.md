@@ -217,6 +217,8 @@ Everything is reachable from the keyboard (press **F1** in the app for this list
 | `Ctrl+Shift+M` | Merge marked notes into the survivor; the rest move to `.merged/` |
 | `Space` (card selected) | Quick-append a comment to the note (inline field · `Enter` adds · `Esc` cancels) |
 | `Ctrl+O` (card selected) | Open the note's companion files folder (created on demand) |
+| `Ctrl+P` (card selected) | **Bookmark** / un-bookmark the note — and every marked card — for later (the file isn't renamed) |
+| `Ctrl+Alt+P` | The **Bookmarked** report (also the ★ button on the toolbar, which shows the count) |
 | `Ctrl+1 … Ctrl+9` | Switch to the 1st … 9th configured note **folder/repository** — not type; priority uses `Ctrl+Shift+<digit>` instead |
 | `Ctrl+PgUp` / `Ctrl+PgDn` | **Week calendar**: previous / next week |
 | `Ctrl+E` | Show / hide the **side editor pane** — reads the selected note, or edits it (autosaved) |
@@ -232,6 +234,34 @@ Everything is reachable from the keyboard (press **F1** in the app for this list
 | `Ctrl+Q` | Quit (saves an unsent draft first) |
 
 There's no `Alt`-based or bare-`Delete` shortcut — every note-editing shortcut is `Ctrl`(`+Shift`)`+<key>`, and priority is `Ctrl+Shift+<digit>`, not `Alt+<digit>`. Press **F1** in the app any time — this table is generated from the same source, so it can't drift.
+
+## Bookmarks
+
+A bookmark sets a note aside for later without touching it: no rename, no tag, no edit. The use
+case: retagging a task to another type while the board is filtered to Tasks drops it from view;
+bookmark it first (`Ctrl+P`, or the bookmark icon on its card) and it stays one click away in the
+**Bookmarked** report (`Ctrl+Alt+P` or the ★ toolbar button). Bookmarked cards get an amber bar.
+
+- The list is one JSON file, `~/.local/share/knotes/bookmarks.json` (`KNOTES_BOOKMARKS` overrides
+  it), shared by every folder and by other programs.
+- It follows the note: the app's own renames (retag, calendar move, merge, delete, promote) update
+  the entry, and a note renamed elsewhere — or moved to `.imported/` — is found again by its
+  timestamp. The report says when a note now sits in `.imported`/`.merged`/`.deleted`, or is missing.
+- The report, oldest first: **Open** (Enter / double-click) switches to the note's folder and shows
+  it in the side pane, editable, even when the filters hide its card; a file outside every folder
+  opens read-only. **Open in editor**, **Copy path**, **Remove bookmark** (Delete; the note stays),
+  **Remove missing**. Arabic titles are right-to-left.
+- **From other programs** (no window is opened or raised; a running app updates within a second):
+
+  ```bash
+  python3 desktop/knotes.py --bookmark FILE...       # KNOTES_BOOKMARK_BY=name labels who added it
+  python3 desktop/knotes.py --unbookmark FILE...
+  python3 desktop/knotes.py --bookmarks              # open the report (in the running app if any)
+  python3 desktop/knotes.py --open FILE              # show FILE in the side pane, reading mode
+  ```
+
+  `--open` switches to the note's folder, selects its card (or shows it even when the filters hide
+  it) and puts the pane in reading mode. Unlike `--bookmark`, it brings the window up.
 
 ## Notes on behaviour
 

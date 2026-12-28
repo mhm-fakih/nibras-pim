@@ -38,6 +38,7 @@ DEFAULT_CONFIG = {
     'keep_zips': 10,      # zip backups retained in .backup-zip
     'git': True,          # commit non-media content to a git repo in the folder
     'zip': True,          # write a zip snapshot per accepted audit
+    'include_ext': None,  # e.g. [".md", ".tmk"]: audit only these; None = all files
 }
 
 # Refuse to audit these outright -- too large or too dangerous to treat as a folder.
@@ -125,6 +126,9 @@ def scan():
             p = os.path.join(base, n)
             rel = os.path.relpath(p, ROOT)
             if os.path.islink(p) or not os.path.isfile(p):
+                continue
+            inc = CFG.get('include_ext')
+            if inc and os.path.splitext(n)[1].lower() not in {e.lower() for e in inc}:
                 continue
             try:
                 st = os.stat(p)
@@ -221,6 +225,11 @@ def write_exclude(files):
              '# The negation is anchored, so a nested folder under its own audit',
              '# keeps its .audit/ out of this repo.',
              '.*', '!/.audit/', '!/.audit/**', '']
+    inc = CFG.get('include_ext')
+    if inc:
+        # whitelist: ignore everything, re-include folders and the chosen
+        # extensions, then re-ignore hidden entries and re-include .audit/
+        lines[5:5] = ['*', '!*/'] + ['!*' + e for e in inc]
     lines += [esc(rel) for rel, (_, size, _) in sorted(files.items())
               if is_media(rel, size)]
     with open(path, 'w', encoding='utf-8') as f:

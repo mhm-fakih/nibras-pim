@@ -109,6 +109,12 @@ data class AppSettings(
     val whatsappAutoKinds: Set<String> = com.knotes.collect.WhatsAppCollect.Kind.entries.map { it.name }.toSet(),
     /** Font-size multiplier for the Resources full-text view (1.0 = default). */
     val fulltextScale: Float,
+    /**
+     * Text size of the note reader (notes, AI answers, homeworks, opened files) as a multiple of the
+     * body size. Defaults bigger on a tablet-sized screen, where the phone size reads small at arm's
+     * length. The reading panes' zoom slider multiplies it for the moment (see ReadingZoom).
+     */
+    val readingScale: Float = 1f,
     /** Root folders scanned by the Media page's Library (genre/artist/album) and Folders tabs. */
     val audioLibraryRoots: List<String>,
     /** Folder shown by the Gallery page. */
@@ -256,6 +262,10 @@ class SettingsStore(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences("knotes_prefs", Context.MODE_PRIVATE)
 
+    /** A tablet-sized screen (600 dp or more on its short side): reading text starts bigger. */
+    private val bigScreen = context.resources.configuration.smallestScreenWidthDp >= 600
+    val defaultReadingScale: Float get() = if (bigScreen) 1.3f else 1f
+
     private val _state = MutableStateFlow(load())
     val state: StateFlow<AppSettings> = _state.asStateFlow()
 
@@ -286,6 +296,7 @@ class SettingsStore(context: Context) {
         whatsappAutoKinds = prefs.getString(K_WA_AUTO_KINDS, null)?.split(',')?.filter { it.isNotBlank() }?.toSet()
             ?: com.knotes.collect.WhatsAppCollect.Kind.entries.map { it.name }.toSet(),
         fulltextScale = prefs.getFloat(K_FULLTEXT_SCALE, 1.5f),
+        readingScale = prefs.getFloat(K_READING_SCALE, defaultReadingScale).coerceIn(0.8f, 3f),
         // Migration: if the new multi-root key was never written, seed once from the old
         // single-folder key (still just read, never written again — same pattern as "subjects" below).
         audioLibraryRoots = prefs.getString(K_AUDIO_ROOTS, null)?.let { decodeLines(it) }
@@ -383,6 +394,7 @@ class SettingsStore(context: Context) {
             .putBoolean(K_WA_AUTO, settings.whatsappAutoEnabled)
             .putString(K_WA_AUTO_KINDS, settings.whatsappAutoKinds.joinToString(","))
             .putFloat(K_FULLTEXT_SCALE, settings.fulltextScale.coerceIn(0.8f, 3f))
+            .putFloat(K_READING_SCALE, settings.readingScale.coerceIn(0.8f, 3f))
             .putString(
                 K_AUDIO_ROOTS,
                 settings.audioLibraryRoots.map { it.trim().trimEnd('/') }.filter { it.isNotBlank() }
@@ -468,6 +480,9 @@ class SettingsStore(context: Context) {
         private const val K_WA_AUTO = "whatsapp_auto_enabled"
         private const val K_WA_AUTO_KINDS = "whatsapp_auto_kinds"
         private const val K_FULLTEXT_SCALE = "fulltext_scale"
+        // Not in BACKUP_KEYS: its default follows the screen, so a tablet's value restored on a
+        // phone (or the reverse) would be the wrong size.
+        private const val K_READING_SCALE = "reading_scale"
         // "audiobook_dir" key retained read-only so an existing single folder migrates once into
         // audio_library_roots (same pattern as "subjects" above) — no longer written.
         private const val K_AUDIOBOOK = "audiobook_dir"

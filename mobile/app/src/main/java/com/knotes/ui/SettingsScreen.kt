@@ -112,6 +112,7 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
     var waAuto by remember { mutableStateOf(current.whatsappAutoEnabled) }
     var waAutoKinds by remember { mutableStateOf(current.whatsappAutoKinds) }
     var fulltextScale by remember { mutableStateOf(current.fulltextScale) }
+    var readingScale by remember { mutableStateOf(current.readingScale) }
     val audioLibraryRoots = remember { mutableStateListOf<String>().apply { addAll(current.audioLibraryRoots) } }
     var galleryDir by remember { mutableStateOf(current.galleryDir) }
     var videosDir by remember { mutableStateOf(current.videosDir) }
@@ -276,6 +277,7 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                 whatsappAutoEnabled = waAuto,
                 whatsappAutoKinds = waAutoKinds,
                 fulltextScale = fulltextScale,
+                readingScale = readingScale,
                 audioLibraryRoots = audioLibraryRoots.toList(),
                 galleryDir = galleryDir,
                 videosDir = videosDir,
@@ -548,6 +550,33 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit, onReplayTour: () ->
                     subtitle = stringResource(R.string.settings_categories_subtitle),
                     addLabel = stringResource(R.string.settings_add_category),
                     tags = categories,
+                )
+
+                HorizontalDivider()
+                // The reading panes' default size; their zoom slider changes it only for the moment.
+                Text(stringResource(R.string.settings_reading_header), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.settings_reading_desc),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                StepSlider(
+                    label = stringResource(R.string.settings_reading_size, "%.1f".format(readingScale)),
+                    value = readingScale,
+                    min = 0.8f,
+                    max = 3f,
+                    step = 0.1f,
+                    labelWidth = 150.dp,
+                    onChange = { readingScale = it },
+                )
+                StepSlider(
+                    label = stringResource(R.string.settings_reading_records_size, "%.1f".format(fulltextScale)),
+                    value = fulltextScale,
+                    min = 0.8f,
+                    max = 3f,
+                    step = 0.1f,
+                    labelWidth = 150.dp,
+                    onChange = { fulltextScale = it },
                 )
 
                 HorizontalDivider()

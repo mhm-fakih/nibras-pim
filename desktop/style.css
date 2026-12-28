@@ -118,6 +118,11 @@ headerbar > label {
     box-shadow: inset 0 0 0 2px @cyan;
     background: mix(@note_bg, @cyan, 0.20);
 }
+/* Bookmarked (Ctrl+P): an amber bar down the leading edge — a mark that survives retags and
+   filters, without the full-card tint the merge set and the selection use. */
+.card.bookmarked {
+    border-left: 4px solid #e0a020;
+}
 .card.merge-anchor {
     border-color: @cyan;
     box-shadow: inset 0 0 0 3px @cyan;

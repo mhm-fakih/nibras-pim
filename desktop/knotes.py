@@ -40,6 +40,7 @@ from backend import fetch_taxonomy, import_note  # noqa: E402
 from filters import FilterState, Taxonomy, default_filter, BY_CREATED, NS_INCLUDE, NS_ONLY, TX_INCLUDE, TX_ONLY  # noqa: E402
 import tagbank  # noqa: E402
 import review_queue  # noqa: E402
+import bookmarks  # noqa: E402
 
 _notes.USAGE_APP = "desktop"   # notes added here count as the desktop app's usage
 from sidebar import FilterSidebar, set_rtl  # noqa: E402
@@ -755,6 +756,12 @@ class KnotesWindow(Gtk.ApplicationWindow):
         self._sel_path: str | None = None                   # path of the selected note (survives reload)
         self._selected_widget: Gtk.Widget | None = None
         self._board_active = False                          # True while navigating cards (not typing)
+        # App-level bookmarks (bookmarks.py): current paths of bookmarked notes, for the card marks.
+        self._bookmarked: set[str] = bookmarks.paths()
+        # Files shown in the pane that belong to no board (a bookmark from outside the folders, or
+        # one now in .imported/): read-only there, since repo.update would rename them.
+        self._foreign_paths: set[str] = set()
+        self._bookmarks_dialog: Gtk.Dialog | None = None
         self._scroll_pin: list[tuple[object, int]] = []     # (object, handler_id) held by _pin_scroll
         self._scroll_pin_timeout: int | None = None         # its release timer
         # Week calendar view: the Monday (midnight) of the week on screen, and the hour grid's
@@ -811,6 +818,7 @@ class KnotesWindow(Gtk.ApplicationWindow):
         self._set_quick_panels(self.settings.quick_panels_visible, persist=False)
         self._setup_layout_watch()
         self._setup_note_dir_watch()
+        self._setup_bookmark_watch()
         self._sync_backend_taxonomy()  # best-effort; offline/misconfigured → keeps current codes
 
     # ------------------------------------------------------------------ UI
@@ -848,6 +856,18 @@ class KnotesWindow(Gtk.ApplicationWindow):
         review_button.set_tooltip_text("Review the oldest unreviewed file (the Window Dashboard's backlog)")
         review_button.connect("clicked", lambda b: self._review_backlog())
         self.toolbar.pack_start(review_button, False, False, 0)
+
+        # The Bookmarked report: notes set aside for later, with how many there are.
+        self.bookmarks_button = Gtk.Button()
+        bm_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
+        bm_box.pack_start(Gtk.Image.new_from_icon_name("user-bookmarks-symbolic", Gtk.IconSize.BUTTON),
+                          False, False, 0)
+        self.bookmarks_count = Gtk.Label(label="")
+        bm_box.pack_start(self.bookmarks_count, False, False, 0)
+        self.bookmarks_button.add(bm_box)
+        self.bookmarks_button.connect("clicked", lambda b: self._show_bookmarks())
+        self.toolbar.pack_start(self.bookmarks_button, False, False, 0)
+        self._sync_bookmark_button()
 
         dashboard_button = Gtk.Button()
         dashboard_button.add(Gtk.Image.new_from_icon_name("utilities-system-monitor-symbolic", Gtk.IconSize.BUTTON))
@@ -1898,7 +1918,8 @@ class KnotesWindow(Gtk.ApplicationWindow):
         self.editor_view.set_direction(Gtk.TextDirection.RTL if note.is_rtl else Gtk.TextDirection.LTR)
         # An unsettled item is shown but never written: repo.update would rename it into the
         # canonical format — a silent promotion, from nothing but a keystroke or a stray click.
-        settled = note.path not in self._unrecognized_paths
+        foreign = note.path in self._foreign_paths
+        settled = note.path not in self._unrecognized_paths and not foreign
         self.editor_view.set_editable(settled and not reading)
         # Reading is for reading: paragraphs justified to both edges (the last line of each stays
         # at its natural side, right for Arabic, left for English). Editing keeps ragged lines,
@@ -1906,7 +1927,9 @@ class KnotesWindow(Gtk.ApplicationWindow):
         self.editor_view.set_justification(
             Gtk.Justification.FILL if reading else Gtk.Justification.LEFT)
         self.editor_view.set_cursor_visible(settled and not reading)
-        if not settled:
+        if foreign:
+            self._editor_say("Read-only — opened from the Bookmarked list; it isn't on this folder's board.")
+        elif not settled:
             self._editor_say("Read-only — needs metadata. Settle it with Ctrl+Shift+<key> first.")
         elif reading:
             self._editor_say("Reading — click a sentence to highlight it.")
@@ -2033,7 +2056,8 @@ class KnotesWindow(Gtk.ApplicationWindow):
         successful write (False for "nothing to do" as well as for a failure — the caller only
         re-renders when something actually changed)."""
         note = self._editor_note
-        if note is None or note.path in self._unrecognized_paths or text == self._editor_saved_text:
+        if (note is None or note.path in self._unrecognized_paths or note.path in self._foreign_paths
+                or text == self._editor_saved_text):
             return False
         try:
             self.repo.update(note, text, note.type, note.priority, note.category)
@@ -2061,6 +2085,8 @@ class KnotesWindow(Gtk.ApplicationWindow):
             if note.path == self._editor_path:
                 self._editor_note = note
                 return
+        if self._editor_path in self._foreign_paths and os.path.exists(self._editor_path):
+            return   # a bookmark opened from outside this board: it was never in the list
         # The file is gone (deleted, merged away, or retagged into a new name). Nothing to write
         # back to; follow the selection instead, which by now points at whatever replaced it.
         self._editor_note = None
@@ -3260,6 +3286,8 @@ class KnotesWindow(Gtk.ApplicationWindow):
             card.get_style_context().add_class("merge-mark")
             if note.path == self._merge_marks[0]:
                 card.get_style_context().add_class("merge-anchor")
+        if note.path in self._bookmarked:
+            card.get_style_context().add_class("bookmarked")
         # A non-conforming file/folder (see NoteRepository.list_unrecognized): flag it and explain
         # the fix — the same Ctrl+Shift+<key> shortcut used to retag any note promotes it.
         if note.path in self._unrecognized_paths:
@@ -3538,6 +3566,16 @@ class KnotesWindow(Gtk.ApplicationWindow):
             lambda: self._copy_to_clipboard(name, "file name"))
         add("insert-link-symbolic", "", f"Copy the full path to the clipboard\n{note.path}",
             lambda: self._copy_to_clipboard(note.path, "path"))
+        # The whole note, read from disk at click time (the card's copy may be a stale snapshot).
+        add("edit-paste-symbolic", "", "Copy the note's whole content to the clipboard",
+            lambda: self._copy_note_content(note.path), enabled=os.path.isfile(note.path))
+
+        # Bookmark: set the note aside in the Bookmarked report, file untouched.
+        marked = note.path in self._bookmarked
+        add("user-bookmarks-symbolic" if marked else "bookmark-new-symbolic", "",
+            ("Bookmarked — click to remove it from the Bookmarked list  (Ctrl+P)" if marked else
+             "Bookmark for later — adds it to the Bookmarked list; the file isn't renamed  (Ctrl+P)"),
+            lambda: GLib.idle_add(self._toggle_bookmark_selected))
 
         # Import: the backend files the note by its filename's type code, so a "needs metadata"
         # placeholder can't go yet — disabled with the reason, like "open folder" above.
@@ -4884,6 +4922,22 @@ class KnotesWindow(Gtk.ApplicationWindow):
         Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
         self._flash_status(f"Copied {what}:  {text}")
 
+    def _copy_note_content(self, path: str) -> None:
+        """Put the note's full text on the clipboard. The pane's unsaved edit is written first, so
+        what's copied is what's on screen."""
+        if path == self._editor_path:
+            self._editor_flush()
+        try:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+        except (OSError, UnicodeDecodeError) as exc:
+            self._flash_status(f"Couldn't read the note: {exc}")
+            return
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+        words = len(text.split())
+        self._flash_status(f"Copied the note's content ({fmt_count(words)} words, "
+                           f"{fmt_count(len(text))} characters)")
+
     # GLib source id of the pending "put the folder path back" timeout, 0 when none is armed.
     _status_flash: int = 0
 
@@ -5048,6 +5102,131 @@ class KnotesWindow(Gtk.ApplicationWindow):
         err.format_secondary_text(f"Run it yourself: {cmd}")
         err.run()
         err.destroy()
+
+    # ------------------------------------------------------------ bookmarks
+
+    def _setup_bookmark_watch(self) -> None:
+        """Follow the bookmark list on disk: other programs add to it (knotes.py --bookmark), and a
+        second window of the app may too. Watches the folder, since the list is replaced, not
+        edited, on every save."""
+        self._bookmark_monitor = None
+        folder = os.path.dirname(bookmarks.STORE)
+        try:
+            os.makedirs(folder, exist_ok=True)
+            monitor = Gio.File.new_for_path(folder).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+        except (OSError, GLib.Error):
+            return
+        self._bookmark_reload_pending = False
+        monitor.connect("changed", self._on_bookmark_store_changed)
+        self._bookmark_monitor = monitor   # keep a reference, or it stops firing
+
+    def _on_bookmark_store_changed(self, _m, gfile, _other, _event) -> None:
+        if gfile is None or gfile.get_path() != bookmarks.STORE or self._bookmark_reload_pending:
+            return
+        self._bookmark_reload_pending = True
+        GLib.timeout_add(300, self._bookmarks_reloaded)
+
+    def _bookmarks_reloaded(self) -> bool:
+        self._bookmark_reload_pending = False
+        before = self._bookmarked
+        self._bookmarked = bookmarks.paths()
+        if self._bookmarked != before:
+            new = self._bookmarked - before
+            self._sync_bookmark_button()
+            if new:
+                names = ", ".join(sorted(os.path.basename(p) for p in new))
+                self._flash_status(f"Bookmarked {fmt_count(len(new))}:  {names}")
+            # Not a reload: the board only needs its marks redrawn, and the selection kept.
+            self._reload_keeping_scroll(self._sel_path)
+            if self._bookmarks_dialog is not None:
+                self._bookmarks_dialog.refill()
+        return False
+
+    def _sync_bookmark_button(self) -> None:
+        n = len(bookmarks.load())
+        self.bookmarks_count.set_text(fmt_count(n) if n else "")
+        self.bookmarks_button.set_tooltip_text(
+            f"Bookmarked notes ({fmt_count(n)}) — set aside for later  (Ctrl+Alt+P)")
+
+    def _toggle_bookmark_selected(self) -> bool:
+        """Ctrl+P / the card's bookmark button: bookmark the selected card, or remove its bookmark.
+        With cards marked, every marked one follows the selected card's new state."""
+        note = self.selected_note
+        if note is None:
+            self._flash_status("Select a card first, then Ctrl+P bookmarks it")
+            return False
+        on = note.path not in self._bookmarked
+        by_path = {n.path: n for row in self._grid for col in row for (n, _c) in col}
+        targets = [note.path] + [p for p in self._merge_marks if p in by_path and p != note.path]
+        targets = [p for p in targets if os.path.isfile(p)]
+        if not targets:
+            self._flash_status("Only a note file can be bookmarked")
+            return False
+        try:
+            if on:
+                bookmarks.add(targets, by="app")
+            else:
+                bookmarks.remove(targets)
+        except OSError as exc:
+            self._flash_status(f"Couldn't update the bookmarks: {exc}")
+            return False
+        self._bookmarked = bookmarks.paths()
+        self._sync_bookmark_button()
+        what = "Bookmarked" if on else "Removed the bookmark from"
+        self._flash_status(f"{what} {fmt_count(len(targets))} note(s)"
+                           + ("  ·  Ctrl+Alt+P lists them" if on else ""))
+        self._reload_keeping_scroll(note.path)
+        if self._bookmarks_dialog is not None:
+            self._bookmarks_dialog.refill()
+        return False   # also used as an idle callback
+
+    def _repo_code_for(self, path: str) -> str | None:
+        """The configured note folder a file sits directly in, if any."""
+        folder = os.path.realpath(os.path.dirname(path))
+        for code, repo_path in self.settings.repos():
+            if os.path.realpath(os.path.expanduser(repo_path)) == folder:
+                return code
+        return None
+
+    def _open_bookmark(self, path: str) -> None:
+        """Show a bookmarked note in the side pane: switch to its folder and select its card; if the
+        filters hide the card (the reason it was bookmarked), the pane still shows it, editable. A
+        file outside every folder (or already in .imported/) opens read-only in the pane."""
+        code = self._repo_code_for(path)
+        if code is not None and code != self.settings.active_repo_code():
+            self.repo_combo.set_active_id(code)   # → _on_repo_changed rebuilds the board
+        if not self.settings.editor_pane_visible:
+            self._set_editor_pane(True)
+        pos = self._pos_of_path(path)
+        if pos is not None:
+            self._board_active = True
+            self._select(*pos)
+            self._editor_load(self.selected_note)
+            return
+        if code is not None and os.path.basename(path) in {os.path.basename(n.path) for n in self.repo.list_notes()}:
+            note = self.repo._to_note(path)
+            self._editor_load(note)
+            self._flash_status("Not in the current filter — shown in the side pane")
+            return
+        self._foreign_paths.add(path)
+        self._editor_load(self.repo._to_placeholder(path))
+        self._flash_status("Opened read-only in the side pane")
+
+    def _open_for_reading(self, path: str) -> None:
+        """``knotes.py --open FILE``: the note in the side pane, in reading mode (justified text,
+        click a sentence to highlight it) — switching folder and selecting its card as needed."""
+        self._set_editor_mode("read")
+        self._open_bookmark(path)
+
+    def _show_bookmarks(self) -> None:
+        """The Bookmarked report: every bookmarked note, oldest first, with where it is now."""
+        if self._bookmarks_dialog is not None:
+            self._bookmarks_dialog.present()
+            return
+        bookmarks.heal()
+        self._bookmarks_dialog = BookmarksDialog(self)
+        self._bookmarks_dialog.connect("destroy", lambda *_: setattr(self, "_bookmarks_dialog", None))
+        self._bookmarks_dialog.show_all()
 
     def _review_backlog(self) -> None:
         """Work through the unreviewed backlog (file-watch's untouched files), oldest first.
@@ -5412,6 +5591,14 @@ class KnotesWindow(Gtk.ApplicationWindow):
             if ctrl and not shift and not alt and self._base_char(event).lower() == "i":
                 self._import_selected()
                 return True
+            # Ctrl+P ("put aside"): bookmark / un-bookmark this card (and every marked one).
+            if ctrl and not shift and not alt and self._base_char(event).lower() == "p":
+                self._toggle_bookmark_selected()
+                return True
+        # Ctrl+Alt+P: the Bookmarked report, from anywhere.
+        if ctrl and alt and not shift and self._base_char(event).lower() == "p":
+            self._show_bookmarks()
+            return True
 
         # Ctrl+PgUp / Ctrl+PgDn: previous / next week in the calendar view. The same keys as the
         # bar's ‹ › buttons, which name them in their tooltips.
@@ -5584,6 +5771,10 @@ class KnotesWindow(Gtk.ApplicationWindow):
             ("Ctrl+O (card selected)", "Open the note's files folder in the file manager (created on demand)"),
             ("Ctrl+I (card selected)",
              "Import the note into the Nibras backend (with confirmation); the file moves to .imported/"),
+            ("Ctrl+P (card selected)",
+             "Bookmark / un-bookmark the note — and every marked one — for later; the file isn't "
+             "renamed, so it survives a retag that drops it out of the current filter"),
+            ("Ctrl+Alt+P", "The Bookmarked report (also the bookmark button on the toolbar)"),
             ("Ctrl+1 … Ctrl+9", "Switch to the 1st … 9th note folder"),
             ("Ctrl+PgUp / Ctrl+PgDn",
              "Week calendar: previous / next week. Click an empty slot to add a journal (J) or "
@@ -5617,6 +5808,152 @@ class KnotesWindow(Gtk.ApplicationWindow):
         dialog.show_all()
         dialog.run()
         dialog.destroy()
+
+
+class BookmarksDialog(Gtk.Dialog):
+    """The Bookmarked report. One row per bookmark, oldest first: the note's first line (right-
+    aligned for Arabic), then its folder, file name, when it was bookmarked and by what, and where it
+    is now if it has moved (imported / merged / deleted / missing). Enter or double-click opens the
+    selected one in the side pane; Delete removes its bookmark (the note itself is never touched)."""
+
+    def __init__(self, win: "KnotesWindow"):
+        super().__init__(title="Bookmarked notes", transient_for=win, modal=False)
+        self.win = win
+        self.set_default_size(720, 480)
+        box = self.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(12)
+        self.summary = Gtk.Label(xalign=0)
+        box.pack_start(self.summary, False, False, 0)
+        self.listbox = Gtk.ListBox()
+        self.listbox.set_selection_mode(Gtk.SelectionMode.MULTIPLE)
+        self.listbox.set_activate_on_single_click(False)
+        self.listbox.connect("row-activated", lambda _l, row: self._open(row))
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.add(self.listbox)
+        box.pack_start(scroller, True, True, 0)
+        keys = Gtk.Label(xalign=0)
+        keys.get_style_context().add_class("dim-label")
+        keys.set_markup("<small><b>Enter</b> / double-click open in the side pane · <b>Delete</b> remove "
+                        "bookmark (the note stays) · <b>Ctrl+C</b> copy path · <b>Esc</b> close</small>")
+        box.pack_start(keys, False, False, 0)
+        self.add_button("Open", 1)
+        self.add_button("Open in editor", 2)
+        self.add_button("Copy path", 3)
+        self.add_button("Remove bookmark", 4)
+        self.add_button("Remove missing", 5)
+        self.add_button("Close", Gtk.ResponseType.CLOSE)
+        self.connect("response", self._on_response)
+        self.connect("key-press-event", self._on_key)
+        self.refill()
+
+    def refill(self) -> None:
+        selected = {r.item["path"] for r in self.listbox.get_selected_rows()}
+        for child in self.listbox.get_children():
+            self.listbox.remove(child)
+        items = bookmarks.load()
+        codes = {os.path.realpath(os.path.expanduser(p)): c for c, p in self.win.settings.repos()}
+        missing = 0
+        for item in items:
+            now = bookmarks.resolve(item)
+            missing += now is None
+            row = Gtk.ListBoxRow()
+            row.item, row.now = item, now
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, border_width=6)
+            title_text = (bookmarks._first_line(now) if now else item.get("title")) or os.path.basename(item["path"])
+            title = Gtk.Label(xalign=0)
+            title.set_markup(f"<b>{GLib.markup_escape_text(title_text)}</b>")
+            title.set_ellipsize(Pango.EllipsizeMode.END)
+            if is_rtl(title_text):   # Arabic: right-to-left, so xalign 0 puts it at the right edge
+                title.set_direction(Gtk.TextDirection.RTL)
+            path = now or item["path"]
+            folder = os.path.dirname(path)
+            if bookmarks.where(path):
+                folder = os.path.dirname(folder)
+            code = codes.get(os.path.realpath(folder))
+            state = ("missing" if now is None else bookmarks.where(now))
+            added = datetime.fromtimestamp(item.get("added", 0)).strftime("%Y-%m-%d %H:%M")
+            parts = [f"[{code.upper()}]" if code else folder.replace(os.path.expanduser("~"), "~"),
+                     os.path.basename(path), f"bookmarked {added}"]
+            if item.get("by"):
+                parts.append(f"by {item['by']}")
+            meta = Gtk.Label(xalign=0)
+            meta.set_markup("<small>" + GLib.markup_escape_text("  ·  ".join(parts))
+                            + (f"  ·  <b>{state}</b>" if state else "") + "</small>")
+            meta.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            meta.get_style_context().add_class("dim-label")
+            v.pack_start(title, False, False, 0)
+            v.pack_start(meta, False, False, 0)
+            row.add(v)
+            self.listbox.add(row)
+            if item["path"] in selected:
+                self.listbox.select_row(row)
+        n = len(items)
+        self.summary.set_markup(f"<b>{fmt_count(n)}</b> bookmarked" + (f" · {missing} missing" if missing else "")
+                                if n else "Nothing bookmarked — select a card and press Ctrl+P")
+        self.listbox.show_all()
+        # GTK selects the first row when the list takes focus; a remove must only ever act on rows
+        # the user picked, so drop that implicit selection (the user's own picks were restored above).
+        if not selected:
+            GLib.idle_add(lambda: (self.listbox.unselect_all(), False)[1])
+
+    def _rows(self) -> list:
+        rows = self.listbox.get_selected_rows()
+        if not rows:
+            row = self.listbox.get_row_at_index(0) if len(self.listbox.get_children()) == 1 else None
+            rows = [row] if row else []
+        return rows
+
+    def _open(self, row) -> None:
+        if row is None or row.now is None:
+            return
+        self.win._open_bookmark(row.now)
+
+    def _on_response(self, _d, resp) -> None:
+        rows = self._rows()
+        if resp == 1:
+            for row in rows[:1]:
+                self._open(row)
+        elif resp == 2:
+            for row in rows:
+                if row.now:
+                    self.win._open_path(row.now, "the note", self.win.settings.opener.strip())
+        elif resp == 3 and rows:
+            text = "\n".join(r.now or r.item["path"] for r in rows)
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+            self.win._flash_status(f"Copied {len(rows)} path(s)")
+        elif resp == 4 and rows:
+            bookmarks.remove([r.item["path"] for r in rows])
+            self._after_change()
+        elif resp == 5:
+            gone = [i["path"] for i in bookmarks.load() if bookmarks.resolve(i) is None]
+            if gone:
+                bookmarks.remove(gone)
+                self._after_change()
+        else:
+            self.destroy()
+
+    def _after_change(self) -> None:
+        self.win._bookmarked = bookmarks.paths()
+        self.win._sync_bookmark_button()
+        self.win._reload_keeping_scroll(self.win._sel_path)
+        self.refill()
+
+    def _on_key(self, _d, event) -> bool:
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        if event.keyval == Gdk.KEY_Delete:
+            self._on_response(self, 4)
+            return True
+        if ctrl and self.win._base_char(event).lower() == "c":
+            self._on_response(self, 3)
+            return True
+        if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            rows = self._rows()
+            if rows:
+                self._open(rows[0])
+                return True
+        return False
 
 
 class SettingsDialog(Gtk.Dialog):
@@ -5990,6 +6327,14 @@ class KnotesApp(Gtk.Application):
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
+        # "show-bookmarks": `knotes.py --bookmarks` sends it to an already-running instance.
+        action = Gio.SimpleAction.new("show-bookmarks", None)
+        action.connect("activate", lambda *_: self._show_bookmarks())
+        self.add_action(action)
+        # "open-note": `knotes.py --open FILE` shows that note in the side pane (running app or new).
+        action = Gio.SimpleAction.new("open-note", GLib.VariantType.new("s"))
+        action.connect("activate", lambda _a, param: self._open_note(param.get_string()))
+        self.add_action(action)
         self._load_css()
         # A thick, steady text caret while typing: disable blinking and widen the caret (the ratio
         # is the caret width as a fraction of the line height — the default is a thin ~0.04).
@@ -6012,6 +6357,16 @@ class KnotesApp(Gtk.Application):
         self.window.show_all()
         self.window.present()
         self.window.textview.grab_focus()
+
+    def _show_bookmarks(self) -> None:
+        self.activate()
+        if self.window is not None:
+            self.window._show_bookmarks()
+
+    def _open_note(self, path: str) -> None:
+        self.activate()
+        if self.window is not None and os.path.isfile(path):
+            self.window._open_for_reading(path)
 
     def _show_fatal_error(self, details: str) -> None:
         sys.stderr.write(details)
@@ -6052,10 +6407,44 @@ class KnotesApp(Gtk.Application):
             self._css_provider.load_from_data(css.encode("utf-8"))
 
 
+def _once(app: Gtk.Application, action) -> None:
+    """Run ``action(app)`` once, just after the first window is up — not again when a later launch
+    re-activates the app."""
+    def handler(a):
+        a.disconnect(hid)
+        GLib.idle_add(lambda: (action(a), False)[1])
+    hid = app.connect("activate", handler)
+
+
 def main() -> int:
     # Sets the X11 program class, which (with set_wmclass) gives a stable WM_CLASS for panel pinning.
     GLib.set_prgname("knotes")
-    return KnotesApp().run(None)
+    args = sys.argv[1:]
+    # Other programs add notes to the Bookmarked list without opening a window:
+    #   knotes.py --bookmark FILE...   /   --unbookmark FILE...
+    if args and args[0] in ("--bookmark", "--unbookmark"):
+        return bookmarks.main(args)
+    app = KnotesApp()
+    if args and args[0] == "--open":
+        # Show one note in the app:  knotes.py --open FILE  (in the running app if there is one).
+        if len(args) < 2 or not os.path.isfile(args[1]):
+            print("usage: knotes.py --open FILE  (an existing note file)", file=sys.stderr)
+            return 2
+        path = os.path.abspath(os.path.expanduser(args[1]))
+        app.register(None)
+        if app.get_is_remote():
+            app.activate_action("open-note", GLib.Variant("s", path))
+            return 0
+        _once(app, lambda a: a.window and a.window._open_for_reading(path))
+        return app.run(None)
+    if args and args[0] == "--bookmarks":
+        # Open on the Bookmarked report — in the running app if there is one.
+        app.register(None)
+        if app.get_is_remote():
+            app.activate_action("show-bookmarks", None)
+            return 0
+        _once(app, lambda a: a.window and a.window._show_bookmarks())
+    return app.run(None)
 
 
 if __name__ == "__main__":

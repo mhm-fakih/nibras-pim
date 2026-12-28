@@ -96,7 +96,12 @@ fun CollectScreen(
     if (describing) {
         AlertDialog(
             onDismissRequest = { describing = false },
-            title = { Text(pluralStringResource(R.plurals.widgets_collect_button, found.size, found.size)) },
+            title = {
+                Text(
+                    if (whatsApp) pluralStringResource(R.plurals.widgets_collect_copy_button, found.size, found.size)
+                    else pluralStringResource(R.plurals.widgets_collect_button, found.size, found.size)
+                )
+            },
             text = {
                 OutlinedTextField(
                     value = description,
@@ -272,15 +277,9 @@ fun CollectScreen(
                 Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) {
                     when (status) {
                         CollectStatus.Ready -> Button(
-                            // Not straight to collecting: first ask what the set is (see below).
-                            // The WhatsApp collection has a fixed title, so it copies at once.
-                            onClick = {
-                                if (whatsApp) {
-                                    vm.collect(newDir, timestampFormat, noteType, notePriority, noteCategory) { n ->
-                                        res.getQuantityString(R.plurals.widgets_collect_notif_collected, n, n)
-                                    }
-                                } else describing = true
-                            },
+                            // Not straight to collecting: first ask what the set is (see above).
+                            // The WhatsApp copy asks too; left empty it is titled "Whatsapp new files".
+                            onClick = { describing = true },
                             enabled = found.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth(),
                         ) {

@@ -23,6 +23,11 @@ data class PrayerFiring(
     val soundMillis: Long?,
     /** What was played (a recital's file name), when there is something to say. */
     val note: String? = null,
+    /** A recital's part: its place (1-based) in the folder, in name order, out of [parts]. */
+    val part: Int? = null,
+    val parts: Int? = null,
+    /** Played by hand from the Prayers page, not before an athan ([prayer] then means nothing). */
+    val manual: Boolean = false,
 ) {
     val delayMillis: Long get() = firedMillis - dueMillis
 }
@@ -48,6 +53,9 @@ object PrayerLog {
                     kind, prayer, o.getLong("due"), o.getLong("fired"),
                     if (o.has("sound")) o.getLong("sound") else null,
                     o.optString("note").ifBlank { null },
+                    if (o.has("part")) o.getInt("part") else null,
+                    if (o.has("parts")) o.getInt("parts") else null,
+                    o.optBoolean("manual", false),
                 )
             }
         }.getOrDefault(emptyList())
@@ -73,6 +81,9 @@ object PrayerLog {
                 put("fired", f.firedMillis)
                 f.soundMillis?.let { put("sound", it) }
                 f.note?.let { put("note", it) }
+                f.part?.let { put("part", it) }
+                f.parts?.let { put("parts", it) }
+                if (f.manual) put("manual", true)
             })
         }
         // commit, not apply: the receiver's process may be frozen the moment it returns.

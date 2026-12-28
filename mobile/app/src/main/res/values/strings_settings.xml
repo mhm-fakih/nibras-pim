@@ -242,4 +242,9 @@
     <string name="settings_reminder_test_title">Test reminder</string>
     <string name="settings_reminder_wake_screen_title">Turn the screen on</string>
     <string name="settings_reminder_wake_screen_desc">Light the screen for a few seconds when a reminder fires, so it shows on the lock screen.</string>
+    <string name="reading_zoom">Text zoom</string>
+    <string name="settings_reading_header">Reading text</string>
+    <string name="settings_reading_desc">The starting size of text in the reading panes. The zoom slider at the top of each pane enlarges or shrinks it until the app is closed. Bigger by default on tablets.</string>
+    <string name="settings_reading_size">Notes, AI answers %1$s×</string>
+    <string name="settings_reading_records_size">Resources full text %1$s×</string>
 </resources>

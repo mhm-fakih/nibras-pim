@@ -266,4 +266,14 @@
     <string name="prayer_imsak_beep_first">Premiers bips : %1$d min avant (0 = off)</string>
     <string name="prayer_imsak_beep_second">Derniers bips : %1$d min avant (0 = off)</string>
     <string name="prayer_beeps_sound_title">Son des bips</string>
+    <string name="prayer_recital_play_title">Écouter une partie maintenant</string>
+    <string name="prayer_recital_play_note">N’importe laquelle des %1$d parties du dossier (les fichiers, par ordre de nom), à tout moment — à part la récitation avant l’adhan, dont la place reste la même. Chaque écoute est notée avec son heure et son numéro.</string>
+    <string name="prayer_recital_play_random">Partie au hasard</string>
+    <string name="prayer_recital_play_number">Partie (1–%1$d)</string>
+    <string name="prayer_recital_play_it">Écouter</string>
+    <string name="prayer_recital_playing">Partie %1$d sur %2$d : %3$s</string>
+    <string name="prayer_log_recital_manual">Coran · lancé à la main</string>
+    <string name="prayer_log_part">partie %1$d</string>
+    <string name="prayer_log_part_of">partie %1$d/%2$d</string>
+    <string name="prayer_log_played_at">lancé à %1$s</string>
 </resources>
