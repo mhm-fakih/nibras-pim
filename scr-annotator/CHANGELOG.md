@@ -4,6 +4,11 @@ Newest first. Entries below the top one correspond to commits.
 
 ## Unreleased
 
+- **Saved when the session ends.** Started at login and left open, the window is usually
+  closed by a logout, shutdown or `kill` rather than by Esc or its close button. SIGTERM,
+  SIGHUP and SIGINT, and the session manager's logout notice, now write the current image's
+  pending rotation (`[` `]`), marks and label first, as moving to another image does.
+- **Starts at login** (`~/.config/autostart/scr-annotator.desktop`, like the audio player).
 - **Default image viewer.** Registers itself (on start, each type once) as the
   default app for PNG, JPEG, WebP, GIF and BMP; `--register` does it on demand.
   A type handed back to another viewer is left alone.

@@ -1697,8 +1697,39 @@ class App(Gtk.Application):
 
     def __init__(self):
         super().__init__(application_id="local.scr-annotator",
-                         flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+                         flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
+                         # Ask the session manager to tell us before a logout,
+                         # so the pending image is written (see query-end).
+                         register_session=True)
         self.win = None
+        self.connect("query-end", lambda *_: self.save_pending("logout"))
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        # Started at login and left open, the window is usually ended by the
+        # session — logout, shutdown, `kill` — rather than by Esc or its close
+        # button. Those paths save; a signal would otherwise drop a pending
+        # rotation or mark without a word. Here the save cannot refuse: the
+        # session is ending either way, so a failure is only reported.
+        import signal
+        for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            GLib.unix_signal_add(GLib.PRIORITY_HIGH, sig, self.on_signal, sig)
+
+    def save_pending(self, why: str) -> bool:
+        """Write the current image's pending turns, marks and label. True if
+        saved (or nothing was pending)."""
+        if self.win is None:
+            return True
+        ok = self.win.commit()
+        if not ok:
+            print(f"{APP_ID}: {why}: the current image could not be saved",
+                  file=sys.stderr, flush=True)
+        return ok
+
+    def on_signal(self, sig) -> bool:
+        self.save_pending(f"signal {sig}")
+        self.quit()
+        return GLib.SOURCE_REMOVE
 
     def do_command_line(self, command_line):
         args = command_line.get_arguments()[1:]

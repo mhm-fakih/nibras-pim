@@ -6,6 +6,37 @@ Two options:
 
 ---
 
+## One production host, dev machines on demand
+
+Run **one** always-on copy of the backend and its database (the production host). Every client (web,
+phone, desktop app, terminal, timers) points at it. A development machine runs the backend and frontend
+**only while you work on them**, and not at login.
+
+**Production host**
+- `nibras2.service` (systemd user unit, linger on) runs `~/sys2/nibras2.war --server.port=8081`, enabled at
+  boot. `nibras2-war.path` restarts it when the WAR file changes.
+- `db-backup.timer` dumps the database daily (`~/mdd/dbk`, GFS rotation). `journal-nudge.timer` runs here.
+- To reach it from the phone and other machines, use Tailscale: `sudo tailscale serve --bg 8081` gives
+  `https://<host>.<tailnet>.ts.net`. Put that address in the phone's Settings → Server address.
+- To deploy a WAR from a dev machine, copy it to the host as `~/sys2/nibras2.war.part`, then `mv` it over
+  `nibras2.war` (the path watcher restarts the service). Keep a dated backup of the previous WAR.
+
+**Development machine**
+- `nibras2.service`, `nibras2-war.path`, `db-backup.timer` and `journal-nudge.timer` are **disabled**, and
+  the machine exposes no `tailscale serve` address for 8081, so no client writes to its database by mistake.
+- Start and stop by hand: `systemctl --user start nibras2` … `systemctl --user stop nibras2`, or
+  `./launch.sh` for backend + Vite.
+- Its local `db_nibras2` is a **snapshot** for testing. Refresh it from the host's latest backup when needed
+  (`~/mdd/dbk/db_nibras2/daily/`). Never copy a dev database back over the host's.
+
+**Moving production to another host** (done once): stop the backend on both machines, make a final dump
+on the old host, back up the new host's database, then import (`DROP`/`CREATE DATABASE`, then load the dump).
+Compare `CHECKSUM TABLE` per table (quote names: the schema has both `SECURITY_ROLE` and `security_role`).
+Re-apply anything written only on the new host, then start the backend there, move the `tailscale serve`
+address, enable the backup timer there, and disable the services on the old host.
+
+---
+
 ## 0. Prerequisites (Ubuntu/Debian)
 
 ```bash
